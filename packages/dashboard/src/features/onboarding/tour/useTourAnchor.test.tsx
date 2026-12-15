@@ -41,7 +41,8 @@ describe("useTourAnchor", () => {
     expect(result.current.status).toBe("searching");
     const late = element("late");
     act(() => document.body.append(late.node));
-    await waitFor(() => expect(result.current.status).toBe("found"));
+    await waitFor(() => expect(result.current.box).not.toBeNull());
+    expect(result.current.status).toBe("found");
     expect(result.current.element).toBe(late.node);
     expect(result.current.box).toEqual({ top: 10, left: 20, width: 30, height: 40 });
     expect(late.scroll).toHaveBeenCalledWith({ block: "center", behavior: "smooth" });
