@@ -1,5 +1,5 @@
 {
-  "sourceVersion": "aidlc 2.11.5 (State Version 8)",
+  "sourceVersion": "aidlc 2.12.0 (State Version 8)",
   "agents": {
     "orchestrator": {
       "displayName": "オーケストレータ",
@@ -19,7 +19,7 @@
     "aidlc-architect-agent": {
       "displayName": "アーキテクトエージェント",
       "description": "ドメイン設計・契約設計・NFR・コンポーネント分解を担うソリューションアーキテクト。実現可能性から設計成果物までを主導します。",
-      "markdown": "# アーキテクトエージェント\n\n要件を実装可能な設計に変換する担当です。パターンとトレードオフで考え、ADR・構成図・ユニット分解などを残します。\n\n## 主な担当\n\n- Feasibility / Domain Design / Units Generation / Contract Design\n- Functional Design / NFR Requirements / NFR Design\n- Reverse Engineering の最終統合\n\n## 初学者向けの読み方\n\n「なぜこの分割か」「どの制約を守るか」が文書化されているかを確認してください。\n\n## 2.11 からの既定\n\nReverse Engineering の最終統合など、支援役としての関与は協働エージェント（collaborators）が on のとき（enterprise スコープか `/aidlc --collaborators on`）に行われます。主担当のステージは従来どおりです。\n"
+      "markdown": "# アーキテクトエージェント\n\n要件を実装可能な設計に変換する担当です。パターンとトレードオフで考え、ADR・構成図・ユニット分解などを残します。複数リポジトリで作業する場合は、各 Unit がどのリポジトリやフォルダーを変更しそうかも整理します。\n\n## 主な担当\n\n- Feasibility / Domain Design / Units Generation / Contract Design\n- Functional Design / NFR Requirements / NFR Design\n- Reverse Engineering の最終統合\n\n## 初学者向けの読み方\n\n「なぜこの分割か」「どの制約を守るか」が文書化されているかを確認してください。\n\n## 2.11 からの既定\n\nReverse Engineering の最終統合など、支援役としての関与は協働エージェント（collaborators）が on のとき（enterprise スコープか `/aidlc --collaborators on`）に行われます。主担当のステージは従来どおりです。\n"
     },
     "aidlc-architecture-reviewer-agent": {
       "displayName": "アーキテクチャレビュアー",
@@ -34,7 +34,7 @@
     "aidlc-delivery-agent": {
       "displayName": "デリバリーエージェント",
       "description": "チーム編成・Bolt 順序・フェーズ引き継ぎを担うエンジニアリングマネジメント役。実行可能な配達計画を作ります。",
-      "markdown": "# デリバリーエージェント\n\n誰が・どの順で・どの単位（Bolt）で運ぶかを計画する担当です。担当の割り当ては予定で、誰が Unit を作るかは Construction の前の質問で人が決めます。スコープと設計を、実行可能な配達計画に落とします。\n\n## 主な担当\n\n- Team Formation / Initiative Approval & Handoff / Delivery Planning\n\n## 初学者向けの読み方\n\n依存関係とリスクを踏まえた並びになっているか、引き継ぎに抜けがないかを確認してください。\n"
+      "markdown": "# デリバリーエージェント\n\n誰が・どの順で・どの単位（Bolt）で運ぶかを計画する担当です。担当の割り当ては予定で、Unit が複数あれば、1 人で進めるか分担するかは Construction の開始時に人が決めます。スコープと設計を、実行可能な配達計画に落とします。\n\n## 主な担当\n\n- Team Formation / Initiative Approval & Handoff / Delivery Planning\n\n## 初学者向けの読み方\n\n依存関係とリスクを踏まえた並びになっているか、引き継ぎに抜けがないかを確認してください。\n"
     },
     "aidlc-developer-agent": {
       "displayName": "開発エージェント",

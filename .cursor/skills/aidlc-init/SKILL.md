@@ -38,7 +38,7 @@ no standalone meaning.
    the full `--arguments` text is preserved separately in the audit + state:
 
    ```bash
-   bun .cursor/tools/aidlc.ts engine intent create --scope <scope> --arguments '<description>' --label '<2-3 word essence>'
+   bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file .cursor/tools/aidlc.ts engine intent create --scope <scope> --arguments '<description>' --label '<2-3 word essence>'
    ```
 
    Print the tool's output and stop. This does not advance a stage; run
@@ -54,7 +54,7 @@ no standalone meaning.
    Work already in progress is left as it is:
 
    ```bash
-   bun .cursor/tools/aidlc-orchestrate.ts next --new-intent $ARGUMENTS
+   bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file .cursor/tools/aidlc-orchestrate.ts next --new-intent $ARGUMENTS
    ```
 
    Before acting on each directive, read

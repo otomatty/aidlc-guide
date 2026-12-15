@@ -4,9 +4,9 @@ Generated tables, kept beside the skill as human-readable data: the engine route
 
 ## Scope-to-Stage Mapping
 
-The engine resolves scope-level stage routing internally (it reads the compiled scope grid the table below summarises). The summary table is kept here as human-readable data — not dispatch logic — and is regenerated, never hand-edited. (One carve-out: `scope save` adds a plan the human chose to keep to the runtime scope registry (the durable `aidlc/scopes/<name>.md` record, projected into `.cursor/scopes/aidlc-<name>.md` and a `scope-grid.json` entry) - that is the sanctioned write path for saved scopes, not a hand-edit; this summary table itself stays generated.) Source of truth: one file per scope under `.cursor/scopes/aidlc-<name>.md` plus each stage's `scopes:` frontmatter, transposed at `bun .cursor/tools/aidlc.ts engine graph compile`; regenerate this table with `bun .cursor/tools/aidlc.ts engine gen scope-table`.
+The engine resolves scope-level stage routing internally (it reads the compiled scope grid the table below summarises). The summary table is kept here as human-readable data — not dispatch logic — and is regenerated, never hand-edited. (One carve-out: `scope save` adds a plan the human chose to keep to the runtime scope registry (the durable `aidlc/scopes/<name>.md` record, projected into `.cursor/scopes/aidlc-<name>.md` and a `scope-grid.json` entry) - that is the sanctioned write path for saved scopes, not a hand-edit; this summary table itself stays generated.) Source of truth: one file per scope under `.cursor/scopes/aidlc-<name>.md` plus each stage's `scopes:` frontmatter, transposed at `bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file .cursor/tools/aidlc.ts engine graph compile`; regenerate this table with `bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file .cursor/tools/aidlc.ts engine gen scope-table`.
 
-<!-- BEGIN: compiled scope grid via `bun .cursor/tools/aidlc.ts engine gen scope-table` - do NOT hand-edit -->
+<!-- BEGIN: compiled scope grid via `bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file .cursor/tools/aidlc.ts engine gen scope-table` - do NOT hand-edit -->
 
 | Scope          | Depth         | TestStrategy | EXECUTE / Total |
 |----------------|---------------|--------------|-----------------|
@@ -30,7 +30,7 @@ The engine resolves scope-level stage routing internally (it reads the compiled 
 
 The engine reads the compiled `data/stage-graph.json` directly for all routing; this table is the human-readable mirror of that graph (the 33 stages, their phase, execution mode, lead/support agents, and run mode) — data, not dispatch logic.
 
-<!-- BEGIN: compiled stage graph via `bun .cursor/tools/aidlc.ts engine gen stage-table` - do NOT hand-edit -->
+<!-- BEGIN: compiled stage graph via `bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file .cursor/tools/aidlc.ts engine gen stage-table` - do NOT hand-edit -->
 
 | Slug | # | Stage | Phase | Execution | Lead Agent | Support Agents | Mode |
 |------|---|-------|-------|-----------|------------|----------------|------|

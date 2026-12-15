@@ -13,10 +13,11 @@ import type { WhatsNewEntry } from "./onboarding.ts";
  */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
-    id: "unit-repos-and-plugin-sync",
+    id: "workflows-2-12-0",
     date: "2026-12-15",
-    title: "Unit の進捗とプラグインの保留理由を確認できます",
-    body: "Unit の計画にリポジトリの一覧がある場合も、依存順に進捗を表示します。チーム作業では、手元の進捗とあわせて全体のマージ状況を確認する方法を案内します。プラグインの組み込みが保留されたときは、プラグイン画面と Doctor で理由を確認できます。",
+    title: "aidlc-workflows 2.12.0 に対応しました",
+    body: "複数リポジトリにまたがる Unit の進捗を表示し、チーム全体のマージ状況を確認する方法を案内します。プラグインの組み込みが保留された理由も確認できます。新しいチーム作業を始める前に、作業記録を開く全員の PC と CI の AI-DLC を 2.12.0 以上に更新してください。",
+    action: { label: "ドキュメントを開く", target: "docs" },
   },
   {
     id: "workflows-2-11-5",

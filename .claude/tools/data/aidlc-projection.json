@@ -11,6 +11,17 @@
   ],
   "rootIntegrations": [
     {
+      "path": ".gitattributes",
+      "policy": "managed-block",
+      "marker": "gitattributes",
+      "shared": "union",
+      "legacySignatures": {
+        "wholeFileHashes": [
+          "sha256:ca91269f1b3ad2b7c6ba5b615caa1b49b052aa2f049051362734b41e07a39d79"
+        ]
+      }
+    },
+    {
       "path": ".gitignore",
       "policy": "managed-block",
       "marker": "gitignore",
@@ -28,7 +39,8 @@
           "sha256:a618a3a615ef7159c7eed634a5a332bf9d017f8e28d6b0f0adad9db1d2d725e0",
           "sha256:3cc1cbd212d2ca0dbf1e525eb9a40d4694a585eb7864d8b877f8fe8bd99122dc",
           "sha256:839f98012dd457ed13dcf19547b992130a2c44ef7afa73fb3faf000137a087d7",
-          "sha256:c4dbcd2ecd6243a4759c148f38bd764042f2563f6a679f732c25471cd308ec77"
+          "sha256:c4dbcd2ecd6243a4759c148f38bd764042f2563f6a679f732c25471cd308ec77",
+          "sha256:46ea9f0d1e974b79d5ce7954dfe8b31304d6a6fd05985483c300e1a4445b99bd"
         ]
       }
     },

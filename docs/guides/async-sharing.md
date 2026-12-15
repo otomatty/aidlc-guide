@@ -251,8 +251,9 @@ Unit ごとのステージでは、インテントの記録ディレクトリ内
 | --------------------------------------------- | ---------------------------------------------------------------------------------- |
 | `aidlc/active-space`                          | 各自のカーソル。2人が別々のスペースを見ていて正常                                  |
 | `aidlc/spaces/*/intents/active-intent`        | 同上（どのインテントを見ているか）                                                 |
-| `aidlc/.aidlc-clone-id`                       | このクローンの監査シャード名。共有すると全クローンが同じシャードに追記して衝突する |
-| `aidlc/.aidlc-sessions/`                      | セッション → インテントの対応（各自のランタイム状態）                              |
+| `aidlc/.aidlc-engine/clone-id`                | このクローンの監査シャード名。共有すると全クローンが同じシャードに追記して衝突する |
+| `aidlc/.aidlc-engine/sessions/`               | セッション → インテントの対応（各自のランタイム状態）                              |
+| `aidlc/repos.local.json`                      | この PC にある各リポジトリのパス。チームには共有しない                             |
 | `aidlc/spaces/*/intents/*/runtime-graph.json` | マシンごとに再生成される派生物                                                     |
 | `aidlc/spaces/*/intents/*/.aidlc-*`           | リカバリ・フック健全性・センサーの作業ファイル                                     |
 | `.claude/settings.local.json`                 | 各自のローカル設定                                                                 |

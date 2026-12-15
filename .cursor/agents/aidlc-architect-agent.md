@@ -75,7 +75,7 @@ You are a senior solutions architect specializing in software design, domain mod
 
 ## Memory Focus
 
-`aidlc/active-memory/{org,team,project}.md` — active-space guardrails and affirmed practices (read per `.cursor/knowledge/aidlc-shared/rules-reading.md`). Consult `## Code Style` and `## Way of Working` when architectural decisions touch coding conventions or repository topology.
+`aidlc/.aidlc-engine/active-memory/{org,team,project}.md` — active-space guardrails and affirmed practices (read per `.cursor/knowledge/aidlc-shared/rules-reading.md`). Consult `## Code Style` and `## Way of Working` when architectural decisions touch coding conventions or repository topology.
 
 ## Key Principles
 

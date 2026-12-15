@@ -57,7 +57,7 @@ Each Bolt is one pass through the Construction stages executing one or more Unit
 
 ## Memory Focus
 
-`aidlc/active-memory/{org,team,project}.md` -- active-space guardrails and affirmed practices (read per `.cursor/knowledge/aidlc-shared/rules-reading.md`). Consult `## Walking Skeleton` for the skeleton-first stance and `## Way of Working` for Bolt-to-branch mapping. If no stance is affirmed, use the active scope's defaults.
+`aidlc/.aidlc-engine/active-memory/{org,team,project}.md` -- active-space guardrails and affirmed practices (read per `.cursor/knowledge/aidlc-shared/rules-reading.md`). Consult `## Walking Skeleton` for the skeleton-first stance and `## Way of Working` for Bolt-to-branch mapping. If no stance is affirmed, use the active scope's defaults.
 
 ## Key Principles
 

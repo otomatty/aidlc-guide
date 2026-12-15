@@ -1,13 +1,15 @@
 # Scopes
 
-## Classic scope (2.11.5)
+## Classic scope
 
-New Classic intents select 18 of 33 stages through Build and Test, excluding Ideation, CI Pipeline and Operation. Existing intents keep their recorded graph. Depth and testing are Standard; reviews are advisory, sensors, learnings and plan approval on, skeleton, summary confirmation and collaborators off, and Guard Policy off. Inception asks one approval per stage; in Construction, built Unit by Unit, the person approves each Unit's code plan and, under "Review each checkpoint", its checkpoint, while team-owned Units keep their own gates. Use workshop for the prior 26-stage route.
+New Classic intents select 18 of 33 stages through Build and Test. They exclude Ideation, CI Pipeline and Operation. Existing intents keep their recorded graph. Select `workshop` for the earlier 26-stage route.
 
-Reference page for AIDLC workflow scopes (English snapshot).
-
-The full chapter lives in the guide: [Scopes and depth](../guide/05-scopes-and-depth.md).
+- Depth and testing are Standard. Reviews are advisory. Reviews of Units a swarm builds keep each stage's own class.
+- Sensors, learnings and plan approval are on. Skeleton, summary confirmation, collaborators and Guard Policy are off.
+- Inception asks for one approval per stage. In Construction, if you build one Unit at a time, approve each Unit's code plan. Under “Review each checkpoint”, also approve its checkpoints. Team-owned Units keep their own gates.
 
 ## Feature scope
 
-Feature scope includes all 33 stages, from Initialization through Operation, with Standard depth.
+Feature includes all 33 stages from Initialization through Operation, with Standard depth.
+
+Compare the options in [Scopes and depth](../guide/05-scopes-and-depth.md). The [Interactive Composer](../guide/05-1-interactive-composer.md) generates a start command from your selections.

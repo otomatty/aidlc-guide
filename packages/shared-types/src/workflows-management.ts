@@ -1,7 +1,7 @@
 import { compareReleaseIds, parseReleaseId, type ReleaseId } from "./release-id.ts";
 
 /** The tested release installed by every Guide installation/update entry point. */
-export const WORKFLOWS_TARGET_VERSION = "2.11.5";
+export const WORKFLOWS_TARGET_VERSION = "2.12.0";
 
 /** First stable release with State Version 9 and same-release pin dispatch. */
 const WORKFLOWS_212: ReleaseId = { major: 2, minor: 12, patch: 0, preview: null };

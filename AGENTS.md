@@ -1,6 +1,6 @@
 # AI-DLC on Cursor
 
-This project uses **AI-DLC Workflows 2.11.5** (State Version **8**, 33 stages) in lockstep on two harnesses: Cursor (`.cursor/`) and Claude Code (`.claude/`). Both share the `aidlc/` workspace shell. Andon's (formerly AIDLC Guide) reader / docs-bridge target this same graph. Method files live in `aidlc/spaces/default/memory/` — edit those, not the harness trees. Do not install v1 `.aidlc-rule-details` alongside this tree.
+This project uses **AI-DLC Workflows 2.12.0** (State Version **8** or **9**, 33 stages) in lockstep on two harnesses: Cursor (`.cursor/`) and Claude Code (`.claude/`). Both share the `aidlc/` workspace shell. Andon's (formerly AIDLC Guide) reader / docs-bridge target this same graph. Method files live in `aidlc/spaces/default/memory/` — edit those, not the harness trees. Do not install v1 `.aidlc-rule-details` alongside this tree.
 
 ## How to run
 
@@ -75,7 +75,7 @@ On startup, if `aidlc/spaces/*/intents/active-intent` points at a record with `a
 
 ## Git
 
-Commit `aidlc/` (state, audit shards, artifacts, memory). Keep gitignored: per-user cursors, `.aidlc-clone-id`, `.aidlc-sessions/`, runtime graphs, `.claude/settings.local.json` (see root `.gitignore`).
+Commit `aidlc/` (state, audit shards, artifacts, memory). Keep gitignored: per-user cursors, `aidlc/.aidlc-engine/`, legacy `aidlc/.aidlc-sessions/`, `aidlc/repos.local.json`, runtime graphs, `.claude/settings.local.json` (see root `.gitignore`).
 
 ## Pull requests
 
@@ -206,7 +206,7 @@ On startup, resolve the active intent (the `aidlc/spaces/<active-space>/intents/
 
 Commit the `aidlc/` workspace tree — the record (state, the per-clone audit shards under `<record>/audit/`, `intents.json`), memory, codekb, and knowledge are all version-controlled. The shipped `.gitignore` excludes the per-user cursors and machine-local runtime (these may be per-clone or contain sensitive data):
 - `aidlc/active-space` and `aidlc/spaces/*/intents/active-intent` (per-user cursors)
-- `aidlc/.aidlc-clone-id` (per-clone audit-shard token) and `aidlc/.aidlc-sessions/`
+- `aidlc/.aidlc-engine/` (the per-clone audit-shard token, the per-chat sessions and the rest of AI-DLC's machine-local files), kept out of git by its own `.gitignore`
 - `aidlc/spaces/*/intents/.aidlc-*` (pre-intent hooks-health scratch)
 - `**/aidlc/spaces/*/intents/**/.aidlc-engine/` (framework state at any depth, including package-local record trees)
 - `aidlc/spaces/*/intents/*/runtime-graph.json` (also covers per-Bolt worktree fragments by relative-path glob)
