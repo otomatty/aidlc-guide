@@ -8,6 +8,7 @@ import {
   runSetupProcess,
   type SetupRunner,
 } from "./native-setup.ts";
+import { pluginSyncResult } from "./plugin-sync-result.ts";
 import { acquireWorkflowsOperation, WORKFLOWS_BUSY_MESSAGE } from "./workflows-operation.ts";
 import { harnessVersionRel } from "./workflows-version.ts";
 
@@ -21,7 +22,16 @@ export type DoctorFix = { kind: "plugin-sync"; label: string };
 export function doctorFixFor(check: NativeDoctorCheck): DoctorFix | null {
   if (check.status === "ok") return null;
   const fix = (check.originalFix ?? "").trim();
-  if (/^run:? `?(?:aidlc|bun \S*aidlc\.ts) engine plugin sync`?$/.test(fix))
+  // Recognize the printed command, but always construct our own argv below.
+  const launch = /^run:? (`?)(.+) engine plugin sync\1$/.exec(fix)?.[2];
+  if (
+    launch === "aidlc" ||
+    (launch &&
+      (/^bun \.(?:claude|cursor|codex|aidlc|kiro)\/tools\/aidlc\.ts$/.test(launch) ||
+        /^bun --config=(\.(?:claude|cursor|codex|aidlc|kiro)\/tools)\/aidlc-bunfig\.toml --no-env-file \1\/aidlc\.ts$/.test(
+          launch,
+        )))
+  )
     return { kind: "plugin-sync", label: "プラグインの構成をそろえる" };
   return null;
 }
@@ -57,14 +67,9 @@ export async function runDoctorFix(
   } finally {
     release();
   }
-  let message = "";
-  try {
-    const parsed: unknown = JSON.parse(result.stdout.trim());
-    if (parsed && typeof parsed === "object" && "message" in parsed)
-      message = String((parsed as { message: unknown }).message);
-  } catch {
-    message = [result.stdout, result.stderr].filter(Boolean).join("\n").trim();
-  }
+  const sync = pluginSyncResult(result.stdout);
+  const message = sync.message ?? [result.stdout, result.stderr].filter(Boolean).join("\n").trim();
   if (message) log(message);
   if (result.code !== 0) throw new Error(message || "プラグインの構成をそろえられませんでした。");
+  if (sync.held) throw new Error(sync.held);
 }

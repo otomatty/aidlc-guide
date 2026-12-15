@@ -4,6 +4,8 @@ import { MAX_READ_BYTES } from "@andon/core-utils";
 import {
   compareReleaseIds,
   CURRENT_STATE_VERSION,
+  isSupportedStateVersion,
+  isWorkflows212OrLater,
   parseReleaseId,
   type ReleaseId,
   type VersionGate,
@@ -70,11 +72,12 @@ function newestStateVersion(root: string): number | null {
  * The way back to `target`. Only offered, never run: going back rewrites
  * shared files, and a record already in a newer state format cannot go back.
  */
-function rollbackFor(root: string, way: VersionGateRollback): VersionGateRollback {
+function rollbackFor(root: string, target: string, way: VersionGateRollback): VersionGateRollback {
   const state = newestStateVersion(root);
-  return state !== null && state > CURRENT_STATE_VERSION
-    ? { kind: "state-newer", stateVersion: state }
-    : way;
+  if (state === null || state <= CURRENT_STATE_VERSION) return way;
+  // Reading a record in Andon does not make it safe to reopen in 2.11.x.
+  if (state === 9 && isSupportedStateVersion(state) && isWorkflows212OrLater(target)) return way;
+  return { kind: "state-newer", stateVersion: state };
 }
 
 export function inspectVersionGate(
@@ -115,7 +118,7 @@ export function inspectVersionGate(
   const newer = (version: string, at: ReleaseId, way: VersionGateRollback): VersionGate => ({
     ...base,
     status: "project-newer",
-    rollback: rollbackFor(root, way),
+    rollback: rollbackFor(root, target, way),
     message:
       at.preview === null
         ? `プロジェクトの aidlc-workflows ${version} は、Andon の対応版 ${target} より新しいバージョンです。Andon を更新してください。`

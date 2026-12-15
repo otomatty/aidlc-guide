@@ -12,6 +12,7 @@ import type { ChangeEvent, WatchEvent } from "@andon/shared-types";
 import { watch as chokidarWatch, type FSWatcher } from "chokidar";
 import { AUDIT_DIRNAME } from "../audit/events.ts";
 import { LOCAL_AUDIT_DIRNAME } from "../audit/local-record.ts";
+import { USAGE_LEDGER_FILES } from "../effectiveness/usage-ledger.ts";
 import { STATE_FILENAME } from "../parse/state.ts";
 import { CONSTRUCTION_DIRNAME } from "../tree/matrix.ts";
 import { REVIEW_DIRNAMES } from "../tree/review-records.ts";
@@ -151,6 +152,7 @@ function sourceWatchPolicy(recordDir: string) {
     (name) => `${layout.record}/${name}`,
   );
   const selectedFiles = [
+    ...USAGE_LEDGER_FILES,
     `${layout.record}/${STATE_FILENAME}`,
     `${layout.record}/runtime-graph.json`,
     `${layout.record}/inception/units-generation/unit-of-work-dependency.md`,
@@ -222,6 +224,7 @@ function sourceWatchPolicy(recordDir: string) {
       if (relative.startsWith(`${layout.record}/`))
         return recordReviewInput(relative.slice(layout.record.length + 1)) ? "review-inputs" : null;
       if (relative.startsWith("aidlc/") || relative.startsWith(".aidlc/")) {
+        if (USAGE_LEDGER_FILES.includes(relative)) return "usage";
         return selectedFiles.includes(relative) ? "review-inputs" : null;
       }
       // Source directory creation/removal matters too (empty directories have

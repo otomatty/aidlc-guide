@@ -37,10 +37,10 @@ describe("deriveViewState", () => {
   });
 
   it("error: an unsupported State Version names the version", () => {
-    const state = deriveViewState({ unsupported: true, version: "9" });
+    const state = deriveViewState({ unsupported: true, version: "10" });
     expect(state.kind).toBe("error");
-    expect(state.kind === "error" && state.detail).toContain("9");
-    expect(state.kind === "error" && state.detail).toContain("Version 8 を解析");
+    expect(state.kind === "error" && state.detail).toContain("10");
+    expect(state.kind === "error" && state.detail).toContain("Version 8 と 9 を解析");
   });
 
   it("error: a State Version 7 record is refused, not browsed", () => {

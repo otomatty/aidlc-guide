@@ -18,12 +18,19 @@ describe("Doctor fixes the Guide runs", () => {
     "run `aidlc engine plugin sync`",
     "run: aidlc engine plugin sync",
     "run `bun .claude/tools/aidlc.ts engine plugin sync`",
+    "run `bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file .cursor/tools/aidlc.ts engine plugin sync`",
+    "run: bun --config=.kiro/tools/aidlc-bunfig.toml --no-env-file .kiro/tools/aidlc.ts engine plugin sync",
   ])("recognises %j", (originalFix) => {
     expect(doctorFixFor(row({ originalFix }))?.kind).toBe("plugin-sync");
   });
   it.each([
     "run `aidlc config --force` to restore .claude/settings.json from the installed runtime",
     "run `git checkout -- .claude`",
+    "run `bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file .claude/tools/aidlc.ts engine plugin sync`",
+    "run `bun --config=.cursor/tools/aidlc-bunfig.toml .cursor/tools/aidlc.ts engine plugin sync`",
+    "run `bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file --watch .cursor/tools/aidlc.ts engine plugin sync`",
+    "run `bun ../aidlc.ts engine plugin sync`",
+    "run `aidlc engine plugin sync",
     "run `aidlc engine plugin sync; rm -rf /`",
     "",
   ])("leaves %j to the person", (originalFix) => {
@@ -88,4 +95,17 @@ describe("Doctor fixes the Guide runs", () => {
       runDoctorFix("/project", "claude", fix, vi.fn(), undefined, failed, null),
     ).rejects.toThrow("aidlc を確認できません");
   });
+});
+
+it("reports an unchanged hold even when sync prints no new reason and exits zero", async () => {
+  const runner = vi.fn().mockResolvedValue({
+    code: 0,
+    stdout: JSON.stringify({
+      message: "plugin sync complete: 0 plugin(s)",
+      data: { newlyHeld: [], held: [{ name: "focus", reason: "Unrecognized dependency message." }] },
+    }),
+    stderr: "",
+  });
+  await expect(runDoctorFix("/project", "claude", {kind: "plugin-sync", label: "同期"}, vi.fn(), undefined, runner, install))
+    .rejects.toThrow("focus の組み込みが保留されました。Unrecognized dependency message.");
 });

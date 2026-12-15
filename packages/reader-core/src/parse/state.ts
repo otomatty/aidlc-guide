@@ -15,6 +15,7 @@ import {
   type StageStatus,
   type WorkflowModel,
 } from "@andon/shared-types";
+import { UNIT_NAME } from "./unit-dag.ts";
 
 /**
  * L1 — the **only** module that knows the State Version file format
@@ -174,18 +175,6 @@ function normalizeNoneSentinel(value: string | undefined): string | undefined {
 }
 
 /**
- * The Construction settings that move or waive Construction approval gates,
- * read the way the engine reads them: first line anywhere, trimmed, compared
- * with one exact value (aidlc-lib.ts `constructionCheckpointsApply`,
- * `isConstructionSwarmEnabled`, `isAutonomousMode`, `isTeamUnitOwnership`,
- * `readUnitGateRhythm`; aidlc-orchestrate.ts `readConstructionIteration`). A
- * Skeleton Stance counts as recorded when its line exists at all, as in the
- * engine's `getField(...) !== null`.
- */
-/** aidlc-workflows v2.11.0 `UNIT_NAME_REGEX`, with its 64-character cap. */
-const UNIT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-
-/**
  * The Unit checkpoint cache (aidlc-state.ts `unit start|pause|resume`). Only a
  * valid Unit name is kept, and only a `Unit Stage` naming a stage of this
  * workflow, as the engine's resume context does (aidlc-session-start.ts). A
@@ -200,6 +189,15 @@ function activeUnitOf(doc: Doc): ActiveUnit | undefined {
   return { unit, stage, state };
 }
 
+/**
+ * The Construction settings that move or waive Construction approval gates,
+ * read the way the engine reads them: first line anywhere, trimmed, compared
+ * with one exact value (aidlc-lib.ts `constructionCheckpointsApply`,
+ * `isConstructionSwarmEnabled`, `isAutonomousMode`, `isTeamUnitOwnership`,
+ * `readUnitGateRhythm`; aidlc-orchestrate.ts `readConstructionIteration`). A
+ * Skeleton Stance counts as recorded when its line exists at all, as in the
+ * engine's `getField(...) !== null`.
+ */
 function constructionPolicyOf(doc: Doc): ConstructionGatePolicy {
   const is = (name: string, expected: string): boolean =>
     doc.firstFields.get(name)?.trim() === expected;
@@ -272,7 +270,9 @@ export function parseState(text: string): ReadResult<WorkflowModel> {
   // of an unknown format is ever interpreted.
   const rawVersion = field(doc, "Project Information", "State Version");
   const version =
-    rawVersion !== undefined && /^\d+$/.test(rawVersion) ? Number(rawVersion) : undefined;
+    rawVersion !== undefined && /^(?:0|[1-9]\d*)$/.test(rawVersion)
+      ? Number(rawVersion)
+      : undefined;
   if (version === undefined || !isSupportedStateVersion(version)) {
     return { unsupported: true, version: rawVersion ?? "unknown" };
   }
@@ -350,6 +350,13 @@ export function parseState(text: string): ReadResult<WorkflowModel> {
 
   const currentStage = normalizeNoneSentinel(field(doc, "Current Status", "Current Stage")) ?? null;
   const activeUnit = activeUnitOf(doc);
+  const constructionPolicy = constructionPolicyOf(doc);
+  // A team member's own build need not have team ownership. Follow
+  // aidlc-unit-teams.ts homeLocation/unitBuildOf without forwarding the URL.
+  const hasTeamUnits =
+    constructionPolicy.teamOwnership ||
+    (version === 9 &&
+      ["Home Location", "Unit Build"].some((key) => doc.firstFields.get(key)?.trim()));
   const model: WorkflowModel = {
     project,
     scope,
@@ -375,7 +382,8 @@ export function parseState(text: string): ReadResult<WorkflowModel> {
     stages: doc.stages,
     done: doneField ?? doneTally,
     total: totalField ?? totalTally,
-    constructionPolicy: constructionPolicyOf(doc),
+    constructionPolicy,
+    ...(hasTeamUnits ? { hasTeamUnits: true } : {}),
     ...(activeUnit === undefined ? {} : { activeUnit }),
     ...(Object.keys(unparseable).length > 0 ? { unparseable } : {}),
   };

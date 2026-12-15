@@ -14,6 +14,7 @@ import path from "node:path";
 import { afterEach, expect, it } from "vitest";
 import {
   commitRepairFiles,
+  isRepairConfigPath,
   repairPath,
   seedRepairFiles,
   repairLinkMessage,
@@ -29,6 +30,17 @@ async function temporary() {
 afterEach(async () => {
   await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
 });
+it("includes shared attributes in repair snapshots and limits file entries to exact paths", async () => {
+  const root = await temporary();
+  writeFileSync(path.join(root, ".gitattributes"), "*.md text\n");
+  expect(snapshotRepairFiles(root).get(".gitattributes")?.bytes.toString()).toBe("*.md text\n");
+  expect(isRepairConfigPath(".gitattributes")).toBe(true);
+  expect(isRepairConfigPath(".gitattributes/other")).toBe(false);
+  expect(isRepairConfigPath("aidlc/.aidlc-engine/sessions/usage-ledger.json")).toBe(false);
+  mkdirSync(path.join(root, ".gitignore"));
+  expect(() => snapshotRepairFiles(root)).toThrow("ファイルではありません");
+});
+
 it("rejects traversal, absolute paths and symlink parents", async () => {
   const root = await temporary(),
     outside = await temporary();

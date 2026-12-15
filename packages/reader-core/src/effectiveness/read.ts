@@ -14,6 +14,7 @@ import {
   sortMeasurementEvents,
 } from "./events.ts";
 import { usageTrackingDisabled } from "./settings.ts";
+import { readUsageLedger } from "./usage-ledger.ts";
 import { auditUsageSummary, ledgerUsage, objectOf, selectUsage } from "./usage.ts";
 
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
@@ -196,7 +197,9 @@ export function getEffectiveness(
     const usageDisabled = await usageTrackingDisabled(rootPath, warnings);
     const ledger = usageDisabled
       ? null
-      : await jsonFile(rootPath, "aidlc/.aidlc-sessions/usage-ledger.json", budget, warnings);
+      : await readUsageLedger(rootPath, warnings, (relative) =>
+          jsonFile(rootPath, relative, budget, warnings),
+        );
     const rates = usageDisabled
       ? null
       : objectOf(await jsonFile(rootPath, ".claude/tools/data/model-rates.json", budget, warnings));

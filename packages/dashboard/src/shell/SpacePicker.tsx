@@ -99,8 +99,8 @@ export function SpacePicker() {
           <DialogHeader>
             <DialogTitle>Space を切り替える</DialogTitle>
             <DialogDescription>
-              ワークスペースの Space を切り替え、ツールが読む手順のコピー（aidlc/active-memory/、Git
-              の対象外）を更新します。進行中のチャットは、そのチャットで切り替えてください。
+              ワークスペースの Space を切り替え、ツールが読む手順のコピーを更新します。このコピーは
+              Git の管理対象外です。進行中のチャットは、そのチャットで切り替えてください。
             </DialogDescription>
           </DialogHeader>
           {error ? (

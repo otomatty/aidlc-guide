@@ -68,11 +68,11 @@ describe("renderResult", () => {
   });
 
   it("states the version and the supported one on unsupported", () => {
-    const reply = renderResult(unsupported("9"), ROOT, () => "unreachable");
+    const reply = renderResult(unsupported("10"), ROOT, () => "unreachable");
     expect(reply.text).toBe(
-      "この state は State Version 9 で、本ツールは 8 に対応です（解析不可）。",
+      "この state は State Version 10 で、本ツールは 8 と 9 に対応です（解析不可）。",
     );
-    expect(reply.degraded).toEqual({ kind: "unsupported", detail: "9" });
+    expect(reply.degraded).toEqual({ kind: "unsupported", detail: "10" });
   });
 
   it("puts the machine-readable reason on degraded, not just in prose", () => {

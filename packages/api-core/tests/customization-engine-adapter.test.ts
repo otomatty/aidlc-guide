@@ -53,3 +53,20 @@ it("refuses an engine reached through a linked parent before starting Bun", asyn
     createCustomizationEngine(project).call("catalog", { schemaVersion: 1 }),
   ).rejects.toMatchObject({ code: "external-settings-root" });
 });
+
+it("launches the 2.12 copy with its own Bun config and without the project's .env", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "customization copy "));
+  roots.push(root);
+  await mkdir(path.join(root, ".claude/tools"), { recursive: true });
+  await writeFile(path.join(root, ".claude/tools/aidlc-bunfig.toml"), "# empty\n");
+  await writeFile(path.join(root, ".env"), "ANDON_TEST_ENV_FILE=loaded\n");
+  await writeFile(path.join(root, "bunfig.toml"), 'preload = ["./preload.ts"]\n');
+  await writeFile(path.join(root, "preload.ts"), 'process.env.ANDON_TEST_PRELOAD="loaded";');
+  await writeFile(
+    path.join(root, ".claude/tools/aidlc-customization.ts"),
+    'console.log(JSON.stringify({ok:true,data:{env:process.env.ANDON_TEST_ENV_FILE??null,preload:process.env.ANDON_TEST_PRELOAD??null}}));',
+  );
+  await expect(createCustomizationEngine(root).call("catalog", { schemaVersion: 1 })).resolves.toEqual({
+    env: null, preload: null,
+  });
+});

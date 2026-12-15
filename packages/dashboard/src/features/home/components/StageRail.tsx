@@ -591,6 +591,12 @@ function StageRailImpl({
               </span>
             </AccordionTrigger>
             <AccordionContent>
+              {section.open && section.phase === "CONSTRUCTION" && workflow.hasTeamUnits ? (
+                <p className="mb-2 text-xs text-muted-foreground">
+                  この作業コピーの進捗です。チーム全体のマージ状況はリード側で{" "}
+                  <code>/aidlc team-board</code> を実行して確認してください。
+                </p>
+              ) : null}
               {/* Only an open phase's rows hold a place in the roving focus order. */}
               {!section.open ? null : layout === "grouped" && section.phase === "CONSTRUCTION" ? (
                 groupedBody(section.stages)

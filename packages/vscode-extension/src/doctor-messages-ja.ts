@@ -8,6 +8,10 @@ type MessageKind = "label" | "fix";
 type TranslationPattern = readonly [RegExp, string];
 
 const labels: Readonly<Record<string, string>> = {
+  "cli.json present (AI-DLC command permission pre-approval)":
+    "AI-DLC コマンドの実行を事前に許可する cli.json があります",
+  "Workspace records: no uncommitted changes under aidlc/ other than the entries each look adds to this clone's audit log":
+    "aidlc/ の未コミットの変更は、このクローンで状態を確認した際に監査ログへ追加された記録だけです",
   // 2.11.4
   "A proposed plan change is waiting for the person's answer (approve, edit or reject)":
     "計画の変更案があなたの回答（承認、編集、却下）を待っています",
@@ -230,6 +234,10 @@ const labels: Readonly<Record<string, string>> = {
 };
 
 const fixes: Readonly<Record<string, string>> = {
+  "Install or upgrade Kiro CLI to 2.6.0 or later.":
+    "Kiro CLI 2.6.0 以降をインストールするか、既存の Kiro CLI を更新してください",
+  "make that folder readable for your user, then run doctor again":
+    "そのフォルダーを読み取れるようにしてから、Doctor を再実行してください",
   // 2.11.4
   "answer the proposed plan change in the chat that shows it":
     "計画の変更案が表示されたチャットで回答してください",
@@ -373,6 +381,39 @@ const fixes: Readonly<Record<string, string>> = {
 };
 
 const labelPatterns: readonly TranslationPattern[] = [
+  // 2.12.0
+  [
+    /^Models: every agent uses your (Cursor|GitHub Copilot|Kiro|Kiro CLI|Codex CLI|Claude Code|opencode) session's model and effort$/,
+    "すべてのエージェントが $1 のセッションと同じモデルと推論の強度を使用します",
+  ],
+  [
+    /^Models: every agent uses your (Cursor|GitHub Copilot|Kiro|Kiro CLI|Codex CLI|Claude Code|opencode) session's model and effort unless a model or effort is set for that agent$/,
+    "各エージェントは、個別の設定がない場合に $1 のセッションと同じモデルと推論の強度を使用します",
+  ],
+  [
+    /^Providers: model access comes with your (Cursor|GitHub Copilot|Kiro|Kiro CLI|Codex CLI|Claude Code|opencode) session; no answer needed$/,
+    "$1 のセッションからモデルを利用できるため、プロバイダーについての回答は不要です",
+  ],
+  [
+    /^VS Code agent request cap: chat\.agent\.maxRequests is (-?\d+(?:\.\d+)?) in \.vscode\/settings\.json$/,
+    "VS Code のエージェントのリクエスト上限は $1 です（.vscode/settings.json の chat.agent.maxRequests）",
+  ],
+  [
+    /^Your project's bunfig\.toml preloads (.+), and AI-DLC's hooks here were set up before AI-DLC kept that file out of its own runs, so the preload still runs inside each hook$/,
+    "このプロジェクトのフックは、AI-DLC が bunfig.toml を読み込まないようになる前に設定されました。フックを実行するたびに bunfig.toml の指定で $1 が読み込まれます",
+  ],
+  [
+    /^Your project's bunfig\.toml preloads (.+), and this command was typed without AI-DLC's two Bun options, so the preload ran inside this doctor run$/,
+    "AI-DLC が使う Bun のオプションを 2 つとも指定せずに Doctor を実行したため、プロジェクトの bunfig.toml の指定で $1 が読み込まれました",
+  ],
+  [
+    /^Dropped plugins: AI-DLC could not read (\.kiro\/aidlc-plugins) \((.+)\), so it cannot tell a dropped plugin's hook files from ones a person added$/,
+    "$1 を読めないため、プラグインのフックと手動で追加したフックを区別できません（詳細の原文は $2）",
+  ],
+  [
+    /^Some of AI-DLC's stages are working without (.+) \(in aidlc\/spaces\/default\/memory\/\), so the work in those stages won't follow the rules in (?:it|them): AI-DLC has not picked (?:it|them) up since (?:it was|they were) added\.$/,
+    "一部のステージで aidlc/spaces/default/memory/ に追加された $1 を読み込んでいません。そのステージではファイルに書かれたルールが適用されません",
+  ],
   // 2.11.4
   [
     /^Native command trust: host hooks and permission entries select the installed `aidlc` command; your Claude Code settings also allow every Bash command without asking \(`Bash` in \.claude\/settings\.json\)$/,
@@ -495,8 +536,8 @@ const labelPatterns: readonly TranslationPattern[] = [
     "更新確認: まだ確認していません（`$1` で確認できます）",
   ],
   [
-    /^active space method copy current \(aidlc\/active-memory\/ holds aidlc\/spaces\/([\w.-]+)\/memory\/\)$/,
-    "使用中スペースの手順のコピーは最新です（aidlc/active-memory/ に aidlc/spaces/$1/memory/ を保持）",
+    /^active space method copy current \((aidlc\/(?:\.aidlc-engine\/)?active-memory\/) holds aidlc\/spaces\/([\w.-]+)\/memory\/\)$/,
+    "使用中スペースの手順のコピーは最新です（$1 に aidlc/spaces/$2/memory/ を保持）",
   ],
   [
     /^active space method copy is behind aidlc\/spaces\/([\w.-]+)\/memory\/ \((.+)\); your chats read that copy$/,
@@ -1139,6 +1180,27 @@ const labelPatterns: readonly TranslationPattern[] = [
 ];
 
 const fixPatterns: readonly TranslationPattern[] = [
+  [
+    /^([a-z][a-z0-9-]*) is not composed: it needs AI-DLC ([0-9.xX <>=~^|*-]+), and this project runs AI-DLC (\d+\.\d+\.\d+)\. Move the project to an AI-DLC release in that range, or install a version of \1 made for AI-DLC \3; then \1 composes at the next session start\.$/,
+    "$1 の組み込みには AI-DLC $2 が必要です。プロジェクトは $3 を使っています。AI-DLC を対応範囲内の版にするか、$3 に対応した $1 を導入すると、次のセッションの開始時に組み込まれます",
+  ],
+  [
+    /^([a-z][a-z0-9-]*) stays as composed before, but it needs AI-DLC ([0-9.xX <>=~^|*-]+), and this project runs AI-DLC (\d+\.\d+\.\d+)\. Move the project to an AI-DLC release in that range, or install a version of \1 made for AI-DLC \3; then \1 composes at the next session start\.$/,
+    "$1 は以前の構成で動いています。更新には AI-DLC $2 が必要です。AI-DLC を対応範囲内の版にするか、現在の $3 に対応した $1 を導入すると、次のセッションの開始時に組み込まれます",
+  ],
+  [
+    /^AI-DLC's own hooks and commands pass them; to run doctor the same way: `([^`]+ doctor)`$/,
+    "AI-DLC のフックとコマンドと同じオプションで Doctor を実行するには `$1` を使ってください",
+  ],
+  [
+    /^run `([^`]+ compile)` in this project's folder; from the next stage on, the work follows (?:it|them)\.$/,
+    "プロジェクトフォルダーで `$1` を実行してください。次のステージからルールが適用されます",
+  ],
+  [
+    /^the Bun-shaped entr(?:y is|ies are) in (.+), and if (?:it is|one is) still there after the refresh, keep it if you added it on purpose \(this row then stays incomplete\), or change or remove it there$/,
+    "$1 に Bun を呼び出す設定があります。更新後も残る場合、意図して追加した設定ならそのままにできます（この項目は未完了のままです）。不要ならそのファイルで変更または削除してください",
+  ],
+  [/^run `(aidlc use \d+\.\d+\.\d+(?:-preview\.\d{8}\.\d+)?)`$/, "`$1` を実行してください"],
   // 2.11.4
   [
     /^in Kiro CLI, change "enabled": false to true in (\S+), then quit Kiro and start `kiro-cli --v3` again in this folder; in Kiro IDE, turn ([\w.-]+) back on under Agent Hooks$/,
@@ -1338,8 +1400,8 @@ const fixPatterns: readonly TranslationPattern[] = [
     "`$1` を実行してください。更新を止めているものがあれば表示されます",
   ],
   [
-    /^make aidlc\/active-memory\/ writable in the project root \(it is AI-DLC's git-ignored copy; remove what is there if it is not a plain folder of files\), then run \/aidlc or `([^`]+)`$/,
-    "プロジェクトのルートで aidlc/active-memory/ を書き込み可能にしてください（AI-DLC が git の対象外で保持するコピーです。通常のファイルのフォルダーでなければ、中身を削除してください）。その後、/aidlc か `$1` を実行してください",
+    /^make (aidlc\/(?:\.aidlc-engine\/)?active-memory\/) writable in the project root \(it is AI-DLC's git-ignored copy; remove what is there if it is not a plain folder of files\), then run \/aidlc or `([^`]+)`$/,
+    "プロジェクトのルートで $1 を書き込み可能にしてください（AI-DLC が git の対象外で保持するコピーです。通常のファイルのフォルダーでなければ、中身を削除してください）。その後、/aidlc か `$2` を実行してください",
   ],
   [
     /^do the request folder steps below first; then this row names the commit$/,
@@ -1645,6 +1707,17 @@ const requestFolderSteps: Readonly<Record<string, string>> = {
     "削除と .gitignore の変更を commit して push してください",
   "commit and push the .gitignore change": ".gitignore の変更を commit して push してください",
 };
+
+// The CLI still diagnoses the old location, and quotes the actual directory in
+// every command. Substitute the path only for known complete instructions.
+function requestFolderStep(value: string): string | null {
+  const current = "aidlc/.aidlc-engine/request-text/";
+  const legacy = "aidlc/.aidlc-request-text/";
+  const key = value.replace(current, legacy);
+  if (!Object.hasOwn(requestFolderSteps, key)) return null;
+  const translated = requestFolderSteps[key] ?? null;
+  return value === key ? translated : (translated?.replace(legacy, current) ?? null);
+}
 
 const openCodeAsk: Readonly<Record<string, string>> = {
   "shell command": "シェルコマンド",
@@ -1975,13 +2048,10 @@ function translateOne(value: string, kind: MessageKind): string | null {
       translatePluginCompositionGaps(value);
     if (translated !== null) return translated;
   }
-  if (kind === "fix" && value.includes(", then ")) {
-    const steps = value.split(", then ").map((step) => requestFolderSteps[step]);
-    if (steps.every((step) => step !== undefined)) return steps.join("。その後、");
+  if (kind === "fix") {
+    const steps = value.split(", then ").map(requestFolderStep);
+    if (steps.every((step) => step !== null)) return steps.join("。その後、");
   }
-  // 2.11.4
-  if (kind === "fix" && Object.hasOwn(requestFolderSteps, value))
-    return requestFolderSteps[value] ?? null;
   const blocker = /\b(request folder and forwarding latch|forwarding latch)\b/.exec(value)?.[0];
   if (blocker) {
     const name =
@@ -2028,18 +2098,18 @@ function translateOne(value: string, kind: MessageKind): string | null {
       return `${location}オフになっている AI-DLC のフック: ${parts.join("、")}`;
     }
     const request =
-      /^(Request folder: files in aidlc\/\.aidlc-request-text\/ hold your own requests|Forwarding latch: aidlc\/\.aidlc-forwarding-latch holds the words of a request of yours) \((.+)\)$/.exec(
+      /^(?:Request folder: files in (aidlc\/(?:\.aidlc-request-text|\.aidlc-engine\/request-text)\/) hold your own requests|Forwarding latch: aidlc\/\.aidlc-forwarding-latch holds the words of a request of yours) \((.+)\)$/.exec(
         value,
       );
-    if (request?.[1] && request[2]) {
+    if (request?.[2]) {
       const parts: string[] = [];
       for (const part of request[2].split(/, (?=\d+ )/)) {
         const known = requestFolderHeld.find(([pattern]) => pattern.test(part));
         if (!known) return null;
         parts.push(part.replace(known[0], known[1]));
       }
-      const description = request[1].startsWith("Request folder:")
-        ? "依頼フォルダー: aidlc/.aidlc-request-text/ のファイルにはあなた自身の依頼が入っています"
+      const description = request[1]
+        ? `依頼フォルダー: ${request[1]} のファイルにはあなた自身の依頼が入っています`
         : "依頼の転送記録: `aidlc/.aidlc-forwarding-latch` にあなたの依頼の文面が入っています";
       return `${description}（${parts.join("、")}）`;
     }

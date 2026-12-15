@@ -3,6 +3,8 @@ import { type BigIntStats, constants } from "node:fs";
 import { lstat, open, opendir } from "node:fs/promises";
 import path from "node:path";
 import { canonicalPath } from "@andon/core-utils";
+import { recordDirMatches } from "../intents/order.ts";
+import { UNIT_DAG_PATH, UNIT_KINDS, parseUnitDag } from "../parse/unit-dag.ts";
 
 /**
  * Read-only projection of aidlc-workflows v2.8.2 (355903d), core/tools/aidlc-lib.ts:
@@ -76,7 +78,6 @@ const REGISTRY_MAX_ENTRIES = 10_000;
 // v2.11.0 legacyMaxFiles / legacyMaxBytes: past these the earlier value is dropped.
 const LEGACY_MAX_FILES = 10_000;
 const LEGACY_MAX_BYTES = 256 * 1024 * 1024;
-const KINDS = new Set(["service", "spec", "ui", "packaging", "library"]);
 const FILENAMES: Readonly<Record<string, string>> = {
   "build-test-results": "test-results.md",
   "load-test-results": "test-results.md",
@@ -286,7 +287,7 @@ function stageDefinition(value: unknown): ReviewArtifactStage | null {
         ([name, kinds]) =>
           segment(name) &&
           Array.isArray(kinds) &&
-          kinds.every((kind) => typeof kind === "string" && KINDS.has(kind)),
+          kinds.every((kind) => typeof kind === "string" && UNIT_KINDS.has(kind)),
       ))
   )
     return null;
@@ -365,7 +366,7 @@ export async function currentReviewArtifactFingerprint(
   kind: string | null = null,
 ): Promise<string | null> {
   const stage = stageDefinition(definition);
-  if (stage === null || (kind !== null && !KINDS.has(kind))) return null;
+  if (stage === null || (kind !== null && !UNIT_KINDS.has(kind))) return null;
   try {
     const snapshot = new Snapshot(await canonicalPath(recordDir));
     const result = await artifacts(snapshot, "", stage, unit, kind);
@@ -696,21 +697,11 @@ async function loadDefinitions(
   return graph;
 }
 
-/** Restrict authored YAML to the ordinary form; unfamiliar syntax is unknown. */
-// v2.8.2 unquoteScalar removes matching outer quotes without YAML unescaping.
-// Validate the resulting names/kinds below before using them.
-function unitScalar(raw: string): string {
-  const value = raw.trim();
-  return /^("[\s\S]*"|'[\s\S]*')$/.test(value) ? value.slice(1, -1) : value;
-}
-
 async function loadUnitKinds(
   snapshot: Snapshot,
   record: string,
 ): Promise<Map<string, string> | null> {
-  const bytes = await snapshot.read(
-    `${record}/inception/units-generation/unit-of-work-dependency.md`,
-  );
+  const bytes = await snapshot.read(`${record}/${UNIT_DAG_PATH}`);
   if (bytes === "missing") {
     const runtime = await json(snapshot, `${record}/runtime-graph.json`);
     if (runtime === undefined) return new Map();
@@ -728,7 +719,7 @@ async function loadUnitKinds(
     for (const row of runtime.bolt_dag.units) {
       if (!object(row) || !segment(row.name) || !names.includes(row.name)) return null;
       if (row.kind !== undefined) {
-        if (typeof row.kind !== "string" || !KINDS.has(row.kind) || kinds.has(row.name))
+        if (typeof row.kind !== "string" || !UNIT_KINDS.has(row.kind) || kinds.has(row.name))
           return null;
         kinds.set(row.name, row.kind);
       }
@@ -736,75 +727,7 @@ async function loadUnitKinds(
     return kinds;
   }
   if (!Buffer.isBuffer(bytes)) return null;
-  const blocks = [
-    ...bytes.toString("utf8").matchAll(/^[ \t]*```ya?ml\s*\r?\n([\s\S]*?)^[ \t]*```\s*$/gm),
-  ];
-  const block = blocks.find((match) => /^\s*units\s*:/m.test(match[1] ?? ""))?.[1];
-  if (block === undefined) return null;
-  const rows = new Map<string, { kind?: string; deps: string[] }>();
-  let row: { kind?: string; deps: string[] } | undefined;
-  let started = false;
-  for (const line of block.split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    if (!started && /^\s*units\s*:\s*$/.test(line)) {
-      started = true;
-      continue;
-    }
-    if (!started) continue;
-    const rawName = /^\s*-\s+name\s*:\s*(.+?)\s*$/.exec(line)?.[1];
-    if (rawName !== undefined) {
-      const name = unitScalar(rawName);
-      if (!segment(name) || rows.has(name)) return null;
-      row = { deps: [] };
-      rows.set(name, row);
-      continue;
-    }
-    if (!row) return null;
-    const rawKind = /^\s*kind\s*:\s*(.+?)\s*$/.exec(line)?.[1];
-    if (rawKind !== undefined) {
-      const kind = unitScalar(rawKind);
-      if (!KINDS.has(kind)) return null;
-      row.kind = kind;
-      continue;
-    }
-    const deps = /^\s*depends_on\s*:\s*(.*)$/.exec(line)?.[1];
-    if (deps !== undefined) {
-      const value = deps.trim();
-      const inline = /^\[([^\]]*)\][ \t]*(?:#[^\r\n]*)?$/.exec(value);
-      if (value.startsWith("[") && !inline) return null;
-      // Valid unit names cannot contain commas, brackets or quotes, so splitting
-      // before unquoting is sufficient; malformed items remain invalid below.
-      row.deps = inline
-        ? (inline[1] ?? "").split(",").map(unitScalar).filter(Boolean)
-        : value === ""
-          ? []
-          : [unitScalar(value)];
-      if (!row.deps.every(segment)) return null;
-      continue;
-    }
-    const rawDep = /^\s*-\s+(.+?)\s*$/.exec(line)?.[1];
-    if (rawDep !== undefined) {
-      const dep = unitScalar(rawDep);
-      if (!segment(dep)) return null;
-      row.deps.push(dep);
-      continue;
-    }
-    return null;
-  }
-  const pending = new Set(rows.keys());
-  if (
-    pending.size === 0 ||
-    [...rows.values()].some((entry) => entry.deps.some((dep) => !rows.has(dep)))
-  )
-    return null;
-  while (pending.size) {
-    const ready = [...pending].filter((name) =>
-      rows.get(name)?.deps.every((dep) => !pending.has(dep)),
-    );
-    if (!ready.length) return null;
-    for (const name of ready) pending.delete(name);
-  }
-  return new Map([...rows].flatMap(([name, entry]) => (entry.kind ? [[name, entry.kind]] : [])));
+  return parseUnitDag(bytes.toString("utf8"), "review")?.kinds ?? null;
 }
 
 type SourceState = {
@@ -1068,18 +991,11 @@ async function workspaceSource(
     // Any repo mapping needs the multi-repository roof rules, not a single-root walk.
     for (const row of registry) {
       if (!object(row)) return null;
-      // v2.8.2 recordDirMatches: a stored directory is authoritative; legacy
-      // rows must match both the slug and the trailing hex of the UUID.
-      const suffix =
-        typeof row.slug === "string" && intent.startsWith(`${row.slug}-`)
-          ? intent.slice(row.slug.length + 1)
-          : "";
-      const matches = row.dirName
-        ? row.dirName === intent
-        : typeof row.uuid === "string" &&
-          /^[0-9a-f]+$/.test(suffix) &&
-          row.uuid.replace(/-/g, "").slice(-suffix.length) === suffix;
-      if (matches && row.repos !== undefined && (!Array.isArray(row.repos) || row.repos.length > 0))
+      if (
+        recordDirMatches(row, intent) &&
+        row.repos !== undefined &&
+        (!Array.isArray(row.repos) || row.repos.length > 0)
+      )
         return null;
     }
   }

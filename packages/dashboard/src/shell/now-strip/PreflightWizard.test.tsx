@@ -92,9 +92,9 @@ describe("PreflightWizard", () => {
 
   it("loads static preflight on mount and disables start on empty text", async () => {
     render(<PreflightWizard hint="hint" />);
-    await waitFor(() => expect(getJson).toHaveBeenCalledWith("/api/preflight"));
+    expect(await screen.findByText(/Brownfield/)).toBeDefined();
+    expect(getJson).toHaveBeenCalledWith("/api/preflight");
     expect((screen.getByTestId("preflight-start") as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/Brownfield/)).toBeDefined();
   });
 
   it("debounces typing, shows inferred scope, gates count and disclaimer", async () => {

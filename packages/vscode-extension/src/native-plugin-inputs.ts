@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { lstat, readdir, readFile, rmdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { detectHarnesses, type HarnessId } from "./harness-detect.ts";
+import { pluginSyncResult } from "./plugin-sync-result.ts";
 import { HARNESS_DIRECTORIES } from "./native-harness-merge.ts";
 import type { ConfigureNativeOptions, NativeInstall, SetupRunner } from "./native-setup.ts";
 
@@ -414,11 +415,14 @@ export async function applyCandidatePlugins(
     checkCurrent();
     if (result.code !== 0)
       unsupported(result.stderr || result.stdout || "公式のプラグイン構成処理に失敗しました");
+    return result.stdout;
   };
   for (const plugin of inputs.packages) {
     if (packageHash(await packageFiles(plugin.root)) !== plugin.hash)
       unsupported(`${plugin.name} の元パッケージが確認後に変更されました`);
-    await command(["plugin", "sync"], { AIDLC_PLUGIN_ROOT: plugin.root });
+    const output = await command(["plugin", "sync", "--json"], { AIDLC_PLUGIN_ROOT: plugin.root });
+    const { held } = pluginSyncResult(output, plugin.name);
+    if (held) unsupported(held);
     if (packageHash(await packageFiles(plugin.root)) !== plugin.hash)
       unsupported(`${plugin.name} の元パッケージが構成中に変更されました`);
     const record = parse(

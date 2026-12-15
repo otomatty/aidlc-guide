@@ -99,6 +99,29 @@ function model(over: Partial<WorkflowModel>): { kind: "success"; value: Workflow
   };
 }
 
+describe("StageRail — scope of the local progress", () => {
+  it.each([true, false])(
+    "keeps the team board hint in Construction (unit-major %s)",
+    (unitMajor) => {
+      const team = model({
+        stateVersion: 9,
+        hasTeamUnits: true,
+        constructionPolicy: { ...POLICY, unitMajor },
+      });
+      render(<StageRail state={team} timings={timings(WALK)} onSelect={noop} onRetry={noop} />);
+      const region = within(screen.getByLabelText("CONSTRUCTION"));
+      expect(region.getByText(/この作業コピーの進捗/).textContent).toContain("/aidlc team-board");
+      expect(screen.getAllByText("/aidlc team-board")).toHaveLength(1);
+    },
+  );
+
+  it("does not infer team work from a solo Version 9 plan", () => {
+    const solo = model({ stateVersion: 9, constructionPolicy: POLICY });
+    render(<StageRail state={solo} timings={timings(WALK)} onSelect={noop} onRetry={noop} />);
+    expect(screen.queryByText(/この作業コピーの進捗/)).toBeNull();
+  });
+});
+
 describe("StageRail — stage-major Units (plan A)", () => {
   const stageMajor = model({
     constructionPolicy: POLICY,

@@ -45,6 +45,7 @@ export {
 } from "@andon/core-utils";
 export { readAllAuditEvents, readAuditEvents } from "./audit/events.ts";
 export { getEffectiveness } from "./effectiveness/read.ts";
+export { recordDirMatches } from "./intents/order.ts";
 export {
   isSpaceName,
   isSwitchableSpaceName,

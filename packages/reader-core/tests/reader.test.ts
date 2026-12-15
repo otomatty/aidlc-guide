@@ -481,11 +481,11 @@ describe("US-15 — the five failure modes", () => {
   it("mode 3: unparseable state — unsupported version is explicit, not a guess", async () => {
     expect(await readerOn(fixture("unsupported-version")).getWorkflow()).toEqual({
       unsupported: true,
-      version: "9",
+      version: "10",
     });
     expect(await readerOn(fixture("unsupported-version")).getMatrix()).toEqual({
       unsupported: true,
-      version: "9",
+      version: "10",
     });
     expect(await readerOn(fixture("does-not-exist")).getWorkflow()).toEqual({
       error: true,

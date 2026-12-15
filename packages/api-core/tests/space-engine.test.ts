@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { isWorkflows212OrLater, WORKFLOWS_TARGET_VERSION } from "@andon/shared-types";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { createSpaceEngine } from "../src/spaces/engine.ts";
 
@@ -15,9 +16,12 @@ it("runs the official utility with a Guide session and refreshes the method copy
     await writeFile(path.join(root, harness, "tools/aidlc-utility.ts"), `import { main } from ${JSON.stringify(utility)}; await main(process.argv.slice(2));`);
     await mkdir(path.join(root, harness, "rules"));
   }
-  // Since 2.11.1 the includes name the git-ignored aidlc/active-memory/ copy, the same for every teammate.
-  const claudeInclude = "@../../aidlc/active-memory/org.md\n";
-  const cursorInclude = "Read aidlc/active-memory/org.md\n";
+  // Simulate includes shipped by the real utility under test.
+  const modern = isWorkflows212OrLater(WORKFLOWS_TARGET_VERSION);
+  const memory = modern ? "aidlc/.aidlc-engine/active-memory" : "aidlc/active-memory";
+  const sessionDir = modern ? "aidlc/.aidlc-engine/sessions" : "aidlc/.aidlc-sessions";
+  const claudeInclude = `@../../${memory}/org.md\n`;
+  const cursorInclude = `Read ${memory}/org.md\n`;
   await writeFile(path.join(root, ".claude/rules/aidlc.md"), claudeInclude);
   await writeFile(path.join(root, ".cursor/rules/aidlc-core.mdc"), cursorInclude);
   for (const space of ["default", "team-b"]) {
@@ -29,15 +33,15 @@ it("runs the official utility with a Guide session and refreshes the method copy
   expect(await engine.harnesses()).toEqual([{ id: ".cursor", label: "Cursor" }, { id: ".claude", label: "Claude Code" }]);
   await engine.switch("team-b", ".claude");
   expect((await readFile(path.join(root, "aidlc/active-space"), "utf8")).trim()).toBe("team-b");
-  const copy = await readFile(path.join(root, "aidlc/active-memory/org.md"), "utf8");
+  const copy = await readFile(path.join(root, memory, "org.md"), "utf8");
   expect(copy).toContain("aidlc/spaces/team-b/memory/org.md");
   expect(copy).toContain("# team-b org rules");
   expect(await readFile(path.join(root, ".claude/rules/aidlc.md"), "utf8")).toBe(claudeInclude);
   expect(await readFile(path.join(root, ".cursor/rules/aidlc-core.mdc"), "utf8")).toBe(cursorInclude);
-  const sessions = await readdir(path.join(root, "aidlc/.aidlc-sessions"));
+  const sessions = await readdir(path.join(root, sessionDir));
   expect(sessions.some((name) => name.startsWith("andon-"))).toBe(true);
   await engine.switch("default", ".claude");
-  expect(await readFile(path.join(root, "aidlc/active-memory/org.md"), "utf8")).toContain("# default org rules");
+  expect(await readFile(path.join(root, memory, "org.md"), "utf8")).toContain("# default org rules");
   expect(await readFile(path.join(root, ".claude/rules/aidlc.md"), "utf8")).toBe(claudeInclude);
 });
 

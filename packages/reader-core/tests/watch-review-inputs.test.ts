@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { WatchEvent } from "@andon/shared-types";
@@ -63,6 +63,31 @@ afterEach(async () => {
 });
 
 describe("watch — review inputs outside the record", () => {
+  it("isolates usage changes across migration and ignores adjacent session files", async () => {
+    const old = "aidlc/.aidlc-sessions/usage-ledger.json";
+    const current = "aidlc/.aidlc-engine/sessions/usage-ledger.json";
+    const expectUsage = async (mutate: () => Promise<unknown>) => {
+      events.length = 0;
+      await mutate();
+      await vi.waitFor(() => expect(events.length).toBeGreaterThan(0), { timeout: 20_000 });
+      await pause(200);
+      expect(events.every((event) => event.type === "change" && event.scope === "usage")).toBe(true);
+    };
+    await expectUsage(() => write(old, "{}"));
+    await expectUsage(async () => {
+      await mkdir(path.join(root, path.dirname(current)), { recursive: true });
+      await rename(path.join(root, old), path.join(root, current));
+    });
+    await expectUsage(() => write(current, '{"version":3}'));
+    await expectUsage(() => rm(path.join(root, current)));
+    events.length = 0;
+    await write(`${current}.lock`, "busy");
+    await write("aidlc/.aidlc-engine/sessions/replies/session.txt", "private");
+    await write("aidlc/.aidlc-sessions/unrelated.json", "{}");
+    await pause(250);
+    expect(events).toEqual([]);
+  });
+
   it("reports source edit, addition and deletion", async () => {
     await expectChange("app.ts", () => write("app.ts", "edited\n"));
     await expectChange("new.ts", () => write("new.ts", "added\n"));

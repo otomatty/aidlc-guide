@@ -53,6 +53,7 @@ describe("sharedFilesFor", () => {
       ".kiro/",
       ".aidlc-version",
       ".gitignore",
+      ".gitattributes",
       "AGENTS.md",
       ".mcp.json",
       ".vscode/settings.json",

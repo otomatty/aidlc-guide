@@ -191,6 +191,7 @@ function EffectivenessContent({ space }: { space: string | null }): ReactNode {
   const view = useFetchView(fetchEffectiveness, [
     space,
     revision,
+    state.usageRefresh,
     state.live.lastChangeAt,
     state.live.connected,
   ]);

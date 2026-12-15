@@ -162,6 +162,9 @@ export function createHub(deps: HubDeps): Hub {
           return;
         }
         if (event.scope === "state") return await onState(current);
+        // The workspace ledger spans intents. Send only an invalidation so
+        // each view reads its own slice, without exposing the path or rows.
+        if (event.scope === "usage") return broadcast({ type: "usage-changed" });
         if (event.scope === "review-inputs") return await onFullMatrix(current);
         if (event.scope === "audit") return await onAudit(event.path, current);
         if (event.scope.startsWith(MATRIX_SCOPE))

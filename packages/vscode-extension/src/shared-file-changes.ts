@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { lstat, readdir, readFile, readlink } from "node:fs/promises";
 import path from "node:path";
 import { type HarnessId, harnessVersionRel } from "@andon/reader-core";
+import { SHARED_CONFIG_FILES } from "./native-root-config.ts";
 
 /**
  * Which files a project update changed, for the "commit these" step of the
@@ -100,16 +101,7 @@ export function sharedFilesFor(tools: readonly HarnessId[]): string[] {
   );
   // Every root file a refresh or a harness merge may rewrite (native-harness-merge.ts):
   // which of them a release touches depends on the harness, so all are named.
-  return [
-    ...trees,
-    ".aidlc-version",
-    ".gitignore",
-    "AGENTS.md",
-    ".mcp.json",
-    ".vscode/settings.json",
-    "opencode.json",
-    "install.ts",
-  ];
+  return [...trees, ".aidlc-version", ...SHARED_CONFIG_FILES];
 }
 
 export function updateCommitMessage(target: string): string {

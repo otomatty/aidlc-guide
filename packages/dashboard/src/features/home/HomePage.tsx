@@ -28,6 +28,7 @@ export function HomePage({
       <OnboardingTip area="home" />
       <AreaBoundary name="stage-rail">
         <StageModelsRail
+          usageRefresh={state.usageRefresh}
           key={`${viewValue(state.intents)?.space ?? ""}/${viewValue(state.intents)?.selected ?? viewValue(state.intents)?.active ?? ""}`}
           state={state.workflow}
           onSelect={onSelectStage}

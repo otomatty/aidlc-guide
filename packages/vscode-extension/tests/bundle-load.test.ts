@@ -47,6 +47,20 @@ describe("built extension bundle", () => {
     rmSync(outDir, { recursive: true, force: true });
   });
 
+  it("uses VS Code API types supported by the oldest declared editor", () => {
+    // vsce rejects the VSIX even when tsc succeeds with newer API types.
+    const manifest = JSON.parse(readFileSync(path.join(packageRoot, "package.json"), "utf8"));
+    const api = (range: string) => {
+      const match = /^[~^]?(\d+)\.(\d+)\./.exec(range);
+      if (!match) throw new Error(`Cannot read the VS Code API version from ${range}`);
+      return { major: Number(match[1]), minor: Number(match[2]) };
+    };
+    const editor = api(manifest.engines.vscode);
+    const types = api(manifest.devDependencies["@types/vscode"]);
+    expect(types.major).toBeLessThanOrEqual(editor.major);
+    if (types.major === editor.major) expect(types.minor).toBeLessThanOrEqual(editor.minor);
+  });
+
   it("loads outside the workspace and exports activate/deactivate", () => {
     const run = spawnSync("node", ["-e", LOAD_BUNDLE, outfile], {
       cwd: outDir,

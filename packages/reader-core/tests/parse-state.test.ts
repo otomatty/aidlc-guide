@@ -76,10 +76,50 @@ describe("readState — State Version 7 is no longer read", () => {
 });
 
 describe("G-2 — version gate", () => {
+  it.each([
+    ["team", "- **Home Location**: local", true],
+    ["solo", "", false],
+  ] as const)("reads a v9 record with %s ownership independently of its format", (ownership, home, team) => {
+    const { value } = expectOk(parseState([
+      "## Project Information",
+      "- **State Version**: 9",
+      "## Runtime State",
+      home,
+      `- **Unit Ownership**: ${ownership}`,
+      "- **Active Unit**: api",
+      "## Current Status",
+      "- **Current Stage**: code-generation",
+    ].join("\n")));
+    expect(value.stateVersion).toBe(9);
+    expect(value.constructionPolicy?.teamOwnership).toBe(team);
+    expect(value.hasTeamUnits).toBe(team ? true : undefined);
+    expect(value.activeUnit?.unit).toBe("api");
+    expect(value.currentStage).toBe("code-generation");
+  });
+
+  it.each([
+    ["Home Location", "https://example.invalid/private/plan", true],
+    ["Unit Build", "private-unit-id", true],
+    ["Home Location", "  ", false],
+    ["Home Location", "\n- **Home Location**: private-copy", false],
+    ["Home Work", "private-work", false],
+  ] as const)("exposes only the presence of %s in a v9 record (%s)", (name, location, team) => {
+    const { value } = expectOk(parseState([
+      "## Project Information",
+      "- **State Version**: 9",
+      "## Runtime State",
+      `- **${name}**: ${location}`,
+      "- **Unit Ownership**: solo",
+    ].join("\n")));
+    expect(value.hasTeamUnits).toBe(team ? true : undefined);
+    expect(value.constructionPolicy?.teamOwnership).toBe(false);
+    expect(JSON.stringify(value)).not.toContain("private");
+  });
+
   it("refuses a newer State Version without attempting a parse", async () => {
     expect(await readState(fixture("unsupported-version"))).toEqual({
       unsupported: true,
-      version: "9",
+      version: "10",
     });
   });
 
@@ -100,7 +140,7 @@ describe("G-2 — version gate", () => {
     expect(parseState(text)).toEqual({ unsupported: true, version: "seven" });
   });
 
-  it.each(["7.5", "7e0", "7abc"])("refuses a non-integer State Version %s", (raw) => {
+  it.each(["7.5", "7e0", "7abc", "08", "09"])("refuses a non-canonical State Version %s", (raw) => {
     const text = `## Project Information\n- **State Version**: ${raw}\n`;
     expect(parseState(text)).toEqual({ unsupported: true, version: raw });
   });
@@ -290,6 +330,7 @@ describe("Construction gate policy", () => {
     const { value } = expectOk(
       parseState(state(runtime, "- **Construction Autonomy Mode**: autonomous")),
     );
+    expect(value.hasTeamUnits).toBe(true);
     expect(value.constructionPolicy).toEqual({
       checkpoints: true,
       unitMajor: true,

@@ -11,6 +11,7 @@ import {
   readNativeProjections,
 } from "@andon/reader-core";
 import type { SpaceCatalog } from "@andon/shared-types";
+import { copyBunFlags } from "../bun-launch.ts";
 
 export interface SpaceEngine {
   harnesses(): Promise<SpaceCatalog["harnesses"]>;
@@ -76,6 +77,8 @@ export function createSpaceEngine(root: string): SpaceEngine {
 
     const script = await safeFile(`${id}/tools/aidlc-utility.ts`);
     if (!script) return null;
+    const flags = await copyBunFlags(path.dirname(script)).catch(() => null);
+    if (!flags) return null;
     const metadata = await safeFile(`${id}/tools/data/harness.json`);
     let distribution = harness.distributions.length === 1 ? harness.distributions[0] : undefined;
     if (metadata) {
@@ -100,7 +103,7 @@ export function createSpaceEngine(root: string): SpaceEngine {
       distribution,
       label: HARNESS_LABELS[distribution],
       executable: "bun",
-      prefix: [script],
+      prefix: [...flags, script],
       binDir: null,
     };
   };

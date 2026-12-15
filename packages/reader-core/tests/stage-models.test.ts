@@ -234,6 +234,27 @@ describe("observed usage ownership", () => {
     expect(data.harnesses[0]?.stages[0]?.lead.model).toBeNull();
   });
 
+  it("selects one ledger across migration and a pin back to 2.11", async () => {
+    const current = "aidlc/.aidlc-engine/sessions/usage-ledger.json";
+    await file(current, { ...ledger, workflows: { "intent:example-id": bucket("current") } });
+    expect((await read()).observed).toEqual({ "code-generation": ["current"] });
+    await file(".aidlc-version", "2.11.5\n");
+    expect((await read()).observed).toEqual({ "code-generation": ["fable-5.1"] });
+    await file(".aidlc-version", "2.12.0\n");
+    expect((await read()).observed).toEqual({ "code-generation": ["current"] });
+    await file(current, "corrupt");
+    const result = await readStageModels(root, record);
+    expect(result).toMatchObject({ ok: true, value: { observed: {} } });
+    expect("ok" in result && result.warnings).toContain(`${current}: invalid JSON`);
+  });
+
+  it("does not revive stale usage when the new sessions directory is unreadable", async () => {
+    await file("aidlc/.aidlc-engine/sessions", "not a directory");
+    const result = await readStageModels(root, record);
+    expect(result).toMatchObject({ ok: true, value: { observed: {} } });
+    expect("ok" in result && result.warnings).toContain("aidlc/.aidlc-engine/sessions/usage-ledger.json: unreadable");
+  });
+
   it("does not reuse usage from another record or an unsupported ledger", async () => {
     const other = await readStageModels(root, join(root, "aidlc/spaces/default/intents/missing"));
     expect("ok" in other && other.value.observed).toEqual({});
@@ -357,7 +378,7 @@ describe("usage record validation and recovery", () => {
     });
   });
 
-  it("does not read a ledger linked outside the workspace", async () => {
+  it.each(["aidlc/.aidlc-sessions", "aidlc/.aidlc-engine/sessions"])("does not read %s linked outside the workspace", async (sessions) => {
     const outside = await mkdtemp(join(tmpdir(), "stage-model-ledger-outside-"));
     try {
       await writeFile(
@@ -373,18 +394,19 @@ describe("usage record validation and recovery", () => {
           },
         }),
       );
-      await mkdir(join(root, "aidlc"), { recursive: true });
+      await mkdir(dirname(join(root, sessions)), { recursive: true });
+      if (sessions.endsWith("/sessions")) await usage({ stale: { tokens: { input: 1 } } });
       await symlink(
         outside,
-        join(root, "aidlc/.aidlc-sessions"),
+        join(root, sessions),
         process.platform === "win32" ? "junction" : "dir",
       );
       const result = await readStageModels(root, record);
       expect(result).toMatchObject({ ok: true, value: { observed: {} } });
       expect(JSON.stringify(result)).not.toContain("private-model");
-      expect("ok" in result && result.warnings).toContain(`${ledgerPath}: outside-record`);
+      expect("ok" in result && result.warnings).toContain(`${sessions}/usage-ledger.json: outside-record`);
     } finally {
-      await rm(join(root, "aidlc/.aidlc-sessions"), { recursive: true, force: true });
+      await rm(join(root, sessions), { recursive: true, force: true });
       await rm(outside, { recursive: true, force: true });
     }
   });

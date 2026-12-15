@@ -1614,3 +1614,116 @@ describe("2.11 .gitignore block placement", () => {
     );
   });
 });
+
+describe("2.12 shared attributes and local engine data", () => {
+  const rel = ".gitattributes";
+  const rule = "aidlc/spaces/*/intents/** linguist-generated gitlab-generated";
+  function source(version = "2.12.0", body = rule) {
+    const dir = candidate(version);
+    const block = ["# BEGIN AI-DLC:gitattributes", body, "# END AI-DLC:gitattributes"].join("\n");
+    write(dir, rel, block + "\n");
+    const manifest = JSON.parse(read(dir, `${dataDir}/aidlc-manifest.json`));
+    manifest.rootContributions[rel] = { policy: "managed-block", marker: "gitattributes", hash: hash(block) };
+    write(dir, `${dataDir}/aidlc-manifest.json`, JSON.stringify(manifest));
+    return dir;
+  }
+
+  it("preserves team overrides, the BOM and CRLF on add, refresh and removal", async () => {
+    const root = temp();
+    const rules = "*.md text\r\naidlc/spaces/** -linguist-generated";
+    write(root, rel, "\uFEFF" + rules);
+    const expected = (body: string) => [
+      "\uFEFF# BEGIN AI-DLC:guide-cursor-gitattributes", body,
+      "# END AI-DLC:guide-cursor-gitattributes", "", rules,
+    ].join("\r\n");
+    await applyHarnessCandidate(source(), root, "cursor", "2.12.0");
+    expect(read(root, rel)).toBe(expected(rule));
+    await applyHarnessCandidate(source("2.12.1", rule + " text"), root, "cursor", "2.12.1");
+    expect(read(root, rel)).toBe(expected(rule + " text"));
+    await applyHarnessCandidate(candidate("2.12.2"), root, "cursor", "2.12.2");
+    expect(read(root, rel)).toBe("\uFEFF" + rules);
+  });
+
+  it("matches a checked-out CRLF block against the LF manifest without losing ownership", async () => {
+    const root = temp(), dir = source();
+    const team = "*.md text\n";
+    write(root, rel, team);
+    write(dir, rel, read(dir, rel).replaceAll("\n", "\r\n"));
+    await applyHarnessCandidate(dir, root, "cursor", "2.12.0");
+    const before = contributionOf(root, rel);
+    const checkedOut = read(root, rel).replaceAll("\n", "\r\n");
+    write(root, rel, checkedOut);
+    await applyHarnessCandidate(dir, root, "cursor", "2.12.0");
+    expect(read(root, rel)).toBe(checkedOut);
+    expect(contributionOf(root, rel)).toEqual(before);
+    await applyHarnessCandidate(source("2.12.1", rule + " text"), root, "cursor", "2.12.1");
+    expect(read(root, rel)).toBe(checkedOut.replace(rule, rule + " text"));
+    await applyHarnessCandidate(candidate("2.12.2"), root, "cursor", "2.12.2");
+    expect(read(root, rel)).toBe("*.md text\r\n");
+  });
+
+  it("accepts a previous CRLF digest but rejects an actual change to the shipped rule", async () => {
+    const root = temp(), dir = source(), manifestPath = `${dataDir}/aidlc-manifest.json`;
+    const manifest = JSON.parse(read(dir, manifestPath));
+    manifest.rootContributions[rel].hash = hash(read(dir, rel).trimEnd().replaceAll("\n", "\r\n"));
+    write(dir, manifestPath, JSON.stringify(manifest));
+    await applyHarnessCandidate(dir, root, "cursor", "2.12.0");
+    const original = read(root, rel);
+    write(dir, rel, read(dir, rel).replace(rule, "*.md text"));
+    await expect(applyHarnessCandidate(dir, root, "cursor", "2.12.0")).rejects.toThrow("マニフェスト");
+    expect(read(root, rel)).toBe(original);
+  });
+
+  it("drops only its own file when the last rule is retired", async () => {
+    const root = temp();
+    await applyHarnessCandidate(source(), root, "cursor", "2.12.0");
+    expect(read(root, rel)).toContain(rule);
+    await applyHarnessCandidate(candidate("2.12.1"), root, "cursor", "2.12.1");
+    expect(existsSync(path.join(root, rel))).toBe(false);
+  });
+
+  it("leaves edited attributes untouched and releases ownership", async () => {
+    const root = temp();
+    await applyHarnessCandidate(source(), root, "cursor", "2.12.0");
+    const edited = read(root, rel).replace(rule, "*.md text");
+    write(root, rel, edited);
+    await applyHarnessCandidate(source("2.12.1"), root, "cursor", "2.12.1");
+    expect(read(root, rel)).toBe(edited);
+    expect(contributionOf(root, rel)).toBeUndefined();
+  });
+
+  it.each([Buffer.from([0xff, 0xfe]), Buffer.from("# BEGIN AI-DLC:guide-cursor-gitattributes\n")])(
+    "does not recode invalid bytes or repair a broken marker", async (original) => {
+      const root = temp();
+      writeFileSync(path.join(root, rel), original);
+      await applyHarnessCandidate(source(), root, "cursor", "2.12.0");
+      expect(readFileSync(path.join(root, rel))).toEqual(original);
+      expect(contributionOf(root, rel)).toBeUndefined();
+    },
+  );
+
+  it("refuses whole-file ownership of attributes", async () => {
+    const root = temp(), dir = source();
+    const manifest = JSON.parse(read(dir, `${dataDir}/aidlc-manifest.json`));
+    manifest.rootContributions[rel] = { policy: "whole-file", hash: hash(read(dir, rel)) };
+    write(dir, `${dataDir}/aidlc-manifest.json`, JSON.stringify(manifest));
+    await expect(applyHarnessCandidate(dir, root, "cursor", "2.12.0")).rejects.toThrow(".gitattributes");
+    expect(existsSync(path.join(root, rel))).toBe(false);
+  });
+
+  it("ignores scratch runtime data without importing records or overwriting local state", async () => {
+    const root = temp(), dir = source();
+    const runtime = "aidlc/.aidlc-engine";
+    write(dir, runtime + "/.gitignore", "*");
+    write(dir, runtime + "/sessions/usage-ledger.json", "scratch");
+    write(root, runtime + "/sessions/usage-ledger.json", "local");
+    const plan = await planHarnessCandidate(dir, root, "cursor", "2.12.0");
+    write(dir, runtime + "/active-memory/project.md", "scratch method");
+    await applyHarnessCandidate(dir, root, "cursor", "2.12.0", plan);
+    expect(read(root, runtime + "/sessions/usage-ledger.json")).toBe("local");
+    expect(existsSync(path.join(root, runtime, "active-memory"))).toBe(false);
+    expect(existsSync(path.join(root, runtime, ".gitignore"))).toBe(false);
+    write(dir, "aidlc/spaces/default/intents/example/aidlc-state.md", "state");
+    await expect(planHarnessCandidate(dir, root, "cursor", "2.12.0")).rejects.toThrow("作業記録");
+  });
+});

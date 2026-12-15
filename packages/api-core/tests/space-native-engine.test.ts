@@ -130,3 +130,32 @@ it("does not guess the product in an unlabelled shared directory or search .gith
   }
   expect(await createSpaceEngine(root).harnesses()).toEqual([]);
 });
+
+it("passes copy-channel flags as separate arguments, without changing a native invocation", async () => {
+  const tools = path.join(root, ".claude", "tools");
+  const actualTools = path.join(await realpath(root), ".claude", "tools");
+  await mkdir(tools, { recursive: true });
+  await writeFile(path.join(tools, "aidlc-utility.ts"), "script");
+  const engine = createSpaceEngine(root);
+  await engine.switch("team-b", ".claude");
+  expect(vi.mocked(execFile).mock.calls[0]?.[1]?.slice(0, 2)).toEqual([
+    "--no-env-file", path.join(actualTools, "aidlc-utility.ts"),
+  ]);
+  await writeFile(path.join(tools, "aidlc-bunfig.toml"), "# empty");
+  await engine.switch("team-b", ".claude");
+  expect(vi.mocked(execFile).mock.calls[1]?.[1]?.slice(0, 3)).toEqual([
+    `--config=${path.join(actualTools, "aidlc-bunfig.toml")}`, "--no-env-file",
+    path.join(actualTools, "aidlc-utility.ts"),
+  ]);
+});
+
+it("refuses a linked copy-channel config without executing either launch", async () => {
+  const tools = path.join(root, ".claude", "tools");
+  await mkdir(tools, { recursive: true });
+  await writeFile(path.join(tools, "aidlc-utility.ts"), "script");
+  await symlink(base, path.join(tools, "aidlc-bunfig.toml"), "junction");
+  const engine = createSpaceEngine(root);
+  expect(await engine.harnesses()).toEqual([]);
+  await expect(engine.switch("team-b", ".claude")).rejects.toThrow();
+  expect(execFile).not.toHaveBeenCalled();
+});

@@ -135,6 +135,21 @@ describe("open workflows", () => {
     await expect(listOpenWorkflows(root)).resolves.toEqual([]);
   });
 
+  it("keeps archived work out of the open-work note and distinguishes same-slug records", async () => {
+    const root = await fixture();
+    const intents = "aidlc/spaces/default/intents";
+    for (const name of ["task-11223344", "task-12345678", "stored", "done"]) {
+      await write(root, `${intents}/${name}/aidlc-state.md`, "- **Status**: Paused\n");
+    }
+    await write(root, `${intents}/old/aidlc-state.md`, "- **Status**: Archived\r\n");
+    await write(root, `${intents}/intents.json`, JSON.stringify([
+      { slug: "task", uuid: "00000000-0000-0000-0000-000011223344", status: " ARCHIVED " },
+      { dirName: "stored", slug: "task", uuid: "12345678", status: "archived" },
+      { dirName: "done", status: " Complete " },
+    ]));
+    await expect(listOpenWorkflows(root)).resolves.toEqual(["default/task-12345678"]);
+  });
+
   it("does not let a malformed registry hide an active record", async () => {
     const root = await fixture();
     await write(root, "aidlc/spaces/default/intents/task/aidlc-state.md", "- **Status**: Paused\n");

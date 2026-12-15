@@ -54,6 +54,19 @@ const SK = "skipped";
 describe("parseUnitWalkOrder — the engine's walk order (aidlc-lib.ts parseBoltDag)", () => {
   const doc = (yaml: string) => `# Units\n\n\`\`\`mermaid\ngraph TD\n\`\`\`\n\n\`\`\`yaml\n${yaml}\n\`\`\`\n`;
 
+  it("keeps duplicate edges, sorting by level and then ASCII order", () => {
+    const body = doc("units:\n  - name: a\n    depends_on: [z, z]\n  - name: z\n  - name: Upper");
+    expect(parseUnitWalkOrder(body)).toEqual(["Upper", "z", "a"]);
+  });
+
+  it("walks a long dependency chain without recursion or reordering levels", () => {
+    const names = Array.from({ length: 5000 }, (_, i) => `unit${i}`);
+    const lines = names.map((name, i) =>
+      `  - name: ${name}` + (i ? `\n    depends_on: [${names[i - 1]}]` : ""),
+    );
+    expect(parseUnitWalkOrder(doc(["units:", ...lines.reverse()].join("\n")))).toEqual(names);
+  });
+
   it("orders by dependency level, each level sorted by name", () => {
     const body = doc(
       [
@@ -99,6 +112,29 @@ describe("parseUnitWalkOrder — the engine's walk order (aidlc-lib.ts parseBolt
     expect(parseUnitWalkOrder(body)).toEqual(["a", "b"]);
   });
 
+  it("keeps 2.12 repository hints separate from dependencies in either order", () => {
+    const body = doc([
+      "units:",
+      "  - name: app",
+      "    repos:",
+      '      - "platform/app"',
+      "      - web",
+      "    depends_on:",
+      "      - core",
+      "  - name: core",
+      "    depends_on: []",
+      "    repos: [app, 'org/checkout-api']",
+      "  - name: web",
+      "    repos: []",
+      "    depends_on: [app]",
+    ].join("\n"));
+    expect(parseUnitWalkOrder(body)).toEqual(["core", "app", "web"]);
+  });
+
+  it("uses the engine's empty list for a partly written dependency in progress", () => {
+    expect(parseUnitWalkOrder(doc("units:\n  - name: app\n    depends_on: [no"))).toEqual(["app"]);
+  });
+
   it.each([
     ["no units block", "# Units\n\nprose only\n"],
     ["a cycle", doc("units:\n  - name: a\n    depends_on: [b]\n  - name: b\n    depends_on: [a]")],
@@ -110,6 +146,8 @@ describe("parseUnitWalkOrder — the engine's walk order (aidlc-lib.ts parseBolt
     ["no entries", doc("units:\n")],
     ["a dependency on itself", doc("units:\n  - name: a\n    depends_on: [a]")],
     ["depends_on before a name", doc("units:\n    depends_on: []\n  - name: a")],
+    ["repos before a name", doc("units:\n    repos: [one]\n  - name: a")],
+    ["a dangling dependency after repos", doc("units:\n  - name: a\n    repos: [x]\n    depends_on:\n      - x")],
     ["names that differ only in case", doc("units:\n  - name: Api\n  - name: api")],
     [
       "a quoted bracket inside a dependency",

@@ -72,6 +72,18 @@ afterEach(() => {
 });
 
 describe("service matrix cache after review input changes", () => {
+  it("signals usage without exposing a path, refreshing the matrix or notifying a stale record", async () => {
+    const { service, messages } = fixture();
+    const read = vi.spyOn(service.reader, "getMatrix");
+    const event = { type: "change", scope: "usage", path: "private/usage-ledger.json" } as const;
+    await service.hub.handleWatchEvent(event, () => false);
+    expect(messages).toEqual([]);
+    await service.hub.handleWatchEvent(event);
+    expect(messages).toEqual([{ type: "usage-changed" }]);
+    expect(read).not.toHaveBeenCalled();
+    expect(service.reader.getWorkflow).not.toHaveBeenCalled();
+  });
+
   it.each(["review-inputs", "state"] as const)(
     "invalidates %s immediately before the full read and reuses its result",
     async (scope) => {

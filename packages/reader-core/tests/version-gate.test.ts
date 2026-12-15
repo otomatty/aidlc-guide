@@ -388,6 +388,15 @@ describe("inspectVersionGate", () => {
       });
     });
 
+    it("allows a v9 rollback only when the target release can read it", () => {
+      copyClaude("2.13.0");
+      state("260101-a", 9);
+      expect(inspectVersionGate(root, "2.11.5").rollback).toEqual({ kind: "state-newer", stateVersion: 9 });
+      expect(inspectVersionGate(root, "2.12.0").rollback).toEqual({ kind: "copy" });
+      state("260102-b", 10);
+      expect(inspectVersionGate(root, "2.12.0").rollback).toEqual({ kind: "state-newer", stateVersion: 10 });
+    });
+
     it("counts a large record readState still opens", () => {
       nativeTool(".claude", "claude", "2.12.0");
       write(

@@ -149,6 +149,13 @@ describe("reducer / WS messages", () => {
     expect(state.live.lastChangeAt).toBe(CHANGE_AT);
   });
 
+  it("refreshes usage views without resetting the timing poll for each ledger write", () => {
+    const push = { type: "ws", receivedAt: CHANGE_AT, message: { type: "usage-changed" } } as const;
+    const after = reducer(reducer(initialState, push), push);
+    expect(after).toEqual({ ...initialState, usageRefresh: 2 });
+    expect(after.live).toBe(initialState.live);
+  });
+
   it("ignores change/audit entirely — this unit renders no audit view", () => {
     const before = reducer(withMatrix, {
       type: "workflow",

@@ -11,6 +11,7 @@ import {
   type PreflightScopeSummary,
   type PreflightStage,
 } from "@andon/shared-types";
+import { copyBunFlags } from "../bun-launch.ts";
 
 /**
  * /api/preflight の静的部分 — `.claude/` の固定 3 種（stage-graph.json /
@@ -185,7 +186,8 @@ export interface PreflightDeps {
 }
 
 async function defaultRunBun(args: string[], cwd: string): Promise<string> {
-  const { stdout } = await execFileAsync("bun", args, {
+  const flags = await copyBunFlags(path.resolve(cwd, ".claude", "tools"));
+  const { stdout } = await execFileAsync("bun", [...flags, ...args], {
     cwd,
     timeout: SUBPROCESS_TIMEOUT_MS,
   });

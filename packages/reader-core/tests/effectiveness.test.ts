@@ -1316,9 +1316,32 @@ describe("effectiveness reader boundaries", () => {
       else expect(result.value.intents[0]?.usage).toBeNull();
     },
   );
-  it("honors the usage kill switch at request time without reading the ledger or pricing", async () => {
+  it("reads a migrated ledger once and never substitutes stale data on a parse failure", async () => {
+    const { root } = await workspace();
+    vi.stubEnv("AIDLC_DISABLE_USAGE_TRACKING", "0");
+    const old = path.join(root, "aidlc/.aidlc-sessions/usage-ledger.json");
+    const current = path.join(root, "aidlc/.aidlc-engine/sessions/usage-ledger.json");
+    const data = JSON.stringify({
+      ...ledger(),
+      workflows: { "record:default/work.one": ledger().workflows["intent:abc"] },
+    });
+    await mkdir(path.dirname(current), { recursive: true });
+    await mkdir(path.dirname(old), { recursive: true });
+    await writeFile(current, data);
+    const initial = await getEffectiveness(root);
+    const usage = "ok" in initial && initial.value.intents[0]?.usage;
+    expect(usage).toMatchObject({ source: "claude-ledger" });
+    await writeFile(old, data);
+    const both = await getEffectiveness(root);
+    expect("ok" in both && both.value.intents[0]?.usage).toEqual(usage);
+    await writeFile(current, "broken");
+    const broken = await getEffectiveness(root);
+    expect("ok" in broken && broken.value.intents[0]?.usage).toBeNull();
+    expect("ok" in broken && broken.value.warnings).toContain("aidlc/.aidlc-engine/sessions/usage-ledger.json: invalid JSON");
+  });
+  it.each(["aidlc/.aidlc-sessions", "aidlc/.aidlc-engine/sessions"])("honors the usage kill switch at request time without reading %s or pricing", async (directory) => {
     const { root, record } = await workspace();
-    const sessions = path.join(root, "aidlc/.aidlc-sessions");
+    const sessions = path.join(root, directory);
     const rates = path.join(root, ".claude/tools/data");
     await mkdir(sessions, { recursive: true });
     await mkdir(rates, { recursive: true });

@@ -100,6 +100,18 @@ function Controls() {
       >
         変更通知
       </button>
+      <button
+        type="button"
+        onClick={() =>
+          dispatch({
+            type: "ws",
+            message: { type: "usage-changed" },
+            receivedAt: new Date().toISOString(),
+          })
+        }
+      >
+        台帳更新
+      </button>
     </>
   );
 }
@@ -230,6 +242,15 @@ describe("effectiveness observations", () => {
     await userEvent.click(row.getByText("記録の内訳・注意 1 件"));
     expect(row.getByText(/人の入力: 判別不可（実行先未記録）/)).toBeTruthy();
   });
+  it("reloads the open panel when only the usage ledger changes", async () => {
+    const calls = stubMetrics(() => ({ ok: true, value: payload() }));
+    render(<Harness open />);
+    await screen.findByTestId("effectiveness-card-完成案件");
+    expect(calls).toHaveBeenCalledTimes(1);
+    await userEvent.click(screen.getByText("台帳更新"));
+    await waitFor(() => expect(calls).toHaveBeenCalledTimes(2));
+  });
+
   it("loads only while open and stops responding to audit pushes after close", async () => {
     const calls = stubMetrics(() => ({ ok: true, value: payload() }));
     render(<Harness />);

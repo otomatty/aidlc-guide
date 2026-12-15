@@ -10,10 +10,11 @@ import {
 } from "node:fs";
 import path from "node:path";
 import { canonicalPathSync } from "@andon/core-utils";
+import { SHARED_CONFIG_FILES } from "./native-root-config.ts";
 import { acquireNativeWorkspaceLock } from "./native-workspace-lock.ts";
 
 // Deliberately excludes application code, credentials, workflow artifacts, and runtime state.
-const CONFIG = [
+const CONFIG_DIRECTORIES = [
   ".claude",
   ".cursor",
   ".codex",
@@ -24,18 +25,12 @@ const CONFIG = [
   ".aidlc",
   ".opencode",
   ".kiro",
-  ".gitignore",
-  "AGENTS.md",
-  ".mcp.json",
-  ".vscode/settings.json",
-  "opencode.json",
-  "install.ts",
-  "aidlc.settings.json",
-  "aidlc.settings.local.json",
 ];
-/** Whether a repair may write this project path; anything else stays the person's to change. */
+const CONFIG_FILES = [...SHARED_CONFIG_FILES, "aidlc.settings.json", "aidlc.settings.local.json"];
+/** The file allowlist grants no access to descendants of a directory with the same name. */
 export const isRepairConfigPath = (rel: string): boolean =>
-  CONFIG.some((prefix) => rel === prefix || rel.startsWith(`${prefix}/`));
+  CONFIG_FILES.includes(rel) ||
+  CONFIG_DIRECTORIES.some((prefix) => rel === prefix || rel.startsWith(`${prefix}/`));
 export type RepairFile = { bytes: Buffer; mode: number };
 export type RepairSnapshot = Map<string, RepairFile>;
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT";
@@ -92,6 +87,7 @@ export function snapshotRepairFiles(root: string): RepairSnapshot {
       throw error;
     }
     if (stat.isDirectory()) {
+      if (CONFIG_FILES.includes(rel)) throw new Error(`設定先がファイルではありません: ${rel}`);
       for (const entry of readdirSync(file).sort()) collect(`${rel}/${entry}`);
     } else {
       size += stat.size;
@@ -100,7 +96,13 @@ export function snapshotRepairFiles(root: string): RepairSnapshot {
       files.set(rel, { bytes: readFileSync(file), mode: stat.mode & 0o777 });
     }
   };
-  for (const rel of [...CONFIG, ".aidlc-version", "aidlc/active-space"]) collect(rel);
+  for (const rel of [
+    ...CONFIG_DIRECTORIES,
+    ...CONFIG_FILES,
+    ".aidlc-version",
+    "aidlc/active-space",
+  ])
+    collect(rel);
   const spaces = repairPath(root, "aidlc/spaces");
   try {
     for (const space of readdirSync(spaces).sort()) collect(`aidlc/spaces/${space}/memory`);
