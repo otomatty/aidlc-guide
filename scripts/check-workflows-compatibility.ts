@@ -8,8 +8,8 @@ import {
   parseAgentsDeclaration,
   parseInstallerTarget,
   parseReadmeDeclaration,
-  parseUpstreamStateVersion,
   parseWorkspaceStateVersions,
+  readEngineStateVersions,
   type ReadText,
   readFrom,
   readStageCount,
@@ -52,12 +52,11 @@ export function checkMetadata(read: ReadText): string[] {
       verify(`${harness} version`, () =>
         equal(parseAidlcVersion(read(`.${harness}/tools/aidlc-version.ts`)), target.version),
       );
-      verify(`${harness} state`, () =>
-        equal(
-          parseUpstreamStateVersion(read(`.${harness}/tools/aidlc-lib.ts`)),
-          target.stateVersion,
-        ),
-      );
+      verify(`${harness} state`, () => {
+        const engine = readEngineStateVersions(read, `.${harness}/tools`);
+        equal(engine.stateVersion, target.stateVersion);
+        equal(engine.teamStateVersion, target.teamStateVersion);
+      });
       verify(`${harness} stamp`, () => {
         const stamp = json(`.${harness}/tools/data/aidlc-stamp.json`);
         equal(stamp.schemaVersion, 1);
@@ -75,19 +74,24 @@ export function checkMetadata(read: ReadText): string[] {
     verify("reader state", () => {
       const state = parseWorkspaceStateVersions(read("packages/shared-types/src/index.ts"));
       equal(state?.current, target.stateVersion);
-      equal(state?.supported.includes(target.stateVersion), true);
+      for (const version of [target.stateVersion, target.teamStateVersion]) {
+        if (version !== undefined && !state?.supported.includes(version))
+          throw new Error(`unsupported State Version ${version}`);
+      }
     });
     const stages = readStageCount(read);
     verify("AGENTS declaration", () => {
       const declared = parseAgentsDeclaration(read("AGENTS.md"));
       equal(declared.version, target.version);
       equal(declared.stateVersion, target.stateVersion);
+      equal(declared.teamStateVersion, target.teamStateVersion);
       equal(declared.stages, stages);
     });
     verify("README declaration", () => {
       const declared = parseReadmeDeclaration(read("README.md"));
       equal(declared.version, target.version);
       equal(declared.stateVersion, target.stateVersion);
+      equal(declared.teamStateVersion, target.teamStateVersion);
       equal(declared.stages, stages);
       for (const version of declared.otherVersions) equal(version, target.version);
     });

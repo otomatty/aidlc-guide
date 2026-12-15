@@ -16,14 +16,18 @@ const AIDLC_VERSION_RE = /export\s+const\s+AIDLC_VERSION\s*=\s*(["'])([^"']+)\1/
  */
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
-const STATE_VERSION_RE = /export\s+const\s+CURRENT_STATE_VERSION\s*=\s*(["'])(\d+)\1/;
+const STATE_VERSION_RE =
+  /^export\s+const\s+CURRENT_STATE_VERSION\s*=\s*(["'])(\d+)\1[ \t]*;?[ \t]*$/m;
+const TEAM_VERSION_RE = /^export\s+const\s+TEAM_STATE_VERSION\s*=\s*(["'])(\d+)\1[ \t]*;?[ \t]*$/m;
 const WORKSPACE_CURRENT_RE = /export\s+const\s+CURRENT_STATE_VERSION\s*=\s*(\d+)/;
 const WORKSPACE_SUPPORTED_RE = /export\s+const\s+SUPPORTED_STATE_VERSIONS\s*=\s*\[([^\]]*)\]/;
 
 // Prose, so each fact is matched on its own rather than as one sentence
 // shape: a reworded paragraph should still be checked, not silently skipped.
 const AGENTS_VERSION_RE = /AI-DLC Workflows\s+\*{0,2}(\d+\.\d+\.\d+)/d;
-const AGENTS_STATE_VERSION_RE = /State Version\s+\*{0,2}(\d+)/d;
+// Capture the whole value for stamping, keeping the original Markdown emphasis.
+const DECLARED_STATE_RE =
+  /State Version[ \t]+((\*{0,2})(\d+)\2(?:[ \t]+(?:or|または)[ \t]+\*{0,2}(\d+)\*{0,2})?)/d;
 const AGENTS_STAGES_RE = /\*{0,2}(\d+)\*{0,2}\s+stages/d;
 
 /**
@@ -40,10 +44,9 @@ const README_DECLARATION_RE = /^\*\*対応 aidlc-workflows バージョン.*$/m;
 /**
  * Every `aidlc-workflows <semver>` mention anywhere in the README. The
  * declaration alone is not enough: the version was also stated in the opening
- * summary and in the prerequisites list, and all three drifted together. The
- * State Version and stage count are deliberately NOT scanned file-wide -- the
- * prerequisites legitimately name State Version 7 as read-compatible, so a
- * whole-file scan for those two would report a stale pin that is not one.
+ * summary and in the prerequisites list, and all three drifted together.
+ * Only read state versions and stage count on the declaration line. Other
+ * sections can discuss older formats, including unsupported Version 7.
  */
 const README_VERSION_RE = /(aidlc-workflows\s*\*{0,2})(\d+\.\d+\.\d+)/g;
 const README_PIN_RE = /(\d+\.\d+\.\d+)/d;
@@ -70,6 +73,25 @@ export function parseUpstreamStateVersion(source: string): number | null {
   if (raw === undefined) return null;
   const value = Number(raw);
   return Number.isSafeInteger(value) ? value : null;
+}
+
+/**
+ * Through 2.11.5 the graph version lived in aidlc-lib.ts. In 2.12 the
+ * classifier moved to aidlc-state-upgrade.ts and also writes a higher version
+ * for some records. Both constants must be readable in the new layout.
+ * Inspect source as text, without importing code from the candidate.
+ */
+export function readEngineStateVersions(read: ReadText, tools: string) {
+  const legacy = parseUpstreamStateVersion(read(`${tools}/aidlc-lib.ts`));
+  if (legacy !== null) return { stateVersion: legacy, teamStateVersion: undefined };
+  const file = `${tools}/aidlc-state-upgrade.ts`;
+  const source = read(file);
+  const stateVersion = parseUpstreamStateVersion(source);
+  if (stateVersion === null) throw new Error(`could not read CURRENT_STATE_VERSION from ${file}`);
+  const teamStateVersion = Number(TEAM_VERSION_RE.exec(source)?.[2]);
+  if (!Number.isSafeInteger(teamStateVersion) || teamStateVersion <= stateVersion)
+    throw new Error(`invalid or missing TEAM_STATE_VERSION in ${file}`);
+  return { stateVersion, teamStateVersion };
 }
 
 /**
@@ -101,33 +123,39 @@ export function parseWorkspaceStateVersions(
 export type AgentsDeclaration = {
   version: string | null;
   stateVersion: number | null;
+  teamStateVersion?: number;
   stages: number | null;
 };
 
+function declaredNumber(raw: string | undefined): number | null {
+  const value = Number(raw);
+  return Number.isSafeInteger(value) ? value : null;
+}
+
+function declaredStates(source: string) {
+  const match = DECLARED_STATE_RE.exec(source);
+  return {
+    stateVersion: declaredNumber(match?.[3]),
+    teamStateVersion: declaredNumber(match?.[4]) ?? undefined,
+  };
+}
+
 /**
- * The three facts `AGENTS.md` states in prose. Each is independent: a missing
+ * The facts `AGENTS.md` states in prose. Each is independent: a missing
  * one reads as "not declared" and is simply not checked, so a rewording that
  * drops one fact never turns into a false finding about it.
  */
 export function parseAgentsDeclaration(source: string): AgentsDeclaration {
-  const number = (raw: string | undefined): number | null => {
-    if (raw === undefined) return null;
-    const value = Number(raw);
-    return Number.isSafeInteger(value) ? value : null;
-  };
   return {
     version: AGENTS_VERSION_RE.exec(source)?.[1] ?? null,
-    stateVersion: number(AGENTS_STATE_VERSION_RE.exec(source)?.[1]),
-    stages: number(AGENTS_STAGES_RE.exec(source)?.[1]),
+    ...declaredStates(source),
+    stages: declaredNumber(AGENTS_STAGES_RE.exec(source)?.[1]),
   };
 }
 
-export type ReadmeDeclaration = {
+export type ReadmeDeclaration = AgentsDeclaration & {
   /** False when the README states no supported version at all. */
   declared: boolean;
-  version: string | null;
-  stateVersion: number | null;
-  stages: number | null;
   /**
    * Every version named OUTSIDE the declaration line, distinct and sorted so
    * the finding reads the same on every run. Compared against upstream by the
@@ -146,11 +174,6 @@ export type ReadmeDeclaration = {
  * silently switch the check off again.
  */
 export function parseReadmeDeclaration(source: string): ReadmeDeclaration {
-  const number = (raw: string | undefined): number | null => {
-    if (raw === undefined) return null;
-    const value = Number(raw);
-    return Number.isSafeInteger(value) ? value : null;
-  };
   const { lines, declaration } = readmeLines(source);
   const line = lines[declaration] ?? "";
   const mentioned = new Set<string>();
@@ -165,8 +188,8 @@ export function parseReadmeDeclaration(source: string): ReadmeDeclaration {
   return {
     declared: declaration !== -1,
     version: README_PIN_RE.exec(line)?.[1] ?? null,
-    stateVersion: number(AGENTS_STATE_VERSION_RE.exec(line)?.[1]),
-    stages: number(README_STAGES_RE.exec(line)?.[1]),
+    ...declaredStates(line),
+    stages: declaredNumber(README_STAGES_RE.exec(line)?.[1]),
     otherVersions: [...mentioned].sort((a, b) => a.localeCompare(b)),
   };
 }
@@ -196,14 +219,14 @@ export function workflowsTarget(read: ReadText) {
   if (!/^[a-f0-9]{40}$/.test(manifest.upstreamSha ?? "")) {
     throw new Error("manifest: upstreamSha must be a full commit SHA");
   }
-  const stateVersion = parseUpstreamStateVersion(read(".claude/tools/aidlc-lib.ts"));
-  if (stateVersion === null) throw new Error("Claude engine State Version is missing");
+  const { stateVersion, teamStateVersion } = readEngineStateVersions(read, ".claude/tools");
   const version: string = manifest.sourceVersion;
   const upstreamSha: string = manifest.upstreamSha;
   return {
     version,
     upstreamSha,
     stateVersion,
+    teamStateVersion,
     sourceVersion: expectedSourceVersion(version, stateVersion),
   };
 }
@@ -235,6 +258,14 @@ export function updateVersionDeclarations(
   const read = readFrom(root);
   const target = workflowsTarget(read);
   const stages = readStageCount(read);
+  const stampStates = (source: string, file: "README.md" | "AGENTS.md") => {
+    const mark = DECLARED_STATE_RE.exec(source)?.[2] ?? "";
+    const versions = [target.stateVersion, target.teamStateVersion]
+      .filter((value) => value !== undefined)
+      .map((value) => `${mark}${value}${mark}`)
+      .join(file === "README.md" ? " または " : " or ");
+    return replaceField(source, DECLARED_STATE_RE, versions, file);
+  };
   const changes = new Map<string, string>();
   const edit = (file: string, change: (source: string) => string) => {
     const source = read(file);
@@ -244,7 +275,7 @@ export function updateVersionDeclarations(
 
   edit("AGENTS.md", (source) => {
     const version = replaceField(source, AGENTS_VERSION_RE, target.version, "AGENTS.md");
-    const state = replaceField(version, AGENTS_STATE_VERSION_RE, target.stateVersion, "AGENTS.md");
+    const state = stampStates(version, "AGENTS.md");
     return replaceField(state, AGENTS_STAGES_RE, stages, "AGENTS.md");
   });
   edit("README.md", (source) => {
@@ -252,7 +283,7 @@ export function updateVersionDeclarations(
     const line = lines[declaration];
     if (line === undefined) throw new Error("Missing README.md version declaration");
     const version = replaceField(line, README_PIN_RE, target.version, "README.md");
-    const state = replaceField(version, AGENTS_STATE_VERSION_RE, target.stateVersion, "README.md");
+    const state = stampStates(version, "README.md");
     lines[declaration] = replaceField(state, README_STAGES_RE, stages, "README.md");
     return lines
       .map((text, index) =>
