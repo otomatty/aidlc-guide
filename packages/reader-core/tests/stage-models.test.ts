@@ -244,16 +244,26 @@ describe("observed usage ownership", () => {
     expect((await read()).observed).toEqual({ "code-generation": ["current"] });
     await file(current, "corrupt");
     const result = await readStageModels(root, record);
-    expect(result).toMatchObject({ ok: true, value: { observed: {} } });
+    expect("ok" in result && result.value.observed).toEqual({});
     expect("ok" in result && result.warnings).toContain(`${current}: invalid JSON`);
   });
 
-  it("does not revive stale usage when the new sessions directory is unreadable", async () => {
-    await file("aidlc/.aidlc-engine/sessions", "not a directory");
-    const result = await readStageModels(root, record);
-    expect(result).toMatchObject({ ok: true, value: { observed: {} } });
-    expect("ok" in result && result.warnings).toContain("aidlc/.aidlc-engine/sessions/usage-ledger.json: unreadable");
+  it("keeps pre-migration usage when the new sessions directory is empty", async () => {
+    await mkdir(join(root, "aidlc/.aidlc-engine/sessions"), { recursive: true });
+    expect((await read()).observed).toEqual({ "code-generation": ["fable-5.1"] });
   });
+
+  it.each(["aidlc/.aidlc-engine", "aidlc/.aidlc-engine/sessions"])(
+    "does not revive stale usage when %s is a file",
+    async (directory) => {
+      await file(directory, "not a directory");
+      const result = await readStageModels(root, record);
+      expect("ok" in result && result.value.observed).toEqual({});
+      expect("ok" in result && result.warnings).toContain(
+        "aidlc/.aidlc-engine/sessions/usage-ledger.json: unreadable",
+      );
+    },
+  );
 
   it("does not reuse usage from another record or an unsupported ledger", async () => {
     const other = await readStageModels(root, join(root, "aidlc/spaces/default/intents/missing"));

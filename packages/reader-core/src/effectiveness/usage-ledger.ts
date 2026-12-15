@@ -1,4 +1,5 @@
 import { lstat } from "node:fs/promises";
+import { dirname } from "node:path";
 import { guardPath, readBounded } from "@andon/core-utils";
 import { isWorkflows212OrLater, parseReleaseId } from "@andon/shared-types";
 
@@ -6,6 +7,20 @@ const CURRENT = "aidlc/.aidlc-engine/sessions/usage-ledger.json";
 const LEGACY = "aidlc/.aidlc-sessions/usage-ledger.json";
 /** Exact workspace paths the watcher may observe, including during migration. */
 export const USAGE_LEDGER_FILES: readonly string[] = [CURRENT, LEGACY];
+
+// Windows can report ENOENT for a child of a regular file (ENOTDIR on POSIX).
+// Only a missing directory or an empty ledger slot permits the pre-migration fallback.
+async function canFallBackToLegacy(current: string): Promise<boolean> {
+  const sessions = dirname(current);
+  for (const directory of [dirname(sessions), sessions]) {
+    try {
+      if (!(await lstat(directory)).isDirectory()) return false;
+    } catch (error) {
+      return (error as NodeJS.ErrnoException).code === "ENOENT";
+    }
+  }
+  return true;
+}
 
 /**
  * Select one snapshot for both model observations and effectiveness. The engine
@@ -26,7 +41,11 @@ export async function readUsageLedger(
   try {
     await lstat(current.value);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return readJson(LEGACY);
+    if (
+      (error as NodeJS.ErrnoException).code === "ENOENT" &&
+      (await canFallBackToLegacy(current.value))
+    )
+      return readJson(LEGACY);
     warnings.push(`${CURRENT}: unreadable`);
     return null;
   }
