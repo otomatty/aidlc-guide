@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -6,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import { canonicalPathSync } from "@andon/core-utils";
 import { BUNDLED_PLUGINS, type PluginsHostMessage } from "@andon/shared-types";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { bundlePlugins } from "../../../scripts/build-bundled-plugins.ts";
+import { bundlePlugins, harnessFiles } from "../../../scripts/build-bundled-plugins.ts";
+import { copyBunFlags } from "../../api-core/src/bun-launch.ts";
 import { runSetupProcess, type SetupRunner } from "../src/native-setup.ts";
 import { createPluginsController } from "../src/plugins-controller.ts";
 
@@ -31,10 +31,8 @@ afterAll(() => rmSync(work, { recursive: true, force: true }));
 
 function project(name: string): string {
   const root = path.join(work, name);
-  const tracked = spawnSync("git", ["ls-files", "-z", ".claude"], { cwd: repo, encoding: "utf8" })
-    .stdout.split("\0")
-    .filter(Boolean);
-  for (const file of tracked) {
+  // A freshly synced engine can import new modules before Git tracks them.
+  for (const file of harnessFiles(repo, ".claude")) {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
     cpSync(path.join(repo, file), path.join(root, file));
   }
@@ -44,8 +42,10 @@ function project(name: string): string {
 /** The project's in-repo dispatcher stands in for the native binary's `aidlc engine …`. */
 function engine(root: string): SetupRunner {
   const dispatcher = path.join(root, ".claude", "tools", "aidlc.ts");
-  return (_command, args, cwd, env, signal) =>
-    runSetupProcess("bun", [dispatcher, ...args], cwd, env, signal);
+  return async (_command, args, cwd, env, signal) => {
+    const flags = await copyBunFlags(path.dirname(dispatcher));
+    return runSetupProcess("bun", [...flags, dispatcher, ...args], cwd, env, signal);
+  };
 }
 
 function controller(root: string, runner: SetupRunner = engine(root)) {

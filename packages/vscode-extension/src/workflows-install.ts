@@ -1,10 +1,9 @@
-import path from "node:path";
+import { readHarnessInventory } from "@andon/reader-core";
 import { formatDoctorDetailsForLog, type NativeDoctorReport } from "./doctor-output.ts";
 import { CODEX_GIT_REQUIRED, isGitRepository } from "./git-prerequisite.ts";
 import { findHarnessConflict } from "./harness-conflicts.ts";
 import { detectHarnesses, HARNESS_LABELS, type HarnessId } from "./harness-detect.ts";
 import { configureNativeHarness } from "./native-harness-install.ts";
-import { readNativeProjections } from "./native-projection.ts";
 import {
   type configureNative,
   inspectProjectPin,
@@ -18,12 +17,7 @@ import {
   useNative,
 } from "./native-setup.ts";
 import { acquireWorkflowsOperation, WORKFLOWS_BUSY_MESSAGE } from "./workflows-operation.ts";
-import {
-  canInitializeWorkflowsPin,
-  harnessVersionRel,
-  readAllWorkspaceAidlcVersions,
-  requiresNativeInstaller,
-} from "./workflows-version.ts";
+import { canInitializeWorkflowsPin, requiresNativeInstaller } from "./workflows-version.ts";
 
 export type WorkflowsHarnessInstallResult = {
   id: HarnessId;
@@ -84,17 +78,6 @@ export type WorkflowsInstallOptions = {
 };
 
 const STRICT_VERSION = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
-
-function workspaceVersions(root: string, detected: HarnessId[]): (string | null)[] {
-  const records = readAllWorkspaceAidlcVersions(root);
-  const native = readNativeProjections(root);
-  const missing = detected.filter(
-    (id) =>
-      !native.some((projection) => projection.harness === id) &&
-      !records.some((record) => record.sourcePath === path.join(root, harnessVersionRel(id))),
-  );
-  return [...records.map((record) => record.version), ...missing.map(() => null)];
-}
 
 function errorMessage(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
@@ -176,7 +159,7 @@ export async function installWorkflows(
         );
       const versions = hooks?.readWorkspaceVersions
         ? hooks.readWorkspaceVersions(opts.workspaceRoot)
-        : workspaceVersions(opts.workspaceRoot, detected);
+        : readHarnessInventory(opts.workspaceRoot, detected).versions;
       if (
         (detected.length > 0 && versions.length === 0) ||
         versions.some((version) => version === null || !STRICT_VERSION.test(version))

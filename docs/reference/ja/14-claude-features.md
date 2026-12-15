@@ -118,7 +118,7 @@ workspace detection（0.2）はかつてサブエージェントでした。い�
 
 ### The layered rule files
 
-この実装は、`.claude/rules/aidlc.md` の @-import スタブ経由で Claude の文脈へ引き込む、アクティブスペースメモリ層 `aidlc/spaces/<active-space>/memory/` から振る舞いルールを読みます。このスタブは、それらのファイルについてエンジンが git 無視で持つコピー `aidlc/active-memory/` を取り込みます（セッション開始時とスペース切替時に書かれるので、切替で追跡対象のファイルは変わりません）。継承チェーンの層ごとに 1 ファイル:
+この実装は、`.claude/rules/aidlc.md` の @-import スタブ経由で Claude の文脈へ引き込む、アクティブスペースメモリ層 `aidlc/spaces/<active-space>/memory/` から振る舞いルールを読みます。このスタブは、それらのファイルについてエンジンが git 無視で持つコピー `aidlc/.aidlc-engine/active-memory/` を取り込みます（セッション開始時とスペース切替時に書かれるので、切替で追跡対象のファイルは変わりません）。継承チェーンの層ごとに 1 ファイル:
 
 ```
 aidlc/spaces/<active-space>/memory/
@@ -173,7 +173,7 @@ Commit: aidlc/ workspace (memory layer, intents registry, per-intent
         aidlc-state.md, audit/ shards, and stage artifacts)
 Gitignore:
   - aidlc/active-space, aidlc/spaces/*/intents/active-intent  (per-user cursors)
-  - aidlc/.aidlc-clone-id, aidlc/.aidlc-sessions/             (machine-local)
+  - aidlc/.aidlc-engine/clone-id, aidlc/.aidlc-engine/sessions/             (machine-local)
   - aidlc/spaces/*/intents/*/runtime-graph.json              (re-derivable)
   - aidlc/spaces/*/intents/*/.aidlc-*
 ```
@@ -193,9 +193,10 @@ Gitignore:
   "permissions": {
     "allow": [
       "Edit(/**)",
-      "Bash(bun .claude/tools/aidlc.ts engine *)",
-      "Bash(bun .claude/tools/aidlc.ts doctor)", "...",
-      "Bash(bun .claude/tools/aidlc-log.ts)", "Bash(bun .claude/tools/aidlc-log.ts *)", "...",
+      "Bash(bun --config=.claude/tools/aidlc-bunfig.toml --no-env-file .claude/tools/aidlc.ts engine *)",
+      "Bash(bun --config=.claude/tools/aidlc-bunfig.toml --no-env-file .claude/tools/aidlc.ts doctor)", "...",
+      "Bash(bun --config=.claude/tools/aidlc-bunfig.toml --no-env-file .claude/tools/aidlc-log.ts)",
+      "Bash(bun --config=.claude/tools/aidlc-bunfig.toml --no-env-file .claude/tools/aidlc-log.ts *)", "...",
       "Task", "WebSearch"
     ]
   }

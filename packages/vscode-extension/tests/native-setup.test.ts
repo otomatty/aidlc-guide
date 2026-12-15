@@ -279,6 +279,34 @@ describe("native setup", () => {
     expect(existsSync(path.dirname(complete))).toBe(false);
   });
 
+  it.each(["2.11.5", "2.12.0", "2.12.1"])("checks a pulled pin to the active %s release", async (version) => {
+    const root = await mkdtemp(path.join(tmpdir(), "native-pulled-pin-"));
+    roots.push(root);
+    vi.stubEnv("AIDLC_INSTALL_ROOT", root);
+    const project = path.join(root, "project");
+    const registry = path.join(root, "pins.json");
+    const active = path.join(root, "versions", version, process.platform === "win32" ? "aidlc.exe" : "aidlc");
+    await mkdir(path.dirname(active), { recursive: true });
+    await writeFile(active, "fixture", { mode: 0o755 });
+    await writeFile(path.join(root, "active-executable"), active);
+    await mkdir(project);
+    await writeFile(path.join(project, ".aidlc-version"), version);
+    const expected = version === "2.11.5" ? undefined : version;
+    expect(readNativeInstall(project)?.version).toBe(expected);
+    await writeFile(registry, JSON.stringify({ [project]: version }));
+    expect(readNativeInstall(project)?.version).toBe(expected);
+    await writeFile(registry, "{");
+    expect(readNativeInstall(project)).toBeNull();
+    await writeFile(registry, JSON.stringify({ [project]: version, [project + path.sep]: "2.10.0" }));
+    expect(readNativeInstall(project)).toBeNull();
+    await writeFile(registry, "{}");
+    await writeFile(path.join(project, ".aidlc-version"), "2.10.0");
+    const other = path.join(root, "versions", "2.10.0", path.basename(active));
+    await mkdir(path.dirname(other), { recursive: true });
+    await writeFile(other, "fixture", { mode: 0o755 });
+    expect(readNativeInstall(project)).toBeNull();
+  });
+
   it("resolves a registered retained pin instead of the different machine-active version", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "native-pin-"));
     roots.push(root);

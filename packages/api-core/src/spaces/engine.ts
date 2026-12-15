@@ -6,11 +6,13 @@ import {
   canonicalPath,
   HARNESS_LABELS,
   type HarnessId,
+  isCopyProjection,
   isSwitchableSpaceName,
+  readHarnessProjections,
   readNativeInstall,
-  readNativeProjections,
 } from "@andon/reader-core";
 import type { SpaceCatalog } from "@andon/shared-types";
+import { copyBunFlags } from "../bun-launch.ts";
 
 export interface SpaceEngine {
   harnesses(): Promise<SpaceCatalog["harnesses"]>;
@@ -45,39 +47,44 @@ export function createSpaceEngine(root: string): SpaceEngine {
     if (!harness) return null;
     const workspace = await canonicalPath(root);
     const stamp = `${id}/tools/data/aidlc-stamp.json`;
-    // Stamped installations run the registered native engine, including the project pin.
-    // Never silently run project scripts when a stamped install is incomplete.
-    const projection = readNativeProjections(workspace).find(
+    // Only a positively identified copy runs a script from a stamped tree.
+    const projection = readHarnessProjections(workspace).find(
       (item) => item.sourcePath === path.join(workspace, stamp),
     );
+    let distribution = harness.distributions.length === 1 ? harness.distributions[0] : undefined;
     if (
-      await lstat(path.join(workspace, stamp)).then(
+      projection ||
+      (await lstat(path.join(workspace, stamp)).then(
         () => true,
         (error) => {
           if (error.code === "ENOENT") return false;
           throw error;
         },
-      )
+      ))
     ) {
       if (!projection || !(await safeFile(stamp)) || JSON.parse(projection.raw).harnessDir !== id)
         return null;
-      const distribution = harness.distributions.find((name) => name === projection.harness);
-      const install = readNativeInstall(workspace);
-      if (!distribution || !install || install.version !== projection.version) return null;
-      return {
-        id,
-        distribution,
-        label: HARNESS_LABELS[distribution],
-        executable: install.executable,
-        prefix: ["engine"],
-        binDir: install.binDir,
-      };
+      distribution = harness.distributions.find((name) => name === projection.harness);
+      if (!distribution) return null;
+      if (!isCopyProjection(projection)) {
+        const install = readNativeInstall(workspace);
+        if (!install || install.version !== projection.version) return null;
+        return {
+          id,
+          distribution,
+          label: HARNESS_LABELS[distribution],
+          executable: install.executable,
+          prefix: ["engine"],
+          binDir: install.binDir,
+        };
+      }
     }
 
     const script = await safeFile(`${id}/tools/aidlc-utility.ts`);
     if (!script) return null;
-    const metadata = await safeFile(`${id}/tools/data/harness.json`);
-    let distribution = harness.distributions.length === 1 ? harness.distributions[0] : undefined;
+    const flags = await copyBunFlags(path.dirname(script)).catch(() => null);
+    if (!flags) return null;
+    const metadata = !projection && (await safeFile(`${id}/tools/data/harness.json`));
     if (metadata) {
       try {
         const value = JSON.parse(await readFile(metadata, "utf8"));
@@ -100,7 +107,7 @@ export function createSpaceEngine(root: string): SpaceEngine {
       distribution,
       label: HARNESS_LABELS[distribution],
       executable: "bun",
-      prefix: [script],
+      prefix: [...flags, script],
       binDir: null,
     };
   };

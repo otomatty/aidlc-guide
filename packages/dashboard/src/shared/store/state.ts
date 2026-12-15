@@ -50,6 +50,8 @@ export interface AppState {
   /** In-webview route. Mutual exclusion is the type, not a reducer convention. */
   route: AppRoute;
   customizationRefresh: number;
+  /** Independent of live.lastChangeAt so a ledger write never restarts the timings poll. */
+  usageRefresh: number;
   spaceSwitchBlocked: boolean;
   spaceSwitchPending: boolean;
   /** Advances only when the displayed record changes, including its space. */
@@ -125,6 +127,7 @@ export const initialState: AppState = {
   intents: { kind: "loading" },
   route: HOME_ROUTE,
   customizationRefresh: 0,
+  usageRefresh: 0,
   spaceSwitchBlocked: false,
   spaceSwitchPending: false,
   recordRevision: 0,

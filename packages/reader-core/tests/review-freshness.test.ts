@@ -131,6 +131,9 @@ describe("current review artifact identity", () => {
     ["block dependencies", '"unit-alpha"', "'ui'", '\n      - "unit-beta"'],
     ["scalar dependency", "'unit-alpha'", '"ui"', "'unit-beta'"],
     ["inline comment", '"unit-alpha"', '"ui"', '["unit-beta"] # dependency'],
+    ["empty repositories", "unit-alpha", "ui", "[unit-beta]\n    repos: []"],
+    ["inline repositories", "unit-alpha", "ui", "[unit-beta]\n    repos: [web, 'services/api']"],
+    ["block repositories", "unit-alpha", "ui", "[unit-beta]\n    repos:\n      - org/api\n      - web"],
   ])(
     "resolves %s authored unit kinds ahead of a stale runtime cache",
     async (_, name, kind, deps) => {
@@ -174,6 +177,9 @@ describe("current review artifact identity", () => {
     ["unknown quoted dependency", '  - name: unit-alpha\n    depends_on: ["unit-beta"]'],
     ["quoted self dependency", '  - name: unit-alpha\n    depends_on: ["unit-alpha"]'],
     ["duplicate quoted name", '  - name: unit-alpha\n  - name: "unit-alpha"'],
+    ["case collision", "  - name: unit-alpha\n  - name: Unit-Alpha"],
+    ["repo hint before a name", "  repos: []\n  - name: unit-alpha"],
+    ["incomplete repo list", "  - name: unit-alpha\n    repos: [x"],
     [
       "quoted dependency cycle",
       '  - name: "unit-alpha"\n    depends_on: ["unit-beta"]\n  - name: "unit-beta"\n    depends_on:\n      - \'unit-alpha\'',
@@ -610,6 +616,20 @@ describe("current source identity", () => {
       ]),
     );
     expect(await (await createReviewFreshnessReader(record))(receipt)).toBe(expected);
+  });
+
+  it("does not certify a Unit build from a single workspace if its local row names another repo", async () => {
+    const receipt = await sourceFixture();
+    const local = recordPath("aidlc-intent.json");
+    await write(local, JSON.stringify({ uuid: "build", dirName: "elsewhere", repos: ["app"] }));
+    expect(await (await createReviewFreshnessReader(record))(receipt)).toBe(false);
+    await write(local, "invalid");
+    expect(await (await createReviewFreshnessReader(record))(receipt)).toBe(false);
+    await write(local, JSON.stringify({ uuid: "build", repos: [] }));
+    expect(await (await createReviewFreshnessReader(record))(receipt)).toBe(true);
+    await write(local, JSON.stringify({ uuid: "build", repos: ["app"] }));
+    await write(recordPath("../intents.json"), JSON.stringify([{ dirName: "example", repos: [] }]));
+    expect(await (await createReviewFreshnessReader(record))(receipt)).toBe(true);
   });
 
   it("fails closed for a mapped repository and an invalid manifest path", async () => {

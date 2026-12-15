@@ -304,6 +304,23 @@ describe("buildFindings", () => {
     expect(buildFindings(UPSTREAM, WORKSPACE)).toEqual([]);
   });
 
+  it("distinguishes support in the reader from both state versions declared to users", () => {
+    const upstream = { ...UPSTREAM, teamStateVersion: 9 };
+    const stale = { ...WORKSPACE, supportedStateVersions: [8, 9] };
+    expect(ids(buildFindings(upstream, stale))).toEqual(["agents-md-stale", "readme-stale"]);
+    const workspace = {
+      ...stale,
+      agentsDeclaration: parseAgentsDeclaration(
+        "AI-DLC Workflows 2.7.0 (State Version 8 or 9, 2 stages)",
+      ),
+      readmeDeclaration: parseReadmeDeclaration(
+        "**対応 aidlc-workflows バージョン: 2.7.0**（State Version **8** または **9** / **2** ステージ）",
+      ),
+    };
+    expect(buildFindings(upstream, workspace)).toEqual([]);
+    expect(formatDriftSection({ upstream, workspace, findings: [] })).toContain("SV 8 / 9");
+  });
+
   it("flags an unsupported State Version as blocking", () => {
     const findings = buildFindings({ ...UPSTREAM, stateVersion: 9 }, WORKSPACE);
     const blocking = findings.filter((finding) => finding.severity === "blocking");
@@ -418,6 +435,31 @@ describe("runCli", () => {
     expect(result.stdout).toContain("state_version_supported=false");
     expect(result.stdout).toContain("blocking=1");
     expect(result.stdout).toContain("finding_ids=state-version-unsupported");
+  });
+
+  it("checks both 2.12 state versions without changing the base graph declaration", () => {
+    const upstream = seedUpstream({ version: "2.12.0" });
+    write(upstream, `${UPSTREAM_SHELL}/tools/aidlc-lib.ts`, "// moved");
+    const file = `${UPSTREAM_SHELL}/tools/aidlc-state-upgrade.ts`;
+    const graph = 'export const CURRENT_STATE_VERSION = "8";\n';
+    write(upstream, file, graph + 'export const TEAM_STATE_VERSION = "9";\n');
+    const check = (supported: number[]) =>
+      runCli(["--upstream", upstream, "--workspace", seedWorkspace({ supported })]);
+    const report = check([8]);
+    expect(report.status).toBe(0);
+    expect(report.stdout).toContain("upstream_state_version=8");
+    expect(report.stdout).toContain("upstream_team_state_version=9");
+    expect(report.stdout).toContain("state_version_supported=false");
+    expect(report.stdout).toContain("blocking=1");
+    expect(report.stdout).toContain("state-version-unsupported");
+    expect(check([8, 9]).stdout).toContain("state_version_supported=true");
+    expect(check([9]).stdout).toContain("state_version_supported=false");
+    for (const team of ["", '"8"', '"invalid"', '"9007199254740992"']) {
+      write(upstream, file, graph + `export const TEAM_STATE_VERSION = ${team};\n`);
+      expect(check([8, 9]).stderr).toContain("TEAM_STATE_VERSION");
+    }
+    write(upstream, file, "// " + graph + 'export const TEAM_STATE_VERSION = "9";\n');
+    expect(check([8, 9]).stderr).toContain("CURRENT_STATE_VERSION");
   });
 
   it("refuses a checkout that is not an aidlc-workflows tree", () => {

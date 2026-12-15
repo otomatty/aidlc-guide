@@ -132,7 +132,7 @@ shallow:
 How the tools read this block (everything you need to fill it):
 
 - Mint the `fingerprint:` line with
-  `bun .cursor/tools/aidlc.ts engine workspace codekb-scope-diff --repo <repo> --mint --paths <analyzed.paths, comma-separated>`
+  `bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file .cursor/tools/aidlc.ts engine workspace codekb-scope-diff --repo <repo> --mint --paths <analyzed.paths, comma-separated>`
   (omit `--repo` only for an unrecorded project-root repo) and paste its
   output verbatim.
 - The fingerprint covers the files under `analyzed.paths` as they are on disk,
@@ -144,14 +144,14 @@ How the tools read this block (everything you need to fill it):
   next run's coverage compare reads `analyzed.paths` and `components`. A list
   with nothing in it is written `paths: []`.
 - `intent:` is shown back by the tools and checked by none; write the
-  `intent` that `bun .cursor/tools/aidlc.ts engine workspace codekb --repo <repo> --json` prints.
+  `intent` that `bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file .cursor/tools/aidlc.ts engine workspace codekb --repo <repo> --json` prints.
 - Publishing checks that the staging directory holds exactly the nine files,
   that this block parses under the rules below, that the snapshot paths cover
   `analyzed.paths`, and that `fingerprint:` equals a fresh mint over
   `analyzed.paths`. It does not read the Run Record.
 - Check the finished block, in the staged
   `reverse-engineering-timestamp.md`, with
-  `bun .cursor/tools/aidlc.ts engine workspace codekb-scope-diff --repo <repo> --check <that file>`
+  `bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file .cursor/tools/aidlc.ts engine workspace codekb-scope-diff --repo <repo> --check <that file>`
   (same `--repo` rule as the mint). It prints `VALID`, what it read, and
   whether the fingerprint matches the source now, or `INVALID` and what to
   fix. That is the parser publication uses.

@@ -1,7 +1,15 @@
-import { compareReleaseIds, parseReleaseId } from "./release-id.ts";
+import { compareReleaseIds, parseReleaseId, type ReleaseId } from "./release-id.ts";
 
 /** The tested release installed by every Guide installation/update entry point. */
-export const WORKFLOWS_TARGET_VERSION = "2.11.5";
+export const WORKFLOWS_TARGET_VERSION = "2.12.0";
+
+/** First stable release with State Version 9 and same-release pin dispatch. */
+const WORKFLOWS_212: ReleaseId = { major: 2, minor: 12, patch: 0, preview: null };
+
+export function isWorkflows212OrLater(version: string): boolean {
+  const release = parseReleaseId(version);
+  return release !== null && compareReleaseIds(release, WORKFLOWS_212) >= 0;
+}
 
 // The first upstream preview containing the rename (awslabs/aidlc-workflows#2924).
 const KIRO_HARNESS_RENAME = parseReleaseId("2.11.4-preview.20261106.1");

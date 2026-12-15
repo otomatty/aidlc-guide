@@ -65,7 +65,7 @@ test-pro/
   "version": "0.1.0",                 // semver
   "description": "Full-featured testing plugin — unit/branch coverage, functional, integration, regression, edge, and API positive+negative.",
   "author": { "name": "AWS AIDLC" },
-  "dependencies": ["core"],           // core plus at most one base, e.g. ["core", "compliance@^1.2.0"]
+  "dependencies": ["core"],           // core plus at most one base, e.g. ["core@>=2.11.4", "compliance@^1.2.0"] — a range on core names the AI-DLC releases you built against
   "aidlc": {
     // "marketplace": "acme-aidlc-plugins",  // optional, your plugin's catalogue (below)
     "contributes": {                  // which subtrees this plugin ships
@@ -101,7 +101,7 @@ doctor 検査に加え、独自コマンドのスクリプトも出荷できま�
 `overlays` は特別です。その正規のディレクトリは `contributions/` であり、そのファイルは
 プリミティブなサブツリーとしてコピーされるのではなく、マージによって消費されます。
 
-`memory`（正規パスは `memory/`）にはプラグイン独自のルールを置きます。`rules.md` と `phases/<phase>.md` を使い、`rules.md` の反映先は `aidlc.rulesLevel` で指定します（§4 のメソッド／ルール）。
+`memory`（標準の場所は `memory/`）には、プラグイン独自のルール（`rules.md` と `phases/<phase>.md`）と、セクションの方針（`templates/<artifact>.md`）を置きます。`rules.md` の反映先は `aidlc.rulesLevel` で指定します（第 4 節のメソッド／ルールとセクションの方針）。
 
 あなたのプラグインが使うキーだけを出荷してください。`test-pro` は支援エージェント、
 プラグインのスコープ、エージェントごとの手法ナレッジを出荷しますが、リードには引き続き
@@ -227,8 +227,7 @@ fragments:                    # PROSE — spliced into the stage body
 - `adds.required_sections` — ✅ ステージの `required_sections` へマージされます。ただし
   **今日は機械的に強制されません**。フィールドは書かれ検証もされますが、コンパイル済みの
   グラフノードには届かず、出荷される `required-sections` センサーは期待値をテンプレートから
-  導くため、セクションの欠落でステージが落ちることはまだありません。当面は宣言的な意図として
-  扱ってください。
+  導くため、宣言したセクションが欠けてもステージは失敗しません。検査するセクションを配布するには `memory/templates/<artifact>.md` を使います（第 4 節のセクションの方針）。センサーはゲートで `##` 見出しを要求し、エージェントは同じファイルをひな型に使います。`adds.required_sections` は当面は意図の宣言として扱ってください。
 - `adds.scopes` — ✅ 対象ステージの `scopes:` 一覧へ集合和として取り込まれます。ただし 2 つの
   ガードレールがあります（違反はいずれもドロップとして記録され、決してマージされません）。
   そのスコープの同一性ファイルがインストールされていること（`scopes/<name>.md` が同じ
@@ -382,7 +381,7 @@ consume のレコードは `artifact`、`required`、任意の `conditional_on` 
   `toolsSettings.subagent.trustedAgents` にあるそのエージェントの信頼エントリが必要です。V3 と
   Kiro IDE では、どちらも不要です。
   Kiro CLI でネイティブにディスパッチされるプラグインの名簿ワーカーでは、手書きの agent-v1 JSON の
-  `resources` 配列にも `file://aidlc/active-memory/**/*.md`（アクティブなスペースのメモリの
+  `resources` 配列にも `file://aidlc/.aidlc-engine/active-memory/**/*.md`（アクティブなスペースのメモリの
   エンジンによるコピーで、どのインストールでも同じパス）を含め、既存の
   Markdown ファイルが少なくとも 1 つ解決されるようにしなければなりません。プラグインのワーカーも、
   コアのワーカーと同じアクティブステージのルールを受け取るためです。
@@ -406,6 +405,9 @@ consume のレコードは `artifact`、`required`、任意の `conditional_on` 
   プラグインはルールを出荷できても設定を固定できないため、validate が拒否します。
   `rules/` ディレクトリも出荷しないでください。このパスは読み込まれません。
   [ルールとループ](05-rules-and-the-loop.md) と [プラグインの仕組み](../reference/18-plugin-mechanism.md) の §7 を参照してください。
+- **セクションの方針。** 成果物ごとに、小文字のファイル名で `memory/templates/<artifact>.md` を直下に 1 つ置き、必要なセクションを `##` 見出しで指定します。プラグインの同期は各スペースの `memory/templates/` にファイル全体を配置します。ゲートでは `required-sections` センサーがその見出しを確認し（絵文字を無視する助言的検査）、エージェントは同じファイルをひな型として埋めるので、作る形式と検査する形式が一致します。
+  同じ場所にチームのファイルがあれば、そちらを残して一度通知します。プラグインを無効にすると、ファイルの内容からそのプラグインのものと確認できるものだけを削除します。チームが編集したものは、次のリリースで配布する内容と偶然一致しても残ります。最初に組み込む前からあったファイルは同一内容でも残ります。ただし、組み込み時に空だったスペースへ人がまったく同じコピーを置くと、プラグインのものと区別できません。無効化で削除され、次の組み込みで同じ内容が戻ります。
+  `test-pro` は `test-pro-integration-test-plan` 用のテンプレートを提供します。テンプレートには成果物が書き出すファイルの名前を付けます（`build-test-results` は `test-results.md` を書くので、テンプレート名も `test-results.md`）。コアステージの文書（`requirements.md` など）にも指定できます。全スペースでその文書全体の構成を置き換えるので、ステージに必要なすべてのセクションを残してください。validate が警告し、同期時に一度通知します。質問ファイルやタイムスタンプは構成を検査せず、`##` 見出しのないテンプレートは何も要求しません。どちらも validate が警告します。OS やエディターが残すファイル（`.DS_Store`、`.gitkeep`）は無視します。[プラグインの仕組み](../reference/18-plugin-mechanism.md) の第 7 節を参照してください。
 - **ナレッジ。** エージェントごとの**手法**ナレッジを `knowledge/<agent-slug>/` の下へ
   出荷します。フレームワークが出荷する `<harness>/knowledge/` ツリーへ投影され、そのエージェントが
   ステージをリードまたは支援するときに読み込まれます。注意: **領域／チームのナレッジ**
@@ -767,7 +769,7 @@ RFC #722 のマイルストーン 2 がリリース済みランタイムバン�
 #### 自分のプラグインリポジトリでは
 
 プラグインリポジトリの CI は、人がいないマシンの場合と同じように
-（[インストールとライフサイクル](../guide/18-install-and-lifecycle.md#automation)）、
+（[インストールとライフサイクル](../guide/18-install-and-lifecycle.md#自動化)）、
 ジョブの中で aidlc をインストールし、3 つの動詞を実行します。テストが合成する先の
 インストールは、公開するハーネス向けに、一時フォルダの中で `aidlc config` が用意する
 使い捨てのプロジェクトです。
@@ -859,11 +861,12 @@ test("plugin composes into a Claude install", () => {
   （`include_stages`）。これらは `--with <base-root>` で検査してください。`aidlc plugin create` は
   `["core"]` を書くため、ベースは手で追加してください。追加するまでは、validate と build は他の
   プラグインのステージやエージェントで止まります。そうしなければ、名前がたまたま正しい順に並ぶとき
-  にしか合成されないためです。インストール済みのベースが欠けている、範囲外である、他のプラグインの
+  にしか合成されないためです。インストール済みのベースが欠けている、ベース自体が未合成である、範囲外である、他のプラグインの
   上に構築されている、あるいはあなたのスコープが含めるステージを持たない場合、あなたのプラグインは
   合成されず（以前に合成されたバージョンはそのまま残ります）、本人にはその理由を述べる 1 行が
   表示されます。それ以外のものはすべて合成されます。2 つ目のベース、あなた自身の名前、または npm が
   読めない範囲は、`aidlc plugin validate` を失敗させます（doc 18 §8）。
+- **`core` で指定するエンジンの要件。** `core` の範囲（`"dependencies": ["core@>=2.11.4"]` など）で対象の AI-DLC のリリースを宣言します。下限、上限、または両方（`"core@>=2.11.0 <2.12.0"`）を指定できます。同期時にプロジェクトで使う版（最後に `aidlc config` で反映した版）と照合します。プレビューはその基になった安定版とみなします（`2.11.5-preview.…` は 2.11.4）。範囲外ならベースが範囲外のときと同様にプラグインを保留し、要件を 1 行で示します（`needs AI-DLC >=2.11.4`）。プロジェクトが範囲に入ると `aidlc engine plugin list` と doctor がそう知らせ、次回の同期で再検査します。ほかの依存条件も満たす必要があります。オフラインの `aidlc plugin validate` と `build` は対象のプロジェクトを判定できないので、npm が読める範囲なら受け入れます。実際に検証したリリース版だけを宣言してください。プレビュー版を含む範囲も読み取れますが、条件を満たし得るのはリリース版のため validate が警告します。この検査の導入前の AI-DLC は `core` という名前だけを読み、範囲を無視します（文書 18 の §8）。
 - **加法的のみ。** コントリビューションは追加します — コアステージのフィールド、エージェント、
   散文を上書きしたり取り除いたりすることはできません。（上流の振る舞いを本当に_変える_必要が
   あるなら、それはフレームワークの設計判断であって、プラグインの関心事ではありません。）

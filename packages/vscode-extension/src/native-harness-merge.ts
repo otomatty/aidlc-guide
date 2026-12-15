@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer";
 import { createHash, randomUUID } from "node:crypto";
 import {
   linkSync,
@@ -25,6 +26,7 @@ import {
   planNativeCustomization,
   usesCustomizationEngine,
 } from "./native-customization.ts";
+import { blockRange, markers, SHARED_CONFIG_FILES } from "./native-root-config.ts";
 import { acquireNativeWorkspaceLock } from "./native-workspace-lock.ts";
 
 export const HARNESS_DIRECTORIES: Record<HarnessId, string> = {
@@ -132,24 +134,6 @@ function read(root: string, rel: string): Buffer | null {
 function json<T>(root: string, rel: string): T | null {
   const bytes = read(root, rel);
   return bytes === null ? null : (JSON.parse(bytes.toString("utf8")) as T);
-}
-
-function markers(rel: string, identity: string) {
-  return rel.endsWith(".md")
-    ? { begin: `<!-- BEGIN AI-DLC:${identity} -->`, end: `<!-- END AI-DLC:${identity} -->` }
-    : { begin: `# BEGIN AI-DLC:${identity}`, end: `# END AI-DLC:${identity}` };
-}
-
-function blockRange(text: string, rel: string, identity: string) {
-  const { begin, end } = markers(rel, identity);
-  const begins = text.split(begin).length - 1;
-  const ends = text.split(end).length - 1;
-  if (!begins && !ends) return null;
-  const start = text.indexOf(begin);
-  const stop = text.indexOf(end);
-  if (begins !== 1 || ends !== 1 || stop < start)
-    throw new Error(`設定ブロックの区切りが不正です: ${rel}`);
-  return { start, end: stop + end.length, body: text.slice(start + begin.length, stop).trim() };
 }
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -899,6 +883,48 @@ function mergeJsonEntries(
   };
 }
 
+/** Like aidlc-distribution.ts, accept a recorded managed block after Git converts its EOLs. */
+function blockDigest(block: string, recorded?: string): string {
+  const lf = block.replaceAll("\r\n", "\n");
+  const normalized = digest(lf);
+  if (!recorded || recorded === normalized) return normalized;
+  if (digest(block) === recorded || digest(lf.replaceAll("\n", "\r\n")) === recorded)
+    return recorded;
+  return normalized;
+}
+
+/** A missing file can be added (null). Leave a file we cannot safely update alone (undefined). */
+function readMergeableAttributes(
+  root: string,
+  identity: string,
+  previous?: Contribution,
+): Buffer | null | undefined {
+  const rel = ".gitattributes";
+  try {
+    const bytes = read(root, rel);
+    if (bytes === null) return null;
+    if (!isUtf8(bytes)) return undefined;
+    const text = bytes.toString("utf8");
+    const range = blockRange(text, rel, identity);
+    if (range && previous?.hash !== blockDigest(text.slice(range.start, range.end), previous?.hash))
+      return undefined;
+    return bytes;
+  } catch {
+    // Invalid markers, a link, or a non-file: leave this optional file as-is.
+    return undefined;
+  }
+}
+
+/** New attributes go before team rules (Git's last matching value wins). */
+function addBlock(rel: string, current: string, block: string, newline: string): string {
+  if (rel === ".gitattributes") {
+    const bom = current.startsWith("\uFEFF") ? "\uFEFF" : "";
+    const team = current.slice(bom.length);
+    return `${bom}${block}${newline}${team ? newline + team : ""}`;
+  }
+  return `${current}${current && !current.endsWith("\n") ? newline : ""}${current ? newline : ""}${block}${newline}`;
+}
+
 function retireContribution(
   current: Buffer | null,
   contribution: Contribution,
@@ -910,9 +936,16 @@ function retireContribution(
     if (!contribution.marker) throw new Error(`旧設定のブロック記録を確認できません: ${rel}`);
     const range = blockRange(text, rel, contribution.marker);
     if (!range) return current;
-    if (digest(text.slice(range.start, range.end)) !== contribution.hash)
+    if (blockDigest(text.slice(range.start, range.end), contribution.hash) !== contribution.hash)
       throw new Error(`削除予定の旧設定ブロックが編集されています。内容を保持しました: ${rel}`);
-    return Buffer.from(`${text.slice(0, range.start)}${text.slice(range.end)}`);
+    const before = text.slice(0, range.start);
+    let after = text.slice(range.end);
+    if (rel === ".gitattributes") {
+      after = after.replace(/^\r?\n/, "");
+      if (!before || before === "\uFEFF") after = after.replace(/^\r?\n/, "");
+      if (!before && !after) return null;
+    }
+    return Buffer.from(before + after);
   }
   if (contribution.policy === "json-array" || contribution.policy === "json-map") {
     const retired = mergeJson(text, "{}", { ...contribution, entries: {} }, rel, contribution);
@@ -1085,6 +1118,9 @@ function buildPlan(
     if (!seed) owned[rel] = digest(bytes);
   };
   const walk = (rel: string) => {
+    // v2.12 config creates local sessions and working copies even in a
+    // temporary candidate. Never import or descend into that runtime tree.
+    if (rel === "aidlc/.aidlc-engine") return;
     const file = safePath(source, rel);
     const stat = lstatSync(file);
     if (stat.isDirectory()) {
@@ -1105,20 +1141,27 @@ function buildPlan(
     ...Object.keys(baseline.rootContributions),
   ]);
   for (const rel of integrations) {
-    if (
-      ![
-        "AGENTS.md",
-        ".gitignore",
-        ".mcp.json",
-        ".vscode/settings.json",
-        "opencode.json",
-        "install.ts",
-      ].includes(rel)
-    )
-      throw new Error(`未対応の共有設定ファイルです: ${rel}`);
+    if (!SHARED_CONFIG_FILES.includes(rel)) throw new Error(`未対応の共有設定ファイルです: ${rel}`);
     const contribution = baseline.rootContributions[rel];
     const previous = previousBaseline?.rootContributions[rel];
-    let currentBytes = read(root, rel);
+    let currentBytes: Buffer | null;
+    if (rel === ".gitattributes") {
+      const identity = `guide-${harness}-gitattributes`;
+      if (
+        (contribution &&
+          (contribution.policy !== "managed-block" || contribution.marker !== "gitattributes")) ||
+        (previous && (previous.policy !== "managed-block" || previous.marker !== identity))
+      )
+        throw new Error(`属性設定の管理ブロックを確認できません: ${rel}`);
+      // Optional as in aidlc-init.ts. Do not claim a person's edited block
+      // or rewrite bytes that cannot be round-tripped as UTF-8.
+      const bytes = readMergeableAttributes(root, identity, previous);
+      if (bytes === undefined) {
+        delete baseline.rootContributions[rel];
+        continue;
+      }
+      currentBytes = bytes;
+    } else currentBytes = read(root, rel);
     // Retire an old key, policy, or marker before adding its replacement in the same file.
     const sameContribution =
       contribution &&
@@ -1154,7 +1197,8 @@ function buildPlan(
       const shipped = incoming.toString("utf8");
       const shippedRange = blockRange(shipped, rel, originalIdentity);
       if (!shippedRange) throw new Error(`公式の設定ブロックがありません: ${rel}`);
-      if (digest(shipped.slice(shippedRange.start, shippedRange.end)) !== contribution.hash)
+      const shippedBlock = shipped.slice(shippedRange.start, shippedRange.end);
+      if (!isUtf8(incoming) || blockDigest(shippedBlock, contribution.hash) !== contribution.hash)
         throw new Error(`共有設定の内容がマニフェストと一致しません: ${rel}`);
       const identity = `guide-${harness}-${originalIdentity}`;
       const current = currentBytes?.toString("utf8") ?? "";
@@ -1173,15 +1217,18 @@ function buildPlan(
       if (
         range &&
         current.slice(range.start, range.end) !== block &&
-        (!sameContribution || previous?.hash !== digest(current.slice(range.start, range.end)))
+        (!sameContribution ||
+          previous?.hash !== blockDigest(current.slice(range.start, range.end), previous?.hash))
       )
         throw new Error(`追加設定のブロックが編集されています。内容を保持しました: ${rel}`);
-      // An existing block stays where it is; a new one goes after the team's content
-      // (2.11: AI-DLC's part of .gitignore is one block after the team's rules).
       const next = range
         ? `${current.slice(0, range.start)}${block}${current.slice(range.end)}`
-        : `${current}${current && !current.endsWith("\n") ? newline : ""}${current ? newline : ""}${block}${newline}`;
-      baseline.rootContributions[rel] = { ...contribution, marker: identity, hash: digest(block) };
+        : addBlock(rel, current, block, newline);
+      baseline.rootContributions[rel] = {
+        ...contribution,
+        marker: identity,
+        hash: blockDigest(block, sameContribution ? previous?.hash : undefined),
+      };
       put(rel, Buffer.from(next));
     } else if (contribution.policy === "json-array" || contribution.policy === "json-map") {
       const next = mergeJson(

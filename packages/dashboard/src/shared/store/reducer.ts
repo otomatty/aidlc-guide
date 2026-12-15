@@ -369,6 +369,8 @@ function applyWs(state: AppState, message: WsMessage, receivedAt: string): AppSt
   switch (message.type) {
     case "customization-changed":
       return { ...state, customizationRefresh: state.customizationRefresh + 1 };
+    case "usage-changed":
+      return { ...state, usageRefresh: state.usageRefresh + 1 };
     case "matrix-ready":
       return {
         ...state,

@@ -96,10 +96,10 @@ describe("ArtifactViewer — the five display states (D3)", () => {
   });
 
   it("error: an unsupported State Version is stated, not guessed at", async () => {
-    stub({ unsupported: true, version: "9" });
+    stub({ unsupported: true, version: "10" });
     view();
     await waitFor(() => {
-      expect(screen.getByText(/State Version 9 は未対応です/)).toBeDefined();
+      expect(screen.getByText(/State Version 10 は未対応です/)).toBeDefined();
     });
   });
 

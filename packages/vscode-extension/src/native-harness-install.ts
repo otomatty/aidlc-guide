@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { lstat, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { readIntentRegistry, recordDirMatches } from "@andon/reader-core";
 import { CODEX_GIT_REQUIRED, isGitRepository } from "./git-prerequisite.ts";
 import { detectHarnesses, type HarnessId } from "./harness-detect.ts";
 import {
@@ -10,6 +11,7 @@ import {
   planHarnessCandidate,
   priorHarnessVersionForReconciliation,
 } from "./native-harness-merge.ts";
+import { blockRange } from "./native-root-config.ts";
 import { applyCandidatePlugins, capturePluginInputs } from "./native-plugin-inputs.ts";
 import {
   type ConfigureNativeOptions,
@@ -22,8 +24,6 @@ import {
   type SetupRunner,
 } from "./native-setup.ts";
 import { harnessVersionRel } from "./workflows-version.ts";
-
-type RegistryEntry = { dirName?: string; uuid?: string; slug?: string; status?: string };
 
 async function entryStat(file: string) {
   try {
@@ -47,18 +47,6 @@ async function directories(root: string): Promise<string[]> {
   return result;
 }
 
-function matchesRecord(entry: RegistryEntry, name: string): boolean {
-  if (typeof entry.dirName === "string" && entry.dirName) return entry.dirName === name;
-  if (
-    typeof entry.slug !== "string" ||
-    typeof entry.uuid !== "string" ||
-    !name.startsWith(`${entry.slug}-`)
-  )
-    return false;
-  const suffix = name.slice(entry.slug.length + 1);
-  return /^[0-9a-f]+$/.test(suffix) && entry.uuid.replaceAll("-", "").endsWith(suffix);
-}
-
 /**
  * Open workflows as `<space>/<record>`, like native config's open-work line, including
  * records outside the registry. Since 2.11 config runs beside open work instead of refusing.
@@ -72,30 +60,19 @@ export async function listOpenWorkflows(root: string): Promise<string[]> {
     const intents = path.join(spaces, space, "intents");
     const records = await directories(intents);
     const registryPath = path.join(intents, "intents.json");
-    let registry: RegistryEntry[] = [];
     const registryStat = await entryStat(registryPath);
-    if (registryStat !== null) {
-      if (!registryStat.isFile()) throw new Error(`記録一覧を確認できません: ${registryPath}`);
-      try {
-        const parsed: unknown = JSON.parse(await readFile(registryPath, "utf8"));
-        if (Array.isArray(parsed)) {
-          registry = parsed.filter(
-            (item): item is RegistryEntry => item !== null && typeof item === "object",
-          );
-        }
-      } catch (error) {
-        // Like the engine, a malformed registry cannot hide an on-disk active record.
-        if (!(error instanceof SyntaxError)) throw error;
-      }
-    }
+    if (registryStat !== null && !registryStat.isFile())
+      throw new Error(`記録一覧を確認できません: ${registryPath}`);
+    const registry = await readIntentRegistry(root, space, records);
     for (const record of records) {
       const state = path.join(intents, record, "aidlc-state.md");
       const stateStat = await entryStat(state);
       if (stateStat === null) continue;
       if (!stateStat.isFile()) throw new Error(`進行状況を確認できません: ${state}`);
-      if (registry.find((entry) => matchesRecord(entry, record))?.status === "complete") continue;
+      const status = registry.find((entry) => recordDirMatches(entry, record))?.status;
+      if (typeof status === "string" && /^(complete|archived)$/i.test(status.trim())) continue;
       const content = await readFile(state, "utf8");
-      if (/^- \*\*Status\*\*:[ \t]*Completed[ \t]*\r?$/m.test(content)) continue;
+      if (/^- \*\*Status\*\*:[ \t]*(?:Completed|Archived)[ \t]*\r?$/m.test(content)) continue;
       active.push(`${space}/${record}`);
     }
   }
@@ -214,17 +191,9 @@ async function alignCandidateSpace(
     else if (contribution.policy === "managed-block") {
       const text = await readFile(path.join(candidate, rel), "utf8");
       const identity = contribution.marker ?? path.basename(rel);
-      const begin = rel.endsWith(".md")
-        ? `<!-- BEGIN AI-DLC:${identity} -->`
-        : `# BEGIN AI-DLC:${identity}`;
-      const end = rel.endsWith(".md")
-        ? `<!-- END AI-DLC:${identity} -->`
-        : `# END AI-DLC:${identity}`;
-      const start = text.indexOf(begin);
-      const stop = text.indexOf(end);
-      if (text.split(begin).length !== 2 || text.split(end).length !== 2 || stop < start)
-        throw new Error(`スペース切り替え後の設定ブロックを確認できません: ${rel}`);
-      contribution.hash = digest(text.slice(start, stop + end.length));
+      const range = blockRange(text, rel, identity);
+      if (!range) throw new Error(`スペース切り替え後の設定ブロックを確認できません: ${rel}`);
+      contribution.hash = digest(text.slice(range.start, range.end));
     }
   }
   await writeFile(baselinePath, `${JSON.stringify(baseline, null, 2)}\n`);

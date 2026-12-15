@@ -20,7 +20,11 @@ describe("stamp-workflows-pin", () => {
       write("docs/official-docs.index.json", JSON.stringify(pinned));
       for (const distribution of ["claude", "cursor"]) {
         write(`.${distribution}/tools/aidlc-version.ts`, 'export const AIDLC_VERSION = "2.12.0";');
-        write(`.${distribution}/tools/aidlc-lib.ts`, 'export const CURRENT_STATE_VERSION = "9";');
+        write(`.${distribution}/tools/aidlc-lib.ts`, "// State classifier moved in 2.12");
+        write(
+          `.${distribution}/tools/aidlc-state-upgrade.ts`,
+          'export const CURRENT_STATE_VERSION = "8";\nexport const TEAM_STATE_VERSION = "9";',
+        );
         write(
           `.${distribution}/tools/data/aidlc-stamp.json`,
           JSON.stringify({
@@ -34,7 +38,7 @@ describe("stamp-workflows-pin", () => {
       write(
         "packages/shared-types/src/index.ts",
         [
-          "export const CURRENT_STATE_VERSION = 9;",
+          "export const CURRENT_STATE_VERSION = 8;",
           "export const SUPPORTED_STATE_VERSIONS = [8, 9];",
         ].join("\n"),
       );
@@ -82,9 +86,16 @@ describe("stamp-workflows-pin", () => {
 
       expect(runCli([], root).status).toBe(0);
       expect(checkMetadata(read)).toEqual([]);
+      expect(read("AGENTS.md")).toContain("State Version **8** or **9**, 1 stages");
+      for (const file of ["README.md", "AGENTS.md"]) {
+        const omitted = checkMetadata((path) =>
+          path === file ? read(path).replace(/ (?:or|または) \*\*9\*\*/, "") : read(path),
+        );
+        expect(omitted).toEqual([expect.stringContaining("expected 9, got undefined")]);
+      }
       expect(read("README.md")).toBe(
         [
-          "**対応 aidlc-workflows バージョン: 2.12.0**（State Version **9** / **1** ステージ）",
+          "**対応 aidlc-workflows バージョン: 2.12.0**（State Version **8** または **9** / **1** ステージ）",
           "aidlc-workflows **2.12.0** and aidlc-workflows 2.12.0",
           "State Version **8** is readable. Andon 2.11.5.",
           "",
@@ -92,6 +103,20 @@ describe("stamp-workflows-pin", () => {
       );
       expect(read("packages/docs-bridge/data/artifact-map.json")).toContain('"example":');
       expect(read(extensionPackage)).toBe('{"version":"2.11.5"}\n');
+      expect(
+        checkMetadata((file) =>
+          file === "packages/shared-types/src/index.ts"
+            ? read(file).replace("[8, 9]", "[8]")
+            : read(file),
+        ),
+      ).toEqual(["reader state: unsupported State Version 9"]);
+      expect(
+        checkMetadata((file) =>
+          file === ".cursor/tools/aidlc-state-upgrade.ts"
+            ? read(file).replace('"9"', '"10"')
+            : read(file),
+        ),
+      ).toEqual(["cursor state: expected 9, got 10"]);
 
       const after = snapshot();
       const upToDate = { status: 0, stdout: "workflows pin: up to date" };

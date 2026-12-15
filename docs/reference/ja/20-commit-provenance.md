@@ -69,7 +69,7 @@ Code Generation の Unit ごとの `REVIEW_COMPLETED` 記録は、Unit が宣言
 - **コミットする証拠:** `<record>/construction/<unit>/<stage>/reviewed-source-<hash12>.tsv`。`<hash12>` は指紋の先頭 12 桁です。照合の正式な根拠であり、記録とともに各クローンへ届きます。
 - **従来のローカルスナップショット:** `<record>/.aidlc-engine/source-review/<stage>/unit-<unit>-<hash12>.tsv`。gitignore 対象で、完了時の鮮度検査に使います。照合の検証根拠には使いません。使うと実行マシンによって結果が変わるためです。
 
-Swarm worktree の最終化では、`aidlc-swarm.ts` の `captureReviewedRecordSnapshot` / `mergeReviewedRecordSnapshot` が `source-manifest.json` と `reviewed-source-<hash12>.tsv` を主記録へ運びます。記録の指紋とハッシュ照合し、成果物と同じ不可分のトランザクションで書きます。証拠の二重書き込み導入前にレビューした進行中 swarm は、記録と一致するローカルスナップショットをコミット対象へ昇格します。ローカル証拠の欠落・改変は拒否します。そのため正常な swarm Unit に更新後の再レビューは不要です。
+Swarm worktree の最終化では、`aidlc-swarm.ts` の `captureReviewedRecordSnapshot` / `mergeReviewedRecordSnapshot` が `source-manifest.json` と `reviewed-source-<hash12>.tsv` を主記録へ運びます。記録の指紋とハッシュ照合し、成果物と同じ不可分のトランザクションで書きます。証拠の二重書き込み導入前にレビューした進行中 swarm は、記録と一致するローカルスナップショットをコミット対象へ昇格します。ローカル証拠の欠落・改変は拒否します。そのため正常な swarm Unit に更新後の再レビューは不要です。クローンや、バッチを構築したマシンで Git がコミットを整理した後など、レビュー済みの `Source Commit` がリポジトリになく、取り込み先のコミットでも代用できない場合、バッチのチェックポイントも同じコミット済みの証拠を読みます。これには、Unit の統合記録にレビューの `Source Fingerprint` があり、レビュー行に `Source Listing` があり、証拠のヘッダーに記録内の `source-manifest.json` が指定されている必要があります。改行を LF として読むようになる前の行に一覧はありません。各ファイルの実行ビットは、そのマシンの git と同じ方法で比較します（[状態機械](12-state-machine.md) の `SWARM_SOURCE_MERGED`）。
 
 両ファイルの内容は **バイト単位で同一** で、その SHA-256 が `Unit Source Fingerprint` です。新しい指紋方式は導入していません。同じ指紋の再書き込みは何もしません。同じ保存先に別の内容がある場合は `address collision or corruption` として拒否します。
 

@@ -344,3 +344,19 @@ describe("plugins controller", () => {
     expect(messages).toEqual([]);
   });
 });
+
+it("stops before selecting a plugin that a successful 2.12 sync held", async () => {
+  const reason = "focus is not composed: it needs AI-DLC >=3.0.0, and this project runs AI-DLC 2.12.0. Move the project to an AI-DLC release in that range, or install a version of focus made for AI-DLC 2.12.0; then focus composes at the next session start.";
+  const { controller, calls, result } = await setup({
+    sync: {
+      code: 0,
+      stdout: JSON.stringify({ ok: true, message: "plugin sync complete: 0 plugin(s)",
+        data: { newlyHeld: [], held: [{ name: "focus", reason }] } }),
+    },
+  });
+  await controller.receive({ type: "plugins-action", action: "install", name: "focus" });
+  expect(result()).toMatchObject({
+    result: { outcome: "failed", doctor: true, message: expect.stringContaining("AI-DLC >=3.0.0 が必要です") },
+  });
+  expect(calls.some((call) => call.args[2] === "select")).toBe(false);
+});

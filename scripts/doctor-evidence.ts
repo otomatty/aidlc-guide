@@ -149,12 +149,18 @@ export function checkDoctorEvidence(
   const errors: string[] = [];
   if (registry.schemaVersion !== 1) errors.push("Doctor registry schema is unsupported");
   const targetRelease = registry.releases[target.version];
-  if (targetRelease?.kind !== "captured")
+  if (!targetRelease) {
     errors.push(
-      `Doctor ${target.version}: target requires real process captures, not legacy examples`,
+      `Doctor ${target.version} has no reviewed dependency contract. Review the dependency diff and real process captures for all three OSes before registering the release in ${DOCTOR_REGISTRY}.`,
     );
-  if (targetRelease?.upstreamSha !== target.upstreamSha)
-    errors.push("Doctor target upstream SHA differs from docs manifest");
+  } else {
+    if (targetRelease.kind !== "captured")
+      errors.push(
+        `Doctor ${target.version}: target requires real process captures, not legacy examples`,
+      );
+    if (targetRelease.upstreamSha !== target.upstreamSha)
+      errors.push("Doctor target upstream SHA differs from docs manifest");
+  }
   for (const [version, release] of Object.entries(registry.releases)) {
     try {
       if (release.formatId !== "human-v1") throw new Error("unsupported formatId");

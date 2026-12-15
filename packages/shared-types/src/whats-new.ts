@@ -13,6 +13,13 @@ import type { WhatsNewEntry } from "./onboarding.ts";
  */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: "workflows-2-12-0",
+    date: "2026-12-15",
+    title: "aidlc-workflows 2.12.0 に対応しました",
+    body: "複数リポジトリにまたがる Unit の進捗を表示し、チーム全体のマージ状況を確認する方法を案内します。プラグインの組み込みが保留された理由も確認できます。新しいチーム作業を始める前に、作業記録を開く全員の PC と CI の AI-DLC を 2.12.0 以上に更新してください。",
+    action: { label: "ドキュメントを開く", target: "docs" },
+  },
+  {
     id: "workflows-2-11-5",
     date: "2026-11-29",
     title: "aidlc-workflows 2.11.5 に対応しました",

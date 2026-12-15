@@ -1,5 +1,5 @@
 {
-  "sourceVersion": "aidlc 2.11.5 (State Version 8)",
+  "sourceVersion": "aidlc 2.12.0 (State Version 8)",
   "stages": {
     "workspace-scaffold": {
       "purpose": "ワークフローが書き込む先のディレクトリ構造（intent レコード・空間ナレッジ・ステージ成果物置き場）を先に用意する。初期化フェーズの最初のステージで、人間の入力は不要。",
@@ -29,7 +29,7 @@
       "docAnchor": "#state-initialization"
     },
     "intent-capture": {
-      "purpose": "「何を・誰のために・なぜ作るのか」を言語化する。解決策ではなく問題と機会を定義し、以降すべての判断の起点になる意図ステートメントを残す。",
+      "purpose": "Ideation で「何を・誰のために・なぜ作るのか」を言語化する。解決策ではなく問題と機会を定義し、以降すべての判断の起点になる意図ステートメントを残す。",
       "inputs": [],
       "outputs": ["intent-statement", "stakeholder-map", "intent-capture-questions"],
       "agent": "aidlc-product-agent",
@@ -131,7 +131,7 @@
       "docAnchor": "#reverse-engineering"
     },
     "practices-discovery": {
-      "purpose": "このチームの実際の進め方（ブランチ戦略・テスト方針・デプロイ・コード規約）を証拠付きで洗い出し、team.md / project.md の確定ルールとして固定する。",
+      "purpose": "このチームの実際の進め方（ブランチ戦略・テスト方針・デプロイ・コード規約）を証拠付きで洗い出し、team.md / project.md の確定ルールとして固定する。Way of Working に統合先のブランチ名を記録し、変更を取り込む方法が決まっていればそれも記す。",
       "inputs": [
         "code-structure",
         "technology-stack",
@@ -207,7 +207,7 @@
       "docAnchor": "#domain-design"
     },
     "units-generation": {
-      "purpose": "設計を作業単位（Unit of Work）に分解し、実行順の基礎となる依存DAGとUnit・ストーリーの対応表を作る。Boltのまとまりと担当はDelivery Planningで計画する。Refined Mockups の成果物がある場合はモックアップとインタラクション仕様も読み、そこに示された画面・操作・コマンドのそれぞれを作る Unit を決める。",
+      "purpose": "設計を作業単位（Unit of Work）に分解し、実行順の基礎となる依存DAGとUnit・ストーリーの対応表を作る。複数リポジトリで作業する場合は、Unit ごとの変更先の候補（repos）と、先に完了する必要がある Unit（depends_on）を分けて記録する。Boltのまとまりと担当はDelivery Planningで計画する。Refined Mockups の成果物がある場合はモックアップとインタラクション仕様も読み、そこに示された画面・操作・コマンドのそれぞれを作る Unit を決める。",
       "inputs": [
         "components",
         "decisions",
@@ -257,7 +257,7 @@
         "delivery-planning-questions"
       ],
       "agent": "aidlc-delivery-agent",
-      "gateRequirement": "Bolt の並び順と理由（リスクの高いものが先か、外部依存の待ちが計画に入っているか）を確認し、この計画で Construction に入って良いかを判断してください。検証コマンドの質問では、この環境で実行できないテスト（コンテナ実行環境がない等）とその理由が示されるので、検証の抜けを確認してください。Unit が2つ以上ある場合、誰が作るか（Just me / Several teams）は Inception の終わりに一度だけ尋ねられます。このステージは、スキップするステージを勧めなくなりました。どのステージを実行するかは、計画（スコープと、本人が指定したスキップ・追加）で決まります。`team-allocation.md` は、AI の開発エージェントがすべての Unit を作るとは述べず、Bolt ごとの予定の担当を示します。",
+      "gateRequirement": "Bolt の並び順と理由（リスクの高いものが先か、外部依存の待ちが計画に入っているか）を確認し、この計画で Construction に入って良いかを判断してください。検証コマンドの質問では、この環境で実行できないテスト（コンテナ実行環境がない等）とその理由が示されるので、検証の抜けを確認してください。Unit が 2 つ以上ある場合、Construction の開始時に誰が作るか（Just me / Several teams or people）を一度だけ尋ねられます。複数人で進める場合は Unit ごとに作業し、既定では各ステージの後に担当者が承認します。このステージは、スキップするステージを勧めなくなりました。どのステージを実行するかは、計画（スコープと、本人が指定したスキップ・追加）で決まります。`team-allocation.md` は、AI の開発エージェントがすべての Unit を作るとは述べず、Bolt ごとの予定の担当を示します。",
       "docPath": ".claude/aidlc-common/stages/inception/delivery-planning.md",
       "docAnchor": "#delivery-planning"
     },
@@ -379,7 +379,7 @@
         "cross-unit-traceability"
       ],
       "agent": "aidlc-quality-agent",
-      "gateRequirement": "テストが実際に green か、カバレッジ床を満たしているか、失敗を握り潰していないかを確認し、承認または差し戻しを返してください。プロジェクト全体のカバレッジ床は 1 つの Unit のテストではなく全テストの実行で判定し、実際のブラウザで実行していない画面確認は `Unverified` のまま残ります。CI Pipeline を実行しない計画（または CI Pipeline がこの後に控える計画）では、「マージ前に CI で実行」の目標はここでは理由付きの N/A になり、失敗にはなりません。横断トレーサビリティは、理由付きで N/A とした要件やユーザーストーリー経由で実装した要件を未実装と数えず、サブ要件（FRn.m）は親要件の下で追跡します。ただし、ある Unit が別の Unit に渡した受入基準（target が Unit 名だけの N/A）は、渡された Unit が作ったときだけ実装済みと数えます。どの Unit も作っていなければ未カバーになり、`handed_off` に誰から誰へ渡したかが示されます。Units Generation でどの Unit にも割り当てないと決めたストーリー（理由付きの `Deferred`）は、ここでも確定済みとして扱います。エージェントが頼んでいないシステムパッケージを入れようとするとき（例えば `sudo apt-get install -y python3-pytest`）は、コマンドとそれが何のためかを伝えて了承を待ちます（どのステージでも、どの Guard Policy でも、無人実行でも同じです）。Code Generation が終わっていない Unit がある場合（先のステージへ飛んだ場合など）は、`Code Generation has not finished for units …` と 1 行で知らせますが、承認は止めません。認証情報やリモートの state が要る変更のプレビュー（`terraform plan`・`cdk diff`・CloudFormation の変更セット）は、計画に Environment Provisioning があればそのステージの担当になり、ここでは `Unverified` のまま残ります。",
+      "gateRequirement": "テストが実際に green か、カバレッジ床を満たしているか、失敗を握り潰していないかを確認し、承認または差し戻しを返してください。プロジェクト全体のカバレッジ下限は、対象のリポジトリごとに全テストを実行して判定します。実際のブラウザで実行していない画面確認は `Unverified` のまま残ります。CI Pipeline を実行しない計画（または CI Pipeline がこの後に控える計画）では、「マージ前に CI で実行」の目標はここでは理由付きの N/A になり、失敗にはなりません。横断トレーサビリティは、理由付きで N/A とした要件やユーザーストーリー経由で実装した要件を未実装と数えず、サブ要件（FRn.m）は親要件の下で追跡します。ただし、ある Unit が別の Unit に渡した受入基準（target が Unit 名だけの N/A）は、渡された Unit が作ったときだけ実装済みと数えます。どの Unit も作っていなければ未カバーになり、`handed_off` に誰から誰へ渡したかが示されます。Units Generation でどの Unit にも割り当てないと決めたストーリー（理由付きの `Deferred`）は、ここでも確定済みとして扱います。エージェントが頼んでいないシステムパッケージを入れようとするとき（例えば `sudo apt-get install -y python3-pytest`）は、コマンドとそれが何のためかを伝えて了承を待ちます（どのステージでも、どの Guard Policy でも、無人実行でも同じです）。Code Generation が終わっていない Unit がある場合（先のステージへ飛んだ場合など）は、`Code Generation has not finished for units …` と 1 行で知らせますが、承認は止めません。認証情報やリモートの state が要る変更のプレビュー（`terraform plan`・`cdk diff`・CloudFormation の変更セット）は、計画に Environment Provisioning があればそのステージの担当になり、ここでは `Unverified` のまま残ります。",
       "docPath": ".claude/aidlc-common/stages/construction/build-and-test.md",
       "docAnchor": "#build-and-test"
     },

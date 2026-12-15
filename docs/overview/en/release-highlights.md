@@ -1,6 +1,21 @@
 # aidlc-workflows release highlights
 
-This guide summarizes selected improvements from the upstream CHANGELOG. The latest release notes are [2.11.5](releases/2.11.5.md), following [2.11.4](releases/2.11.4.md). [All releases](changelog.md) includes the complete entries, with fixes and upgrade instructions, from the bundled source revision.
+This guide summarizes selected improvements from the upstream CHANGELOG. The latest release notes are [2.12.0](releases/2.12.0.md), following [2.11.5](releases/2.11.5.md). [All releases](changelog.md) includes the complete entries, with fixes and upgrade instructions, from the bundled source revision.
+
+## 2.12.0
+
+[2.12.0, released December 9, 2026](releases/2.12.0.md), retains the 33 core stages. Most work still uses State Version 8. New team work on a remote or across repositories and any approved Unit plan that specifies repositories use State Version 9. **Everyone opening a version 9 record, including CI, needs AI-DLC 2.12 or later.**
+
+| Area | What changed |
+| --- | --- |
+| Team work | The lead shares a plan. Each owner takes a Unit, builds it under their own team's rules, and pushes branches for review. The board tracks merges in each repository. |
+| Repository list | Use `aidlc/repos.json` for shared entries and `aidlc/repos.local.json` for personal overrides. Supply a `url` for cloning. The old `org` key no longer supplies one. |
+| Project updates | After a native update, the first chat refreshes an unpinned project's setup. AI-DLC asks before committing its own files and never pushes that commit automatically. |
+| Approvals and builds | Edits to the question file are retained, a skip explains which later stages normally use its output, and landing parallel Units preserves files you staged yourself. |
+| Plugins | Plugins can distribute templates and specify a supported AI-DLC version range. Sync can exit successfully with an incompatible plugin on hold. |
+| Cleanup | `/aidlc intent delete <name>` removes archived work and asks for confirmation if the deletion could permanently lose work. |
+
+Review the [script compatibility notes](releases/2.12.0.md#script-compatibility) for the move to `aidlc/.aidlc-engine/`, the new `.gitattributes` block and `.gitignore` entry, copy-install command lines, and diagnostic exit codes.
 
 ## 2.11.5
 

@@ -4,6 +4,8 @@ import { MAX_READ_BYTES } from "@andon/core-utils";
 import {
   compareReleaseIds,
   CURRENT_STATE_VERSION,
+  isSupportedStateVersion,
+  isWorkflows212OrLater,
   parseReleaseId,
   type ReleaseId,
   type VersionGate,
@@ -12,11 +14,9 @@ import {
 } from "@andon/shared-types";
 import { readStateVersion, STATE_FILENAME } from "../parse/state.ts";
 import {
-  detectHarnesses,
   findHarnessConflict,
-  harnessVersionRel,
-  readAllWorkspaceAidlcVersions,
-  readNativeProjections,
+  isCopyProjection,
+  readHarnessInventory,
   unreadableNativeStamps,
 } from "./harness.ts";
 import { inspectProjectPin, readNativeInstall } from "./native-install.ts";
@@ -70,11 +70,12 @@ function newestStateVersion(root: string): number | null {
  * The way back to `target`. Only offered, never run: going back rewrites
  * shared files, and a record already in a newer state format cannot go back.
  */
-function rollbackFor(root: string, way: VersionGateRollback): VersionGateRollback {
+function rollbackFor(root: string, target: string, way: VersionGateRollback): VersionGateRollback {
   const state = newestStateVersion(root);
-  return state !== null && state > CURRENT_STATE_VERSION
-    ? { kind: "state-newer", stateVersion: state }
-    : way;
+  if (state === null || state <= CURRENT_STATE_VERSION) return way;
+  // Reading a record in Andon does not make it safe to reopen in 2.11.x.
+  if (state === 9 && isSupportedStateVersion(state) && isWorkflows212OrLater(target)) return way;
+  return { kind: "state-newer", stateVersion: state };
 }
 
 export function inspectVersionGate(
@@ -82,19 +83,9 @@ export function inspectVersionGate(
   target: string,
   deps: VersionGateDeps = {},
 ): VersionGate {
-  const detected = detectHarnesses(root).harnesses;
-  const projections = readNativeProjections(root);
-  const records = readAllWorkspaceAidlcVersions(root);
+  const { projections, tools, records } = readHarnessInventory(root);
   const pin = inspectProjectPin(root);
-  const tools = detected.map((tool) => ({
-    ...tool,
-    version:
-      projections.find((entry) => entry.harness === tool.id)?.version ??
-      records.find((entry) => entry.sourcePath === path.join(root, harnessVersionRel(tool.id)))
-        ?.version ??
-      null,
-  }));
-  const native = projections.length > 0;
+  const native = projections.some((projection) => !isCopyProjection(projection));
   // A native project's screen always names this machine's engine, whichever
   // status it shows; null then means "not installed", never "not checked".
   const engine = native ? (deps.readEngine ?? defaultEngine)(root) : null;
@@ -115,7 +106,7 @@ export function inspectVersionGate(
   const newer = (version: string, at: ReleaseId, way: VersionGateRollback): VersionGate => ({
     ...base,
     status: "project-newer",
-    rollback: rollbackFor(root, way),
+    rollback: rollbackFor(root, target, way),
     message:
       at.preview === null
         ? `プロジェクトの aidlc-workflows ${version} は、Andon の対応版 ${target} より新しいバージョンです。Andon を更新してください。`
@@ -184,7 +175,7 @@ export function inspectVersionGate(
         "このプロジェクトには aidlc-workflows が設定されていません。セットアップしてください。",
     };
   }
-  const conflict = findHarnessConflict(detected.map((tool) => tool.id));
+  const conflict = findHarnessConflict(tools.map((tool) => tool.id));
   if (conflict) return unknown(conflict.message);
   const versions = [
     ...tools.map((tool) => tool.version),

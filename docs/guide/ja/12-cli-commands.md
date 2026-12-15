@@ -32,7 +32,8 @@ AI-DLC には、利用者が使うコマンドの面が 2 つあります。ハ�
 | `/aidlc team-board [--snapshot] [--space <name>] [--intent <name>]` | 読み取り専用の Team Construction ボード（Unit の進捗、クレーム、マージの準備状況） |
 | `/aidlc intent [name]` | アクティブなスペースのインテントを一覧する（`--all` でアーカイブ済みも含む）。または既存のインテントへ切り替える |
 | `/aidlc intent archive <name>` | 進行中または完了済みのインテントを、記録を削除せずに終える。`unarchive <name>` で戻す |
-| `/aidlc intent add-repo <name> [--url <address>]` | どのステージでも、アクティブな作業に兄弟リポジトリを足す。まだここにないときは先にクローンする。`remove-repo <name>` で 1 つ外す |
+| `/aidlc intent delete <name>` | アーカイブ済みの作業のファイルと一覧の項目を削除し、Git で復元できるかを伝える |
+| `/aidlc intent add-repo <name> [--path <folder>] [--url <address>]` | どのステージでも `repos.json` の場所または指定フォルダーから現在の作業にリポジトリを加える。まだなければ先にクローンする。`remove-repo <name>` で外す。最後の一つを外してワークスペースに戻せるのは、プロジェクトの Git サブモジュールなら全ステージ、それ以外は Construction 開始前だけ |
 | `/aidlc intent set-repos <name,...>` | アクティブな作業が対象とする兄弟リポジトリを正確に設定する。`--all` は記録されたすべてのリポジトリを保つ |
 | `/aidlc intent add-checkout <path>` | ハーネスのフォルダの中、またはプロジェクトの外の worktree に置かれたコードをレビューの対象にする。`remove-checkout <path>` で外す |
 | `/aidlc space [name]` | スペースを列挙する。または既存スペースへ切り替える |
@@ -43,9 +44,24 @@ AI-DLC には、利用者が使うコマンドの面が 2 つあります。ハ�
 | `/aidlc --config [section]` | 会話でプロジェクト方針を決め、正確な決定論的 config フラグで着地させる |
 | `/aidlc --claim <unit> [--team <label>] [--rhythm <per-stage\|unit-end>]` | チーム所有の空き Unit を原子的にクレームし、このチェックアウトをその試行へ結ぶ |
 | `/aidlc --release <unit>` | スコープ無しの main から、tombstone を公開して生きている Unit のクレームを解放する |
+| `/aidlc unit assign --here <unit>` | リード側で通常の引き取りと同じように担当を記録し、ここで Unit を構築する |
+| `/aidlc unit take <unit> --plan <work id> --from <address>` | 指定アドレスのコードリポジトリで共有された計画の Unit を自分のチームの作業として引き取り、または再開する |
+| `/aidlc unit push [--later] [--remote <repo>=<name>] [--branch <name>] [--commit-message-file <file>] [--finish-merge] [--merge-main [--put-aside]] [--undo-merge] [--replace] [--to-fork]` | Unit のファイルだけを各リポジトリの専用ブランチでコミットしてプッシュし、結果をリード側に返す |
+| `/aidlc unit send-back <unit>` | リード側の Build and Test で失敗した際の文面を添え、Unit を担当者へ差し戻す |
+| `/aidlc unit propose --input <file>` | 担当 Unit の承認時に使った入力の変更案をリードに送る |
+| `/aidlc unit rebase` | 早めに開始したビルドを依存先の Unit がマージされたブランチに移す |
+| `/aidlc unit amend <unit> --input <file> --answer <approve\|reject>` | リードが担当者の変更提案に自分の言葉で答える |
+| `/aidlc unit lead-sign-off on\|off` | リードによる各 Unit の結果の最終承認を有効・無効にする（既定は無効） |
+| `/aidlc unit plan-change keep\|take-out --tip <commit>` | 別の場所からの共有計画の変更を残すか、次の更新時に元に戻すかをリードが答える |
+| `/aidlc unit lead-here [--off]` | 計画を作っていないチェックアウトでもここでリードを務めると宣言し、リード向けの質問を受ける。`--off` で撤回する |
+| `/aidlc unit sign-off <unit>` | リードが Unit の結果を自分の言葉で最終承認する |
+| `/aidlc unit turned-down <unit> --repo <repo>` | チームが担当した Unit のうち一つのリポジトリをリードの言葉で差し戻す |
+| `/aidlc unit merged <unit> --repo <repo> [--pull-request <n>]` | ボードで検出できないマージをリードの言葉で記録する。`--pull-request <n>` を付けると、そのプルリクエストを Unit のビルドと指定する |
 | `/aidlc unit adopt <unit>` | 新しいクローンで、チェックアウトした生きているクレームブランチを adopt する |
 | `/aidlc unit participate` | このクローンを、ガイド付きの Unit クレームピッカーの対象にする |
-| `/aidlc unit share` | このチェックアウトの作業をコミットして統合ブランチをプッシュし、チームが Unit を引き受けたり、着地した Unit を確認したりできるようにする |
+| `/aidlc unit catch-up` | リード側の Build and Test の前に、マージ済みの Unit が手元にない各リポジトリを fast-forward でリモートに合わせる |
+| `/aidlc unit share [--plan [--repo <name or address>] [--carry-words] [--stands <unit>=here\|plan[,...]] [--visible \| --off-branch [--tip <plan commit>]] [--main]] [--branch \| --back] [--commit-message-file <file>]` | 手元の作業をコミットして統合ブランチをプッシュし、Unit の引き取りや取り込み結果の確認を可能にする。`--plan` は AI-DLC の記録だけをコミットする。担当者のワークスペースで構築する方式では、最初のコードリポジトリか `--repo` で指定した場所に計画を置き、手元ではコミットしない。共有後の `--repo` は計画を移す。`--visible` で閲覧できるブランチに置き、`--off-branch` で外す。計画のあるリポジトリで Unit のコードを構築しない場合は `--main` を付けると記録もコミットし統合ブランチをプッシュする。`--branch` でプルリクエスト用に別ブランチへプッシュし、統合後に `--back` で戻る |
+| `/aidlc unit commit-record [--update [--leave <path>]...] [--commit-message-file <file>]` | このブランチで `aidlc/` にある記録とプロジェクトのルートに残る `repos.json` だけをコミットする。プッシュしない。`--update` では代わりに更新で変わった AI-DLC 自身のファイルが対象 |
 | `/aidlc unit publish <unit> [--commit [--include <path>]...]` | スコープ付きのチェックアウトでコミット済みのクリーンな候補を、CAS でクレームの ref に公開する。`--commit` は先に Unit 自身の作業をコミットし、`--include` はそこに含まれなかった新しいファイルやフォルダを加える |
 | `/aidlc unit pin <unit>` | スコープ無しの main から、完了した候補 OID を 1 つピン留めし、検証する |
 | `/aidlc unit gate <unit> ...` | ピン留めした OID と世代に対するマージ判断を記録する |
@@ -57,7 +73,7 @@ AI-DLC には、利用者が使うコマンドの面が 2 つあります。ハ�
 | `/aidlc --stage <slug\|#>` | 指定ステージへジャンプする |
 | `/aidlc --stage <slug> --single` | 1 ステージだけ隔離実行する。ワークフローは進めない |
 | `/aidlc --phase <name\|#>` | フェーズの先頭へジャンプする |
-| `/aidlc --scope <name>` | アクティブなスコープを変える |
+| `/aidlc --scope <name>` | 現在のスコープを変更する。スコープ、設定、ステージの変更を含む開始コマンドは[対話型コンポーザー](05-1-interactive-composer.md)で作成する |
 | `/aidlc --depth <level>` | 深度を上書きする（minimal、standard、comprehensive） |
 | `/aidlc --test-strategy <level>` | テスト戦略を上書きする（minimal、standard、comprehensive） |
 | `/aidlc --project-type <type>` | この作業が新しいプロジェクトか既存のコードかを伝える（greenfield、brownfield）。ワークフロー途中では再スキャンし、既存のコードなら Reverse Engineering を実行する |
@@ -195,7 +211,7 @@ flowchart TD
 > I'd run the "bugfix" plan for: "Fix the ProfileSerializer null pointer" - 5 stages, 5 approval gates. Do you want me to go ahead with it, use a different plan, or tailor one to this task?
 ```
 
-**シェルで運べない要求。** Windows の cmd.exe は改行でコマンドを終え、引用符の中でも `%NAME%` や `!NAME!` の組を置き換えます。さらに aidlc のランチャーは cmd.exe にもう一度読まれます。そのような文字を含む要求は、コマンドラインではなくファイル経由でエンジンに届きます（Kiro IDE では、二重引用符、`“` や `’` のような印刷用の引用符、`&`、`|`、`<`、`>`、`^` のいずれか、または末尾のバックスラッシュを含む要求も、エージェントはこの方法で送ります。Windows PowerShell や cmd.exe がそれらを変えうるためです）。エージェントはそれを `aidlc/.aidlc-request-text/request.txt` に書き、ほかのフラグとともに `aidlc engine orchestrate next --request-file aidlc/.aidlc-request-text/request.txt` を実行します。Kiro（Kiro IDE と v3 の Kiro CLI）では、`$`、バッククォート、`>`、`<`、`&`、`@(`、`@{`、改行を含む場合も、どのシェルでもこの方法で要求を送ります。Kiro はそれらを含む AI-DLC コマンドの承認を求めるためです。エンジンが読むのは `aidlc/.aidlc-request-text/` の直下にある通常ファイルだけで、リンクを経由せず、128 KiB までです。その言葉は書かれたとおりに使い、コマンドが進んだらファイルを削除します。
+**シェルで運べない要求。** Windows の cmd.exe は改行でコマンドを終え、引用符の中でも `%NAME%` や `!NAME!` の組を置き換えます。さらに aidlc のランチャーは cmd.exe にもう一度読まれます。そのような文字を含む要求は、コマンドラインではなくファイル経由でエンジンに届きます（Kiro IDE では、二重引用符、`“` や `’` のような印刷用の引用符、`&`、`|`、`<`、`>`、`^` のいずれか、または末尾のバックスラッシュを含む要求も、エージェントはこの方法で送ります。Windows PowerShell や cmd.exe がそれらを変えうるためです）。エージェントはそれを `aidlc/.aidlc-engine/request-text/request.txt` に書き、ほかのフラグとともに `aidlc engine orchestrate next --request-file aidlc/.aidlc-engine/request-text/request.txt` を実行します。Kiro（Kiro IDE と v3 の Kiro CLI）では、`$`、バッククォート、`>`、`<`、`&`、`@(`、`@{`、改行を含む場合も、どのシェルでもこの方法で要求を送ります。Kiro はそれらを含む AI-DLC コマンドの承認を求めるためです。エンジンが読むのは `aidlc/.aidlc-engine/request-text/` の直下にある通常ファイルだけで、リンクを経由せず、128 KiB までです。その言葉は書かれたとおりに使い、コマンドが進んだらファイルを削除します。
 
 ---
 
@@ -244,7 +260,9 @@ flowchart TD
 
 Claude Code では、歓迎メッセージはセッション開始時に `.claude/settings.json` の `companyAnnouncements` エントリから描画されます。他のハーネスは歓迎メッセージを同梱せず、作業の状況は `/aidlc --status`（Codex では `$aidlc --status`）で確認できます。
 
-**複数リポジトリのワークスペース。** ワークスペースルートに兄弟のコードリポジトリが複数あるとき（それぞれ `.git` を持つ直下の子ディレクトリ）、作成ステップは、インテントが触るリポジトリの集合を `intents.json` の行に記録します。既定では兄弟リポジトリを **すべて自動発見** します。ただし、サブモジュールと並んでプロジェクト自身のコードがある場合は、サブモジュールを除き、そのプロジェクト自体を作業の単一リポジトリとして扱います。サブモジュールだけで構成されたプロジェクトでは、各サブモジュールを記録します。インテントを特定のリポジトリだけに絞るか、サブモジュールを作業のリポジトリとして指定するには、作成ツールが `--repos a,b`（リポジトリディレクトリ名のカンマ区切り）を受け付けます。これはエンジンが代わりに実行する決定論的な `aidlc-utility intent-create` ステップのフラグであり、自分で入力する `/aidlc` のフラグではありません。Construction 中、各 git 操作（worktree、swarm、Bolt）はリポジトリ 1 つを対象にします。コンダクターはそれを固定するために `--repo <name>` を渡します。必要なのは、インテントが複数のリポジトリにまたがるときだけです。リポジトリが記録されていないインテントは単一リポジトリの既定（git はワークスペース／プロジェクトディレクトリで実行される）です。チーム所有の Unit は現在この単一リポジトリの既定を必要とします。兄弟リポジトリが記録された作業では、Unit を誰が作るかは尋ねられず、最初の Construction ステップがこのセッションで作ることを 1 行で伝えます。`set-unit-ownership team` は、状態を変える前に同じ行で拒否します。[Artifacts Reference](14-artifacts-reference.md) を参照してください。
+**複数リポジトリのワークスペース。** ワークスペースルートに兄弟のコードリポジトリが複数あるとき（それぞれ `.git` を持つ直下の子ディレクトリ）、作成ステップは、インテントが触るリポジトリの集合を `intents.json` の行に記録します。既定では兄弟リポジトリを **すべて自動発見** します。ただし、サブモジュールと並んでプロジェクト自身のコードがある場合は、サブモジュールを除き、そのプロジェクト自体を作業の単一リポジトリとして扱います。サブモジュールだけで構成されたプロジェクトでは、各サブモジュールを記録します。インテントを特定のリポジトリだけに絞るか、サブモジュールを作業のリポジトリとして指定するには、作成ツールが `--repos a,b`（リポジトリディレクトリ名のカンマ区切り）を受け付けます。これはエンジンが代わりに実行する決定論的な `aidlc-utility intent-create` ステップのフラグであり、自分で入力する `/aidlc` のフラグではありません。Construction 中、各 git 操作（worktree、swarm、Bolt）はリポジトリ 1 つを対象にします。コンダクターはそれを固定するために `--repo <name>` を渡します。必要なのは、インテントが複数のリポジトリにまたがるときだけです。リポジトリが記録されていないインテントは単一リポジトリの既定（git はワークスペース／プロジェクトディレクトリで実行される）です。
+
+ワークスペースが Git リポジトリのルートなら、兄弟リポジトリを記録した作業でもほかと同じように誰が Unit を構築するかを尋ねます。**Several teams or people** を選ぶとリードのプロジェクトの場所を記録し、各担当者が独立した作業として構築します（[複数リポジトリでのチーム作業](workshop-mode.md#複数リポジトリでのチーム作業)）。ワークスペースが Git リポジトリでなければ質問せず、最初の Construction の手順でこのセッションで構築することと、まず Git に入れるよう伝えます。`set-unit-ownership team` は状態変更前に同じ説明で拒否します。大きなリポジトリ内のサブフォルダーでも質問はなく、現在地を示し、そのリポジトリの隣に独立したワークスペースを置いて `repos.json` にパスを書くよう案内します。`set-unit-ownership team` も同じ説明で拒否します。[成果物リファレンス](14-artifacts-reference.md)を参照してください。
 
 ---
 
@@ -290,18 +308,33 @@ Claude Code では、歓迎メッセージはセッション開始時に `.claud
 
 `/aidlc intent archive <name> [--reason '<text>']` は、進行中または完了済みのインテントを `archived` 状態に移します。何も削除されません。レコードディレクトリ、その成果物、監査シャードは元の場所にそのまま残り、アーカイブ自体はそのインテントの監査証跡に `WORKFLOW_ARCHIVED` として（`--reason` を指定した場合はそれも添えて）記録されます。レジストリの行は `archived` に、状態ファイルの `Status` は `Archived` に変わり、既定の `/aidlc intent` の一覧にはその行が表示されなくなります。アーカイブしたインテントがアクティブだった場合は、利用者ごとのカーソルが解除されるため、次の `/aidlc` は終了したステージを再開する代わりに、どのインテントで作業するかを尋ねます（残りがなければ新しい作業を作ります）。
 
-完了済みのインテントもアーカイブできます。完了した作業を既定の一覧から隠すにはこれを使います。Bolt の worktree があるインテントもアーカイブできます。出力はその worktree を示し、インテントを戻すまで worktree はディスク上にそのまま残ります。アーカイブが拒否されるのは、Unit がクレームされたチーム所有のインテントだけです。それらの Unit はまだ別のチェックアウトで作業中だからです。
+完了済みのインテントもアーカイブできます。完了した作業を既定の一覧から隠すにはこれを使います。Bolt の worktree があるインテントもアーカイブできます。出力はその worktree を示し、インテントを戻すまで worktree はディスク上にそのまま残ります。アーカイブが拒否されるのは、ワークスペース自身のリポジトリで Unit がクレームされたチーム所有のインテントだけです。他のチェックアウトで作業中だからです。ここでリードしている計画共有済みの作業は、進行中の Unit があってもアーカイブできます。計画は終了扱いになり（`Written on the plan: <work> is closed.`）、このマシンが最後に読んだ進行中の Unit と担当者を出力します。通知は送りません。`unarchive` で計画を再開します（`Written on the plan: <work> is open again.`）。計画のリポジトリが受け付けなかった書き込みは、どの作業中でもそのワークスペースの次の手順で送ります。
 
 `/aidlc intent unarchive <name>` はこれを元に戻します。行と `Status` は以前の値（止まったステージでの `in-flight` と `Running`、または完了した作業なら `complete` と `Completed`）に戻り、`WORKFLOW_UNARCHIVED` が記録されます。理由を記録するのは `archive` だけです。`unarchive` に渡した `--reason` は記録されず、出力がそう伝えます。カーソルは動かさないため、続けたいときは `/aidlc intent <name>` で戻したインテントへ切り替えてください。
 
+### `/aidlc intent delete <name>` — アーカイブ済みの作業をプロジェクトから削除する
+
+- 削除できるのはアーカイブ済みの作業だけです。完了済みでも進行中でも、まず `/aidlc intent archive <name>` でアーカイブします。別のスペースの作業なら先に `/aidlc space <name>` で切り替えます。
+- その記録のファイル、一覧の項目、Bolt が構築中だったコードを削除します。復元済みのコードのコピーや、その作業だけに追加した文書はプロジェクトに残ります。
+- Git に保存できる作業が失われる場合、Git に何もないか確認できない場合、どのブランチにもないコードを Bolt が保持する場合、チームの計画を閉じられない場合、または Unit を自分がまだ引き取っている場合は、削除前に一度確認します。名前の後に `--yes` を付けると確認を省略します。
+- どのコミットに残っているか、そこに何が足りないかを伝えます。戻すには Git でフォルダーを復元し、`/aidlc intent unarchive <name>` で一覧に戻します。
+- チーム作業の削除は、コミットしてプッシュするまで自分のコピーだけに反映されます。まだ担当中の Unit のビルドを削除すると、その Unit をチームに返します。
+- 途中で止まったらもう一度削除します。`delete` は予約語で、新しい作業やスペースの名前には使えません。
+- 削除はスペースの監査に `INTENT_DELETED` として記録されます。アーカイブ解除時にはその記録を使って戻します。
 
 ### `/aidlc intent add-repo <name>`：進行中の作業に兄弟リポジトリを足す
 
 作業は、作成時に触る兄弟リポジトリを記録します（その時点のワークスペースの `.git` を持つ子、または明示した `--repos`）。後になって作業が別のリポジトリも変更すると分かったら、エージェントが理由を添えて `intent add-repo <name>` を実行し、1 行で伝えます。あなたがそう伝えて、エージェントが代わりに実行することもあります。作業が読むだけのリポジトリは足されません。リポジトリが記録され、その変更は `INTENT_REPOS_CHANGED` として監査証跡に残り、次に何が起きるかを伝える 1 行が表示されます。Reverse Engineering がすでに実行されている場合、それとコード知識を読むステージは、見直すまで新しいリポジトリについて遅れていると表示されます。まだ実行されていなければ、実行時に新しいリポジトリも対象にします。リポジトリが加わる前に尋ねてほしいチームは、スペースの memory の `## Mandated` の下に 1 行でそう書きます。
 
-リポジトリがまだワークスペースにない場合は、先に兄弟リポジトリの横へクローンします。`aidlc system workspace-sync` と同じ処理で、端末から実行するときと同じく自分の Git 設定（credential helper や `insteadOf` ルール）が適用されます。アドレスは `--url` の指定が優先され、省略時は `repos.json` のそのリポジトリのエントリを使います。`repos.json` に名前だけが記載されている場合は、リストの `org` の下にある github.com のリポジトリをクローンします。GitHub を使うチームはリポジトリ名の行を足せば名前で追加できます。エージェントが自分で `--url` を渡すことはないため、コード検索で見つけた名前は `repos.json` にある場合だけクローンされます。クローンはステージング用フォルダで行い、ワークスペースのロックの下で所定の位置に移します。その後、コメントとレイアウトを保って `repos.json` のエントリを書き、管理された `.gitignore` ブロックと `aidlc.code-workspace` を更新してから変更を記録します。表示される行にはアドレスが含まれます。`https://user:token@host/...` のようなアドレスのユーザー情報は `***` と表示し、チームがコミットする `repos.json` には資格情報を除いたアドレスを記録します。`repos.json` がない場合、ホスト、所有者、名前を含む `--url` を渡すと、所有者を `org` とするファイルを作成してそのことを表示します。リストを共有するにはコミットしてください。ローカルパスや別の形式のアドレスなら、ファイルを作らずにリポジトリを追加します。クローンが失敗した場合は、記録も変更も行わず、Git が示す理由と手動で実行する `git clone` コマンドを表示します。`repos.json` に載っていないリポジトリを `--url` なしで追加しようとすると、クローンせずアドレスを尋ねます。
+リポジトリがまだワークスペースにない場合は、先に兄弟リポジトリの横へクローンします。`aidlc system workspace-sync` と同じ処理で、端末から実行するときと同じく自分の Git 設定（credential helper や `insteadOf` ルール）が適用されます。アドレスは `--url` の指定が優先され、省略時は `repos.json` のエントリの `url` を使います。`repos.json` に名前だけがあり `url` がなければクローンせず、`url` を書き足すか `--url` で渡すよう伝えます。エージェントが自分で `--url` を渡すことはないため、コード検索で見つけた名前は `repos.json` にある場合だけクローンされます。クローンはステージング用フォルダで行い、ワークスペースのロックの下で所定の位置に移します。その後、コメントとレイアウトを保って `repos.json` のエントリを書き、管理された `.gitignore` ブロックと `aidlc.code-workspace` を更新してから変更を記録します。表示される行にはアドレスが含まれます。`https://user:token@host/...` のようなアドレスのユーザー情報は `***` と表示し、チームがコミットする `repos.json` には資格情報を除いたアドレスを記録します。`repos.json` がない場合、ホスト、所有者、名前を含む `--url` を渡すと、そのリポジトリを載せたファイルを作成して知らせます。次の手順で AI-DLC の記録と一緒にコミットすることを一度提案します（`unit commit-record`）。ローカルパスや別の形式のアドレスなら、ファイルを作らずにリポジトリを追加します。クローンが失敗した場合は、記録も変更も行わず、Git が示す理由と手動で実行する `git clone` コマンドを表示します。`repos.json` に載っていないリポジトリを `--url` なしで追加しようとすると、クローンせずアドレスを尋ねます。
 
-名前は単一のフォルダ名でなければなりません。既存のフォルダを使う場合は、実際の `.git` エントリがある Git のチェックアウトである必要があります。リポジトリらしい形をしているだけのフォルダや、区切り文字を含む名前は拒否します。このコマンドは、すでにリポジトリを記録している作業で使います。何も記録していない作業ではワークスペースフォルダ自体がリポジトリです（最初のリポジトリは `workspace reclassify` で記録します）。同じ理由で、記録された最後のリポジトリは原則として外せません。ただし、プロジェクト自体が Git のチェックアウトで、最後のリポジトリが `.gitmodules` にあるサブモジュールの場合は外せます。その作業の記録は空になり、ワークスペースフォルダを再び対象にします。何も記録していない作業からリポジトリを外しても変更はありません。
+既に別の場所にクローンしてあれば、「コードは ../billing にあります」のように場所を伝えると、エージェントが `--path` で渡します。書き込む前に Git のチェックアウトであることを確認します。指定したパスを `repos.json` に書き（なければ新規作成、あればコメントと配置を維持）、管理下の `.gitignore` ブロックと `aidlc.code-workspace` を更新し、リポジトリを記録します。Windows 表記の `..\billing` も全環境で同じように読みます。`repos.json` の登録内容と、このマシンだけのパスの場合は、他のマシンでは各自のパスを `aidlc/repos.local.json` に書くことを伝えます。既に `repos.json` に別の場所が書かれていれば、その場所と変更方法を示して拒否します。
+
+名前は単一のフォルダー名にします。既存のフォルダーは実際の `.git` エントリがある Git のチェックアウトに限ります。リポジトリに見えるだけのフォルダーや区切り文字を含む名前は拒否します。
+
+リポジトリを記録していない作業はワークスペース自体を対象にします。Construction 開始前なら最初の追加で元のワークスペースも一緒に記録し、両方を対象にします。`repos.json` には新しいリポジトリと、コード知識で既に使っている名前（フォルダー名）のワークスペースをパス `"."` と origin のアドレスで登録します。両方を対象にしたことを一度知らせます。まだ構築前なら追加したリポジトリを外せば元に戻ります。
+
+Construction 開始後は既に Unit のファイルがワークスペース基準で記録されているため、空だった一覧へ最初のリポジトリを追加することはできません。代わりに `/aidlc intent add-checkout <folder>` を案内し、エージェントが実行して別フォルダーもレビューと検査の対象にします。通常、最後に残ったリポジトリは外せません。例外はプロジェクト自体が Git のチェックアウトでその `.gitmodules` にあるサブモジュールです。どのステージでも外してワークスペース自体を再び対象にできます。何も記録されていない場合、削除は何も変更しません。
 
 締め切りはありません。Units Generation が承認されたあとでもリポジトリは足され（または外され）、それが承認済みの Unit にとって何を意味するかは、その作業の Guard Policy に従います。`strict` では、次のステップで、その変更があっても Unit がそのまま成り立つか、それとも Units Generation に戻るかを一度尋ねます。`relaxed` または `off` では、作業は承認済みの Unit のまま続いて `CHANGE_ACCEPTED` として記録され、その行は「Units Generation was approved before this change: carrying on with its Units and <name> added. You can go back to Units Generation any time.」と伝えます。新しいリポジトリを変更する Unit は、その Code Generation の計画でそれを示し、計画承認が on のところではあなたがその計画を承認します。追加した時点の新しいリポジトリのファイルは、それより前に取られたどのステージのソースの基準にも加わるので、既存のファイルがそのステージ中に行われた変更として報告されることはありません。
 
@@ -322,7 +355,7 @@ AI-DLC のレビューは、プロジェクトのフォルダの中のコード�
 ### `/aidlc space [name]` — List or switch spaces
 
 引数なしの `/aidlc space` はスペースを列挙します。構造化出力は `--json` です。
-`/aidlc space <name>` は利用者ごとのアクティブスペースのカーソルを切り替え、そのスペースの方法論ファイルを、ハーネスネイティブの方法論の include が読む gitignore されたコピーである `aidlc/active-memory/` に書き込みます。追跡対象のファイルは変わりません。スペースを作ったり、インテントを進めたりすることはありません。インテントと同じく、動詞でもスペースの正確な名前でもない語は、動詞とスペース名とともにエージェントへ渡され、名前の後に入力した語は、エージェントが実行するよう切り替えとともに渡されます。
+`/aidlc space <name>` は利用者ごとのアクティブスペースのカーソルを切り替え、そのスペースの方法論ファイルを、ハーネスネイティブの方法論の include が読む gitignore されたコピーである `aidlc/.aidlc-engine/active-memory/` に書き込みます。追跡対象のファイルは変わりません。スペースを作ったり、インテントを進めたりすることはありません。インテントと同じく、動詞でもスペースの正確な名前でもない語は、動詞とスペース名とともにエージェントへ渡され、名前の後に入力した語は、エージェントが実行するよう切り替えとともに渡されます。
 
 ### `/aidlc space-create <name>` — Create a space
 
@@ -379,7 +412,16 @@ AI-DLC のレビューは、プロジェクトのフォルダの中のコード�
 /aidlc --status
 ```
 
-**動き:** アクティブインテントの `aidlc-state.md` を読み、次を表示します。スコープ（この作業のために合成された計画では、代わりにその `Plan:` の行）、作業が新しいプロジェクトか既存のコードか（`Project Type: existing code (you said so)`）、既存のコードについて Reverse Engineering が最後にスキャンした場合はそれが単独で実行された日時（`, scanned 2026-10-03 23:17 UTC`）、深度とその出どころ（`Depth: Standard (from scope feature)`、または `set for this piece of work`。この作業のために合成された計画では、実行先の配布スコープ由来の設定は、深度、Guard Policy、設定の各行とも `(from the approved plan)` と表示）、異なる場合はテスト戦略、現在のフェーズ、現在のステージ、計画のステージのうち完了した数（計画の提案と同じ数え方で、セットアップは含みません。飛ばしたステージは数から外して名前を示し（`Completion: 4/4 stages (100%), skipped: Deployment Pipeline`）、作業がそのステージで終わった場合、状態は `Completed (Deployment Pipeline skipped)` と表示します。保留中の作業はそのことと再開方法を示します（`Paused at Deployment Pipeline (you stopped it); pick it back up with /aidlc --resume`））、レビュアー設定とその出どころ（`Reviewers: advisory (from scope bugfix)`、またはこの作業でオフにした後は `off (set for this piece of work)`）、インテントの Guard Policy の値とその出どころ（`Guard Policy: strict (from project.md)`、`off (from scope classic)`、`strict (set by you)`、またはこのフィールドのない古いインテントでは `strict (not set)`）、あなたか環境変数のスイッチが検査を off にしたときだけ、それぞれと理由を示す `Checks off:` の行（`Checks off: state-transition (set by you)`。低い Guard Policy が off にする検査は Guard Policy の行に含まれます）、ステージ進捗の一覧、そしてこのスペースにほかに開いている作業があれば、それを示す `Also open:` の行です。その作業への切り替えを頼むこともできます（`Also open: 261003-lunch-poll (ask to switch to it)`）。不正な Guard Policy フィールドは、検証エラーと修復コマンドとともに利用不可と表示します。完了したステージの検証レシートも調べます。完了したステージの入力が承認後に変わった場合は、次のステップが使う行でそう伝え、やり直すかどうかを尋ねます（`Something Practices Discovery used changed after it finished. I'm carrying on with it as it is. Do you want me to redo Practices Discovery with the change?`、作業が既存のコードになった後は `Practices Discovery ran before the code was here. I'm carrying on with it as it is. Do you want me to redo Practices Discovery with the code?`、自分の文書だけが編集された場合は `requirements.md changed after Requirements Analysis finished. I'm carrying on with it as it is. Do you want me to redo Requirements Analysis with your change instead?`）。影響を受ける後続のステージも示します（`Also affected: ...`）。あなたのものは何も変わっていないのに AI-DLC 自身のやり方が変わった完了済みのステージは、専用の行で示され、遅れているとはみなされません（`AI-DLC now does Functional Design differently from when yours ran; your work stands, and /aidlc --stage functional-design goes back to it (the stages after it reopen too).`）。この検査は助言であり、ルーティングは変えません。読めないレシートや、レシートのない完了は表示しません。現在のステージが承認待ちのときは、いつからかを平易な時刻で示します（`waiting since 2026-10-04 12:24 UTC, about 2 minutes`）。アクティブなワークフローがなければ、進行中のワークフローはないと報告します。作業はあるのにこの会話でどれも選ばれていない場合（たとえばチームメイトのクローン）は、各作業とその状況（完了、またはいるステージ）を示し、どれかを続ける方法か新しい作業を始める方法を伝えます。
+**動き:** アクティブインテントの `aidlc-state.md` を読み、次を表示します。スコープ（この作業のために合成された計画では、代わりにその `Plan:` の行）、作業が新しいプロジェクトか既存のコードか（`Project Type: existing code (you said so)`）、既存のコードについて Reverse Engineering が最後にスキャンした場合はそれが単独で実行された日時（`, scanned 2026-10-03 23:17 UTC`）、深度とその出どころ（`Depth: Standard (from scope feature)`、または `set for this piece of work`。この作業のために合成された計画では、実行先の配布スコープ由来の設定は、深度、Guard Policy、設定の各行とも `(from the approved plan)` と表示）、異なる場合はテスト戦略、現在のフェーズ、現在のステージ、計画のステージのうち完了した数（計画の提案と同じ数え方で、セットアップは含みません。飛ばしたステージは数から外して名前を示し（`Completion: 4/4 stages (100%), skipped: Deployment Pipeline`）、作業がそのステージで終わった場合、状態は `Completed (Deployment Pipeline skipped)` と表示します。保留中の作業はそのことと再開方法を示します（`Paused at Deployment Pipeline (you stopped it); pick it back up with /aidlc --resume`））、レビュアー設定とその出どころ（`Reviewers: advisory (from scope bugfix)`、またはこの作業でオフにした後は `off (set for this piece of work)`）、インテントの Guard Policy の値とその出どころ（`Guard Policy: strict (from project.md)`、`off (from scope classic)`、`strict (set by you)`、またはこのフィールドのない古いインテントでは `strict (not set)`）、あなたか環境変数のスイッチが検査を off にしたときだけ、それぞれと理由を示す `Checks off:` の行（`Checks off: state-transition (set by you)`。低い Guard Policy が off にする検査は Guard Policy の行に含まれます）、ステージ進捗の一覧、そしてこのスペースにほかに開いている作業があれば、それを示す `Also open:` の行です。その作業への切り替えを頼むこともできます（`Also open: 261003-lunch-poll (ask to switch to it)`）。チーム作業で切り替え先に表示するのは自分の作業だけです。プルで取り込んだ他の人のビルド、チームメイトのクローンにあるリードの計画、別マシンで Git の名前もメールアドレスも変えて作った自分のビルドは省きます。名前を指定すれば切り替えられます。
+
+Git を使うチームでは記録の共有状況も示します。
+
+- このクローンが最後に fetch した統合先に自分の記録が入れば、merge、squash、rebase のいずれでも `Checked in: yes, aidlc/ is in main on origin` と表示します。別ブランチにだけプッシュ済みなら `Checked in: pushed on <branch>, not in main yet` です。main はその作業のマージ先を指します。Git が `aidlc/` を無視し、何もコミットされていなければ `Checked in: no, git ignores aidlc/ here` です。未プッシュか Git で判定できないときは表示しません。
+- squash や rebase で取り込み済みのため、手元の履歴が先行かつ遅れていると、理由と揃えるコマンドを示します（`Your main: origin/main already has your work, merged as commits of its own, so yours is 1 ahead and 1 behind. aidlc unit share --back brings it level; nothing of yours is lost.`）。次の確認で一度だけ実行を提案します。リセットで自分の作業が失われる場合や拒否される場合は提案しません。
+- 複数リポジトリでのチーム作業でリード側が Build and Test を実行した後は、各クローンに残る未コミットの変更を `Not committed:`（例 `Not committed: The changes here in web are not committed or pushed, so main there does not have them: the 1 changed file here (changed: src/app.ts).`）、未プッシュのコミットを `Not pushed:`（例 `Not pushed: In web, 1 commit here is not pushed, so main there does not have it.`）で示します。該当する間だけ表示し、Build and Test のゲートでもチャットごとに一度知らせます。
+- Unit のビルドでは `Yours:` 行で同じ計画のほかの完了済みビルドも `From others` と同じ表現で示します（`Yours: u5-checkout-field (merged)`、対象リポジトリがないか接続できない場合は `(pushed)`）。最初のビルド、リード側、チーム以外の作業では出ません。
+
+不正な Guard Policy フィールドは、検証エラーと修復コマンドとともに利用不可と表示します。完了したステージの検証レシートも調べます。完了したステージの入力が承認後に変わった場合は、次のステップが使う行でそう伝え、やり直すかどうかを尋ねます（`Something Practices Discovery used changed after it finished. I'm carrying on with it as it is. Do you want me to redo Practices Discovery with the change?`、作業が既存のコードになった後は `Practices Discovery ran before the code was here. I'm carrying on with it as it is. Do you want me to redo Practices Discovery with the code?`、自分の文書だけが編集された場合は `requirements.md changed after Requirements Analysis finished. I'm carrying on with it as it is. Do you want me to redo Requirements Analysis with your change instead?`）。影響を受ける後続のステージも示します（`Also affected: ...`）。あなたのものは何も変わっていないのに AI-DLC 自身のやり方が変わった完了済みのステージは、専用の行で示され、遅れているとはみなされません（`AI-DLC now does Functional Design differently from when yours ran; your work stands, and /aidlc --stage functional-design goes back to it (the stages after it reopen too).`）。この検査は助言であり、ルーティングは変えません。読めないレシートや、レシートのない完了は表示しません。現在のステージが承認待ちのときは、いつからかを平易な時刻で示します（`waiting since 2026-10-04 12:24 UTC, about 2 minutes`）。アクティブなワークフローがなければ、進行中のワークフローはないと報告します。作業はあるのにこの会話でどれも選ばれていない場合（たとえばチームメイトのクローン）は、各作業とその状況（完了、またはいるステージ）を示し、どれかを続ける方法か新しい作業を始める方法を伝えます。
 
 状態表示には **Sensors**、**Learnings**、**Summary Confirmation** の行も個別に出て、それぞれの実効値と設定元を示します。例: `Sensors: on (from scope classic)`、`Learnings: off (set by a command)`、`Summary Confirmation: off (set by you)`、`Summary Confirmation: off (from env AIDLC_DISABLE_SUMMARY_CONFIRMATION)`。保存された設定がない場合は現在のスコープ、次に `on (from default)` へフォールバックします。下の手続きの切り替えを参照してください。
 
@@ -388,6 +430,134 @@ AI-DLC のレビューは、プロジェクトのフォルダの中のコード�
 ---
 
 以下の Unit コマンドは、`--help` を指定すると使い方を表示し、何も変更しません（端末では `-h` も使えます。例は `aidlc unit share -h` です）。つづりを間違えたオプションや 2 つ目の Unit 名など、受け付けない引数は、コミット、プッシュ、書き込みを行う前に使い方とともに示します。
+
+### `/aidlc unit assign --here` — リードのプロジェクトで Unit を構築する
+
+チーム方式を選び `Home Location` が記録されると、誰でも Unit を引き取れます。リード側が構築するのは有効な場合のウォーキングスケルトンと、明示した Unit だけです。「reporting はここで構築して」と伝えればエージェントが実行します。直接実行することもできます。
+
+```
+/aidlc unit assign --here reporting
+```
+
+通常の引き取りと同じように、リード側のリモート（なければ自身のリポジトリ）に compare-and-swap で取得を記録します。Git の `user.name` でリードの作業用に確保し、他の人が取得しないようにしてリード側で構築します。先に引き取った人がいれば担当を変えず、誰が構築中か表示します。書き込めなくてもここで構築を続け、ほかの人も引き取れる状態であることと Git の理由を示します。ここで `unit release <unit>` を実行すると再び開きます。エージェントは指示の原文を指定のファイル（`--request-file aidlc/.aidlc-engine/request-text/unit-assign.txt`）に書き、本人の発言と確認できれば `UNITS_ASSIGNED` 監査行に記録します。
+
+リード以外のチェックアウト（チームメイトのクローンなど）で同じことを言うと、候補一覧からの引き取りと同じ扱いになります。一度に一つ、最初に挙げた Unit を引き取り、残りの状況を示します。
+
+リードの Build and Test で他の人が構築・マージした Unit をここで修正することにした場合は、新しい試行として引き取り、先のマージの上で構築すると伝えます。先のマージは完了判定から外します。再開する最初のステージより前は残し、Code Generation（計画、レビュー、承認を含む）など再開するステージとそれ以降をここで構築します。ほかの人が構築中の Unit はその人の担当のままです。
+
+### `/aidlc unit take <unit> --plan <work id> --from <address>` — Unit を自分のチームの作業として引き取る
+
+チームメンバーのワークスペースで、`--from` のアドレスのコードリポジトリに共有された `--plan` の作業から Unit を一つ選び、現在のスペース（自分のチームかデフォルト）で独立した作業として開始します。`--space <name>` で指定することもできます。まだなければ `/aidlc space-create` と同じ命名規則で作成して切り替えます。自分の作業を選択していない状態で `/aidlc` を実行すると提案されます。直接実行することもできます。
+
+```
+/aidlc unit take refunds --plan 3f9c2a1b --from git@example.com:shop/checkout-api.git
+/aidlc unit take refunds --plan 3f9c2a1b --from git@example.com:shop/checkout-api.git --space payments
+```
+
+リードの共有先の ref（`refs/aidlc/plans/<work id>`）を指定アドレスから自分のログインで一度 fetch し、ワークスペース自身のリポジトリにコピーします。コードのクローンへの追加、リモートの追加、設定の変更はありません。計画のリポジトリを `Home Location` として、計画のコミットとともに記録し、後続の各手順はそこから読みます。`-` で始まるアドレスは Git を呼ぶ前に拒否します。`--home <record>`（`--home-space <space>` を併用）は、このクローンに記録のある個人作業を二人目が一つずつ構築するための指定です。計画から Unit を引き取る方式では拒否し、計画の指定方法を示します。
+
+- 共有先に compare-and-swap で取得を記録します。所有者はビルド先スペース、`taken_by` は Git の `user.name` です。リード側自身の取得には `"lead_builds": true` も記録します。先に引き取った人が優先で、取得済みやリード側で構築中なら担当者と場所を示して拒否します。ビルドで `/aidlc unit release <unit>` を実行すれば返却できます。この戻し方は一度示します。引き取り可能に戻し、ビルドは削除せずアーカイブします。今のスペースに留まります。
+- 通常、依存先がリード側で完了するまでは引き取れません。ビルドはリードのリポジトリを記録し、プッシュされたコミットでリードが承認したものをコピーして `UNIT_TAKEN_IN` を記録し、このチャットの作業になります。`WORKFLOW_STARTED` には、エージェントが `--request-file` または `--person-words` で渡した本人の言葉を記録します。なければ `Taken from the lead's plan: <unit>` です。既にこのワークスペースにビルドがあればそれを続け、他の人のものなら担当者名を示します。
+- 取得記録はワークスペース自身のリポジトリから計画で指定されたリポジトリにアドレスで送ります。プッシュできない場合も Git の理由を一度伝えて続け、次に成功した時点で記録します。早期開始だけは記録できるまで待ち、リードにプッシュ権限を依頼するよう伝えます。最初の引き取り前にリードの記録先に接続できず、このクローンのリモートに計画があれば、そこに記録して一度伝えます。
+- `--early` はすべての依存先がプッシュされた時点で早期開始します。各リポジトリでその先端からブランチを開始し、マージ前に変わり得ることを伝えます。
+
+### `/aidlc unit push` — Unit のビルドをリード側へ返す
+
+Unit のステージを承認すると、ビルドの最後に提案されます。レビュー修正後などに直接実行することもできます。
+
+```
+/aidlc unit push
+/aidlc unit push --later
+/aidlc unit push --remote billing=team
+/aidlc unit push --branch feature/refunds
+/aidlc unit push --commit-message-file aidlc/.aidlc-engine/request-text/unit-push-message-<record>.txt
+/aidlc unit push --finish-merge
+/aidlc unit push --merge-main
+/aidlc unit push --merge-main --put-aside
+/aidlc unit push --undo-merge
+/aidlc unit push --replace
+/aidlc unit push --to-fork
+```
+
+**コミットメッセージ**は `--commit-message-file` で指定したファイルの全文を使います。チケットキーや `Signed-off-by:` 行も含め、Git 自身の整形を通します。ファイルは `aidlc/.aidlc-engine/request-text/` 直下に置き、プッシュ完了時に使い切ります。未指定なら従来どおり `<unit>: <work>` です。確認時にはリポジトリの慣例に合わせてエージェントが用意した文面を示します。自分の言葉で全文を置き換えられます。拒否されたらフックやホストの言葉で理由を示し、一度だけ希望の文面を尋ねます。再試行では AI-DLC が作ってプッシュできなかったコミットだけを amend します。自分のコミットや既にリモートにあるものは変更しません。amend の文面も拒否されたら元のまま残します。
+
+**ファイルと送信先**は次のように決めます。
+
+1. Code Generation が書き込みを記録した各リポジトリ（`source-manifest.json`）で Unit 名のブランチへ切り替えます。新規なら作業ツリーが許す限り fetch 済みの統合ブランチから、難しければ現在地から作り、一緒に入る未プッシュのコミットを知らせます。
+2. 対象ファイルだけを `git commit` します。本人情報、署名、pre-commit と commit-msg のフックが適用されます。自分でも変更したファイルは Unit の変更分だけ、自分でコミット済みで未プッシュの Unit ファイルはコミットした内容を載せ、元のコミットはそのままにします。ほかの未コミット作業はそのまま持ち越します。
+3. 全リポジトリでコミットしてから `git push -u <remote> <unit>` を実行します。強制プッシュや `--no-verify` は使いません。送信先は Git と同じで、`branch.<unit>.pushRemote`、`remote.pushDefault`、ブランチのリモート、`origin` または唯一のリモートの順です。`--remote <repo>=<name>[,...]` で指定できます。複数あって未指定なら候補を示します。現在の場所、戻り方、GitHub のプルリクエスト作成や GitLab のマージリクエスト作成・表示などホストが返したリンク付き案内を表示します。拒否された場合はホストやフックの言葉で一度伝え、自動再試行しません。
+
+**結果の送信**では各リポジトリのブランチ、ベース、プッシュした各先端、各変更ファイルの blob と patch-id、後続ステージが読む Unit の出力をリード側の取得記録に載せ、`UNIT_PUSHED` を記録します。結果が未着（`Unit Push: unsent`）なら次の手順で再送を提案します。Not now を選ぶと送るまで記録に結果がないことを伝え、再提案はしません。依頼すれば `unit push` で送れます。リード側のホストの規則に拒否された場合（Git の `[remote rejected]`）は理由と管理者に頼むことを一度示し、そのチャットでは再提案しません。取得自体が未記録なら、確認時に記録されるまで再送の提案を待ちます。ビルドの最後にチャットごとに一度、未着と伝えます。Unit が計画外のリポジトリを変更していれば先にビルドに追加し（`intent add-repo`）、一度伝えます。
+
+merge、rebase、cherry-pick、revert の途中では上からコミットせず、終了や退避の方法を Git の案内で示します。Unit 自身のブランチで解決済みのマージが残っている場合は、**Finish the merge and push**（`--finish-merge`）を提案します。自分の `git commit --no-edit` で完了してプッシュします。`--later` は延期の判断だけを記録し、何もプッシュしません。
+
+**main の取り込み**は、コードリポジトリで現在地からしか Unit のブランチを開始できず、main（指定があればチームの Integration branch）でも Unit のファイルが変わった場合に、次の手順で一度提案します。`--merge-main` は main を fetch し、自分のフック、署名、本人情報で Unit ブランチにマージして再プッシュします。Git 標準のマージメッセージか指定の文面を使い、履歴の書き換えや強制更新はありません。競合は手で解消します。解消後の `--merge-main` または通常のプッシュでマージを完了して送信し、`--undo-merge` で保留中のマージを取り消せます。
+
+- main の変更と自分の変更や新規ファイルがぶつかる場合は、マージ前に停止して対処法を示します。ワークスペース自身のリポジトリにある AI-DLC の記録（ルールや `repos.json`）が双方で変わった場合も同様です。同意すると `--merge-main --put-aside` で未コミットの変更を Git に退避し、コミット時のファイルに戻して main を取り込みます。成功、競合待ち、マージ取り消し、プッシュ拒否のいずれの場合も終了時に変更を未コミットのまま戻します。競合解消のコミットにも含めません。
+- そのまま戻せないとき、人やワーカーが読むルール、知識、ステージの文書には Git の印付きで両方を残します。`repos.json` は異なるリポジトリの追加だけなら統合します。同じリポジトリの指定が異なる場合は名前を示してどちらを残すか尋ねます。それ以外は main 側を維持し、変更を表示した ID で一時的に Git に保管します。時間が経つと Git が破棄する可能性があります。ツールが読む JSON、状態、監査、テキストとしてマージできないファイルは先に変更を加えず試します。戻せない場合は開始せず、見比べて解決できるよう両方の表示を提案します。
+
+**ブランチの置き換え**は、リモートに前回のビルドがあり、新しい main でのやり直しやマージ先への移動で前回の延長にない場合に提案します。置き換えなら開いているプルリクエストを保ち、新しい `<branch>-2` にプッシュするなら別のプルリクエストが必要です。
+
+- `--replace` は先に全リポジトリのリモートブランチを読み、前回このビルドが残した先端を条件に `--force-with-lease` で送ります。ワークスペース自身の記録のコミットや、上の提案で main を競合なくマージした内容も考慮します。一つでも他の人のコミットがあればどこも置き換えません。マージ先のブランチは決して置き換えません。変更前のコミットを表示します。
+- ホストの Update branch や提案のコミットなどでリモートが先行している場合は、まず自分の Git で fast-forward してからその上にプッシュします。stash、マージコミット、強制更新は使いません。Unit のファイルも変更されている場合や自分の変更が妨げになる場合はプッシュ前に停止し、コミットとファイルを示して取り込みを提案します。ここでの `--merge-main` はリモートの同じブランチを手元にマージします。競合は手動で解消し、`--merge-main` を再実行して完了するか `--undo-merge` で戻します。通常どおりプッシュすればプルリクエストを維持できます。リモートのコミットを含めず新しいブランチを使うこともできます。置き換えは手元で履歴を変更した場合に限ります。
+
+**フォークへの早期プッシュ**は、取得記録の送信先にプッシュできず、そのクローンに計画のアドレスとは異なるリモートが一つだけあるとき、引き取りの次の手順で一度提案します。空コミット一つを持つブランチで自分のプルリクエストを開けます。メッセージの文案は置き換えられます。
+
+同意すると `--to-fork` が自分の Git で計画側の main を fetch し、それを起点に計画側のリモートを追跡しない Unit ブランチを作ります。固有のコミットがまだなければ空コミットを作り、フォークを upstream としてプッシュします。その後の Unit のプッシュ先もそこになります。プルリクエストは自分で開きます。拒否されると空コミットを取り消し、Not now（`--to-fork --later`）は送信せず文案を削除します。後で置き換える場合、早期プッシュ時の先端を条件にします。このマシンだけが把握しているため、別のマシンからは新しいブランチを提案します。
+
+自分の言葉で早期プッシュを頼むこともできます。候補が複数ある場合は `--to-fork --remote <repo>=<name>` でフォークを指定します。計画のアドレスは指定できません。未クローンの場合は引き取り時に、指定したアドレスから通常の Git でフォークをクローンすることも提案します。チームの `repos.json` にはフォークのアドレスを書きません。Unit のプッシュが拒否され、ホスト固有の規則が示されないときもフォークへの送信を提案します。アドレスを伝えて同意の上で自分のクローンにリモートを追加するか、既存のリモート名を伝えます。
+
+**ブランチ名**の既定は Unit 名です。フックやホストの規則で `feature/...` などが必要なら名前を伝えます。エージェントが `--branch <name>` で渡し、未プッシュの既存ブランチは `git branch -m` と同様に改名します。以後の送信、提案、リードの読む結果にもその名前を使います。`/aidlc unit <verb> --help` は使い方を表示するだけです。
+
+### `/aidlc unit propose` と `/aidlc unit amend` — 共有入力を変更する
+
+担当者はビルドで `propose --input <file> [--file <changed text>]` を使い、承認時の入力ファイルの変更をリードに送れます。編集したコピーか `--file` の内容に、指定された依頼ファイル（`--request-file`）の言葉を添えます。手元のコピーが変わると一度提案し、ビルドは続けられます。
+
+リードのプロジェクトでは共有計画の責任者にチーム版のパスを示し、一度だけ尋ねます。Not now の後は繰り返さず、以降のチャットごとに一度ボードで選択肢を示します。エージェントは回答をファイルに書いて `amend <unit> --input <file> --answer <approve|reject> --request-file <file>` を実行します。`--input` は記録上のパスか、その Unit の保留中の変更を一つだけ特定できる末尾のファイル名です。特定できなければ何も記録せず、全候補のパスを示します。回答は質問を表示した後の本人の空でない発言に限ります。元のメッセージをそのまま記録し、別のメッセージなら `--message <id>` で指定します。
+
+古いコピーに基づく変更はその後に承認された内容に適用します。統合できなければ変更せずに両方を示します。リードがまとめた文面を `--file <that text>` でそのまま承認できます。承認済みの内容はリードの記録に書き、使った各ステージに `SHARED_INPUT_AMENDED` を残して、それを読んだすべての Unit の取得記録に載せます。届かなかったチームは名前を示します。
+
+### `/aidlc unit send-back` — Build and Test から担当者へ Unit を差し戻す
+
+リード側の Build and Test で問題があれば、失敗の文面をファイルに書き、`send-back <unit> --request-file <file>` で元の担当者へ返します。取得記録から結果と完了を外し、ボードに差し戻し先を示します。担当者にはその文面が一度届きます。再マージ後にリード側が記録し直します。`UNIT_SENT_BACK` には失敗内容と、差し戻しを指示したリードの言葉と元のメッセージが残ります。リード側で再構築はしません。リード側で修正する場合は代わりに `unit assign --here <unit>` で引き取って Code Generation を再開します。
+
+### `/aidlc unit catch-up` — Build and Test の前に手元を最新にする
+
+リモートで全 Unit がマージされたのにリードの手元に揃っていない場合、Build and Test で一度尋ねます。`catch-up` は該当する各リポジトリでマージ先がチェックアウトされているときにリモートまで進めます。まずインデックスのコピーで試してから fast-forward し、Git が無視するファイルは上書きしません。squash や rebase で先行と遅れが同時に生じ、作業がすべてリモートにある場合は `git reset --keep` で揃え、元のコミットを示します。stash、マージ、強制更新はしません。手元のファイルなどが原因で Git が拒否した場合は何も変えず、理由を示して手元の内容で Build and Test を行います。
+
+### `/aidlc unit rebase` — 早期開始したビルドをマージ先に移す
+
+他の Unit のプッシュ済みブランチから早めに開始した場合、依存先がリード側で完了すると、自分の Unit も完了済みの場合を除き、マージ先へ移すか一度尋ねます。`rebase` は早期開始した各リポジトリでマージ先を fetch し、自分の Git でビルド固有のコミットだけを移します。依存先のコミットが保持されていれば通常の rebase、squash やホストでの rebase ならビルド開始時の先端を基準にします。固有のコミットがまだなければ未コミット作業を保って移ります。
+
+プッシュはしません。プッシュ済みのビルドでは次の送信時に、元のブランチを置き換えるか（`--replace`）新しくするかを尋ねます。移動先と戻り方を表示します。競合はその場で取り消し、Git の説明と元の場所を示します。Git が取り消せなかった場合だけ `git rebase --abort` を案内します。既に進行中の rebase、merge、cherry-pick、revert はそのままにし、完了または退避の方法を示します。それらが終わったときや自分の変更による妨げがなくなったときに再提案します。
+
+### `/aidlc unit lead-here` — 別のチェックアウトでリードを務める
+
+計画を作成した場所以外（別のマシンの新しいクローンなど）では、最終承認や担当者の変更提案への回答などのリード向け質問は行わず、チームメイトと同じボードと引き取れる Unit を表示します。同じマシンで計画を作ったチェックアウトから作成した worktree（`git worktree add` やツールのセッション別 worktree）は、元と同様にリードの表示を引き継ぎます。そこで `unit lead-here --off` を実行すれば、その worktree だけ解除できます。
+
+ここでリードすると伝えると、再開も依頼したかにかかわらず、エージェントが本人の言葉を添えて `unit lead-here` を実行し、そのターンでリードの表示に切り替えます。チェックアウト固有の監査に `LEAD_HERE_SET` を記録し、以後はリード向けの質問を行います。ここではリードしないと伝えれば、`unit lead-here --off` で同じ行に `Lead Here: off` を残し、チームメイトの表示に戻ります。どちらも計画には書き込みません。リードとして書いたものはそのまま残り、リードが確認した際に尋ねます。
+
+リード以外のチェックアウトで、最終承認、リポジトリの却下、マージ認定、プルリクエストの指定、変更提案への回答、承認方式の設定、担当の解放、Build and Test からの差し戻し、計画の共有・移動・ブランチからの削除などを指示してもすぐには書き込みません。そのクローンでその作業をリードするか一度だけ尋ねます。同意すれば記録して状況を示し、指示した操作を行い、以後のリード向け質問もここで行います。断れば元のリードに任せ（`unit lead-here --off`）、以後はその旨と変更方法を知らせます。ここで保存した慣行はここだけに残り、計画に載りません。
+
+### `/aidlc unit lead-sign-off` と `/aidlc unit sign-off <unit>` — リードの最終承認
+
+`lead-sign-off on|off` でリード側の状態に `Lead Sign-off` を記録します。既定は無効です。有効なら、取得された Unit はリードの承認と、変更した全リポジトリへのマージの両方で完了します。結果がリード側になく、リードの言葉でマージを認定する場合は、承認対象がないためその言葉で完了します。
+
+結果が届くと一度尋ねます。Unit のステージを先に進めた場合は残りのステージがある間はマージを記録する手順で尋ね、最終ステージ後なら作業の最後に承認待ちと伝えます。Not now の後は再質問せず、以後のチャットごとにボードで一度だけ選択肢を出します。エージェントは質問を表示した後の本人の回答をファイルに書いて `sign-off <unit> --request-file <file>` を実行します。回答は元のメッセージのまま残し、別の発言は `--message <id>` で指定します。
+
+### `/aidlc unit turned-down <unit> --repo <repo>` — 一つのリポジトリを差し戻す
+
+チームのプルリクエストが一つのリポジトリで却下されたとき、リード側でエージェントが本人の言葉を依頼ファイルに書いて実行します（`--request-file aidlc/.aidlc-engine/request-text/unit-turned-down.txt`）。その言葉と発言時の原文を取得記録に残します。別のメッセージは `--message <id>` で指定します。担当チームには次の手順で一度伝え、ビルドでは修正して再プッシュできるよう Code Generation に戻るか一度尋ねます。既にマージしたリポジトリはそのままです。
+
+### `/aidlc unit merged <unit> --repo <repo>` — リポジトリをマージ済みと認定する
+
+手作業で同じ変更を加えた場合や別のブランチ経由など、ボードが検出できないマージをリード側で記録します。エージェントが本人の言葉を指定の依頼ファイルに書いて実行します（`--request-file aidlc/.aidlc-engine/request-text/unit-merged.txt`）。元のメッセージの言葉（別の発言は `--message <id>`）を取得記録に載せ、完了記録にも本人の言葉による認定として残します。全リポジトリでボードまたは本人がマージを確認した時点で即座に完了を記録します。未マージのものが残れば完了は記録せず、どれかを示します。
+
+ワークスペース自身のリポジトリで構築する作業で、担当者が別のリポジトリにコードをプッシュして結果が記録に届かなかった場合も、指定したリポジトリを本人の言葉でマージ済みと記録できます。チームのビルド側で実行すると、リード側がマージを確認することを案内します。
+
+フォークにしかプッシュできないパートナーなどの場合、`--pull-request <n>` を付けてそのリポジトリのプルリクエスト `<n>` を Unit のビルドと指定します。番号を計画に記録し、Git が最後の先端（GitHub は `refs/pull/<n>/head`、GitLab は `refs/merge-requests/<n>/head`）のマージを示すと完了と数えます。AI-DLC はほかのプルリクエストを読みません。ボードには「ビルドは reports のプルリクエスト 7」のように表示します。
+
+同じリポジトリに別の番号を指定すると置き換わります。先の番号または本人の言葉で認定済みならその認定を取り消し、新しいものがマージされた時点で数えます。`/aidlc unit release <unit>` でも指定を解除して再度引き取り可能にし、番号や本人の言葉による認定を取り消します。取り消しごとに計画に一つの変更、監査に `UNIT_MERGE_TAKEN_BACK` を 1 行残します。その間に誰かが引き取った Unit の担当は維持します。
 
 ### `/aidlc --claim <unit>` and `/aidlc unit claim <unit>` — Claim a team Unit
 
@@ -428,6 +598,8 @@ adopt は、チェックアウトしたクレームの OID とペイロード（
 
 Unit を解放して再クレームした後の解放には、`aidlc-unit.ts status` から得た `--expect-nonce` が必要です。これはコマンドを後継の試行に結び付け、出力を失った再試行がそれを tombstone にすることを防ぎます。
 
+チームが引き取った Unit のビルドで `unit release <unit>` を実行すると、リード側の取得記録を解放して再び引き取れるようにし、記録と監査を残してビルドをアーカイブします。リードのプロジェクトでは `unit release <unit>` で誰かが取得した Unit もここで構築した Unit も再び開けます。リード以外のチェックアウトでの `unit release <unit>` は、ここで自分が引き取ったものなら返却、それ以外はリードの操作です（上記 `unit lead-here` を参照）。
+
 ### `/aidlc unit participate` — Enable the guided picker
 
 このクローンに Git で無視される参加者マーカーを書きます。その後、スコープなしの main で引数なしの `/aidlc` を実行すると、クレーム可能、クレーム済み、依存関係によりブロック中の行を含む型付きの Unit 選択肢が出ます。共有された作業を新しくクローンした場合はマーカーがなくても、`/aidlc` が引き受けられる Unit を自動で提案します。マーカーのない進行役のチェックアウトには、代わりに端末で分担するための案内が出ます。
@@ -444,7 +616,45 @@ Unit を解放して再クレームした後の解放には、`aidlc-unit.ts sta
 /aidlc unit share
 ```
 
-Git がこのチェックアウトで変更として示すものをコミットします。未追跡のファイルも含め、無視されているファイルと、`.gitignore`、`AGENTS.md`、`opencode.json` の AI-DLC 自身の部分は除きます。その後、統合ブランチをリモートへ通常の push で送り、チームが計画の Unit を引き受けたり、着地済みの Unit を確認したりできるようにします。強制プッシュは行いません。プッシュ後は、コミットしたファイルの件数に加え、`aidlc/` の外にある変更、新規、削除のファイルを名前付きで最大 10 件示し、残りの件数も出します。このチェックアウトでは以後、Unit をビルドせずボードを表示します。リモートがプッシュを拒否した場合はコミットを残し、理由を示します。ブランチを pull して再度 share を実行してください。リードのチェックアウトで Unit を開始しようとしたときや、着地の結果がまだリモートにないときは、`/aidlc` がこの手順を提案します。
+Git がこのチェックアウトで変更として示すものをコミットします。未追跡ファイルも含めますが、無視されるファイルと `.gitignore`、`.gitattributes`、`AGENTS.md`、`opencode.json` の AI-DLC 管理部分を除きます。統合ブランチを通常のプッシュで送り、計画から Unit を引き取ったり取り込み結果を確認したりできるようにします。強制プッシュはしません。コミットした件数と `aidlc/` 外のファイル名を変更、新規、削除の別に最大 10 件と残り件数で示します。
+
+`Home Location` が記録され、計画を専用 ref で共有する場合は、AI-DLC の記録とここで構築した Unit のコードだけをコミットします。他の変更は含めず、ファイル名も示しません。ここで構築したコードがなく計画が未共有なら、この操作では計画を共有していないと伝え、共有を提案します。以後このチェックアウトでは Unit を構築せずボードを表示します。
+
+**リモートが拒否した場合**はコミットを保ち、理由を示します。ホストが直接プッシュを禁じていればその言葉を伝え、`"shared": false` で終了コード 0 を返します。次の手順で一度、計画用のブランチを提案します。チームと計画を共有済みなら代わりに記録用のブランチを提案します。`Home Location` が記録され、ここで構築したコードがなく計画が未共有の場合は、先に計画を共有するかを尋ね、共有後に記録用ブランチを提案します。その他の拒否の場合はブランチを pull してから再度共有します。
+
+- `--branch` は共有のコミットを専用の `aidlc-plan-<work>` ブランチ（使用済みなら `-2`、`-3`）で upstream を設定してプッシュし、ホストのプルリクエスト作成リンクを伝えます。成功してからそのブランチに移り、統合ブランチを元の位置へ戻します。このブランチも拒否された場合は何も変更しません。
+- `--back` はそのコミットが統合ブランチに入った後、統合ブランチを fast-forward だけでリモートに合わせて切り替えます。拒否されたら Git の理由を示し、現在地に留まります。
+- ほかのブランチではそこに計画（aidlc/）をコミットし、プッシュせず、ブランチ経由で通常どおりマージするよう伝えて `"shared": false` と終了コード 0 を返します。`/aidlc` が一度コミットするか尋ね、同意すれば実行します。計画用ブランチで実行するとそのブランチをプッシュし、プルリクエストに新版を反映します。
+
+リードのチェックアウトで Unit を開始する前と、取り込み結果がまだリモートにないときに `/aidlc` がこの手順を提案します。`--commit-message-file` の全文をコミットに使います。なければ `Share the plan`、取り込み後は `Record the <unit> landing` です。リポジトリの慣例に合わせた案を自分の言葉で置き換えられます。ファイルは共有完了時に消え、失敗時は同じコマンドで再試行できるよう残ります。
+
+**担当者のワークスペースで構築する方式**（`Home Location` を記録）では、`unit share --plan` が全員の読めるコードリポジトリ一つに専用 ref `refs/aidlc/plans/<work id>` を作ります。対象はアドレスを持つ最初のリポジトリか `--repo <name or address>` の指定先です。
+
+- `plan.json`（Unit、各 Unit の対象リポジトリ、ステージ、設定）、ステージが作成した入力と承認時刻、チームの慣行とプロジェクトルールを載せます。承認後に変更したファイルは変更後の内容で時刻を省きます。自分の Git で ref の先端にコミットを追加し、強制更新しません。ワークスペース側でのコミットやプッシュ、ブランチ作成、コードのクローンへのリモートや設定の追加はありません。
+- 共有場所と引き取り用のアドレスを伝えます。内容が同じなら書き込みません。到達できない、拒否された、アドレスがない場合は Git やホストの理由を表示して止めます。ref の内容が読み取れない場合は、その作業の履歴で一番新しい計画、なければ手元のコピーから各 Unit の判断を引き継ぎ、新しいコミットを重ねます。引き継ぐものがなければ伝えます。新しい版の AI-DLC が書いた計画は上書きしません。
+- 共有後に別のリポジトリを `--repo` で指定すると計画を移します。計画の履歴に場所と版だけを変えたコミットを加え、旧リポジトリの ref に移動先の案内を残します。チームはその案内をたどり、両方で過去の版を読めます。旧リポジトリが案内の書き込みを拒否しても通常は新しい場所に残します。案内を置けなかったことを伝えるので、新しいアドレスを全員に知らせてください。例外は旧リポジトリに接続できない場合、移動中に計画が変わり続けた場合、旧計画のコミットに独自の文面を使った場合です。新しく書いたコピーを戻し、元の場所に保ちます。最後の場合は案内用のコミットメッセージを指定してもう一度依頼してください。
+- 別のマシンは次回の確認か共有で案内をたどります。そのマシンにしかない自分の言葉があれば一覧にし、`--carry-words` でそのまま計画に反映します。判断の食い違いや別の却下があれば、どちらを採用するか尋ねるか、手元の判断への置き換えを提案します。`--stands <unit>=here` は手元の判断を書き、`--stands <unit>=plan` は計画側を保ちます。どちらかを尋ねられた場合、その Unit のほかの発言はどちらの回答でも載せます。回答は覚えず、`--carry-words` は毎回計算し直し、同じリポジトリに再度移すときも尋ねます。
+- ウォーキングスケルトンのコードをワークスペース自身のリポジトリで構築した場合はそのコードと AI-DLC の記録も前述の方法でコミットしてプッシュします（プルリクエストなら `--branch`）。JSON 出力は `plan: { repo, address, commit }` を含みます。
+
+**閲覧できるブランチ**を希望すれば、`unit share --plan --visible` がそのリポジトリの `aidlc/plans/<work id>-<label>` に計画を置きます。既存の ref は履歴ごと移してから削除します。マージ用ではなく、全ブランチで動く検査や削除処理からは `aidlc/**` で除外できます。ホストが ref を拒否した場合も、独自のコミット文面の指定とともにこの方法を提案します。以後の共有、発言、移動はそのブランチ上で行い、`unit share --plan --off-branch` で履歴ごと ref に戻してブランチを削除します。計画を閉じた後にも取り下げるか一度尋ねます。
+
+**main にも計画が必要な場合**、計画がワークスペース自身のリポジトリにあり、ここで Unit のコードを構築しないなら、`unit share --plan --main` で共有後に AI-DLC の記録だけをコミットし、`--plan` なしの `unit share` と同様に統合ブランチをプッシュできます。別リポジトリの計画では使えません。自分のブランチならそこにコミットするだけです。直接プッシュが拒否された場合は一度伝え、次に希望すれば `unit share --branch` を実行します。
+
+### `/aidlc unit commit-record` — このブランチで AI-DLC の記録をコミットする
+
+```bash
+/aidlc unit commit-record [--update [--leave <path>]...] [--commit-message-file <file>]
+```
+
+現在のブランチで Git が無視していない `aidlc/` 全体と、プロジェクトのルートにある無視されていない `repos.json` をコミットします。プッシュはしません。`aidlc/` 外のステージ済みファイルはステージに残し、`aidlc/` 内は作業ツリーにある内容を使います。自分のフックと署名が適用され、拒否時には Git の説明を示します。コミットとファイル数を伝え、新しいものがなければその旨と終了コード 0 を返します。
+
+Git リポジトリ外、rebase、merge、cherry-pick、revert の途中、ブランチにいない場合、またはリードの作業もあるクローンで `aidlc/` にリードの記録がある Unit のビルドではコミットせず終了コード 1 を返します。途中の操作には終え方や退避方法を示します。チーム独自のワークスペースならビルド自身のフォルダーと、まだそのスペースが Git にない場合に限りスペース自身のフォルダーを対象にし、他の作業のフォルダーを含めません。一覧が変わって未コミットなら `/aidlc` が一度提案します。
+
+`--update` は Unit のビルドでも、代わりに更新で変わった AI-DLC のファイルをコミットします。導入記録（`<harness folder>/tools/data/aidlc-manifest.json`）どおりで前のコミット以降に自分の変更がないもの（`AGENTS.md` や `.gitignore` などは自分の領域が前回と同一の場合のみ）、更新で削除されたファイル、ルートの追跡済み `repos.json` をこのコミットで `aidlc/` に移す変更だけが対象です。ほかの `aidlc/` の内容は入りません。
+
+自分の設定と統合されるファイルとこの移動は、更新後の提案がコミットの文案を用意した場合だけ含めます。コミットできなければ一覧はルートに残ります。更新前から自分の変更があった設定ファイルごとに `--leave <path>` を付けると除外できます。提案ではコマンド全体を示します。`-` で始まるパスやプロジェクト外のパスは Git を呼ぶ前に拒否します。文面の指定がなければ `Update AI-DLC to <version>` です。対象から外した AI-DLC のファイルをすべて出力します。
+
+通常は `--commit-message-file` が示す `aidlc/.aidlc-engine/request-text/` 直下のファイルの全文、なければ `Update AI-DLC's record` を使います。提案時にリポジトリの慣例に合わせた文案を示し、自分の言葉で置き換えられます。フックに拒否されたら Git の理由と、文面を伝えて再実行する方法を示します。コミットができたらファイルは消えます。
 
 ### `/aidlc unit publish <unit>` — Publish a completed candidate
 
@@ -456,7 +666,7 @@ Git がこのチェックアウトで変更として示すものをコミット�
 /aidlc unit publish user-profile-api --commit --include docs/diagrams --include README.md
 ```
 
-コマンドは追跡対象がクリーンな worktree を要求し、生きたクレーム ref を、クレームの履歴と実装の履歴の両方を保つ候補コミットへ CAS 更新します。AI-DLC 自身の `.gitignore`、`AGENTS.md`、`opencode.json` の部分（新しいクローンでセッションが始まるときに書かれるもの）は、ここでは着地のときも数に入りません。未コミットのまま残り、それ以外の変更はどちらも止めます。Unit の `construction/<unit>/` フォルダ外の記録（`contract-summary.md` などの Inception の成果物）への変更も公開しますが、pin はその候補を拒否します。そのため publish では、対象ファイルを示し、ブランチからその変更を取り除き、代わりに main で変更して再公開するよう案内します。pin と land も拒否し、Unit をクレームしたチェックアウトでその変更を取り除くよう案内します。取得したチェックアウトは、自分の監査行（セッション、ターン、回答）を、インテントのレコードの `.aidlc-engine/audit/` の下のローカルな記録に残します。AI-DLC の `.gitignore` がこれをコミットから外し、クレームの追跡対象シャードが受け取るのは、pin が受け付けるその Unit の証拠だけです。そのため候補はそのままのコミットであり、Unit が着地したあと、取得したチェックアウトで main を普通に pull すると、自分が書いたすべての行を残したまま fast-forward します。
+コマンドは追跡対象がクリーンな worktree を要求し、生きたクレーム ref を、クレームの履歴と実装の履歴の両方を保つ候補コミットへ CAS 更新します。AI-DLC 自身の `.gitignore`、`.gitattributes`、`AGENTS.md`、`opencode.json` の部分（新しいクローンでセッションが始まるときに書かれるもの）は、ここでは着地のときも数に入りません。未コミットのまま残り、それ以外の変更はどちらも止めます。Unit の `construction/<unit>/` フォルダ外の記録（`contract-summary.md` などの Inception の成果物）への変更も公開しますが、pin はその候補を拒否します。そのため publish では、対象ファイルを示し、ブランチからその変更を取り除き、代わりに main で変更して再公開するよう案内します。pin と land も拒否し、Unit をクレームしたチェックアウトでその変更を取り除くよう案内します。取得したチェックアウトは、自分の監査行（セッション、ターン、回答）を、インテントのレコードの `.aidlc-engine/audit/` の下のローカルな記録に残します。AI-DLC の `.gitignore` がこれをコミットから外し、クレームの追跡対象シャードが受け取るのは、pin が受け付けるその Unit の証拠だけです。そのため候補はそのままのコミットであり、Unit が着地したあと、取得したチェックアウトで main を普通に pull すると、自分が書いたすべての行を残したまま fast-forward します。
 
 ### `/aidlc unit pin <unit>` — Pin candidate evidence
 
@@ -478,7 +688,7 @@ pin と land は、依存先のすべての Unit が main に着地するまで�
   --user-input "Approve pinned candidate"
 ```
 
-受け付ける判断は `approve` と `reject` です。コマンドは、ピン留めの後に型付きの人間のターンが続くときに、その人の答えを記録します（ピン留めの出力は、それぞれの答えについてこのコマンドを示します）。その人の言葉は `--user-input` の代わりにファイルで渡せます。`--request-file aidlc/.aidlc-request-text/<name>.txt` です。AI-DLC はあなたのためにコマンドを表示するときにこれを書きます（ピン留めの後、エージェントはあなたの返答を、ピン留めのコマンドが示すファイルへ書きます）。途中でシェルが言葉を読むことはありません。判断が記録されるとファイルは削除されます。ピン留めした Unit は、ピン留めが fetch した統合ブランチへの通常のマージで着地するので、レビュー済みの OID は直接の親のまま残ります。ref が動いた、世代が変わった、HOLD-MERGE マーカーがある、のいずれかの場合は、承認の前に明示的な再ピン留めが必要です。承認すると、その出力は着地コマンド（`land`）を示し、エージェントは同じターンでそれを実行します。
+受け付ける判断は `approve` と `reject` です。コマンドは、ピン留めの後に型付きの人間のターンが続くときに、その人の答えを記録します（ピン留めの出力は、それぞれの答えについてこのコマンドを示します）。その人の言葉は `--user-input` の代わりにファイルで渡せます。`--request-file aidlc/.aidlc-engine/request-text/<name>.txt` です。AI-DLC はあなたのためにコマンドを表示するときにこれを書きます（ピン留めの後、エージェントはあなたの返答を、ピン留めのコマンドが示すファイルへ書きます）。途中でシェルが言葉を読むことはありません。判断が記録されるとファイルは削除されます。ピン留めした Unit は、ピン留めが fetch した統合ブランチへの通常のマージで着地するので、レビュー済みの OID は直接の親のまま残ります。ref が動いた、世代が変わった、HOLD-MERGE マーカーがある、のいずれかの場合は、承認の前に明示的な再ピン留めが必要です。承認すると、その出力は着地コマンド（`land`）を示し、エージェントは同じターンでそれを実行します。
 
 ゲートの監査行は、ステージのゲートの行と同じく、ピン留めの後にその人が言ったことと、それが届いたメッセージ（`Person Reply`、`Message Id`）を、エージェントの説明の横に残します。ピン留めより前にそのチャットへ入力した、その人自身の言葉の行が、まだ判断に使われていない場合、行はピン留めの後のメッセージを名指し、言葉をその記録に残します。human-presence ガードが off のときは、どちらも残しません。
 
@@ -515,6 +725,8 @@ pin と land は、依存先のすべての Unit が main に着地するまで�
 
 チームモードは、`project.md`、`team.md`、`org.md` の順で、`## Way of Working` にある `- **Integration branch**: <name>` の 1 行（書式なしの `Integration branch: <name>` でも可）から統合ブランチを読みます。ブランチ名を問わず、その行がある最初のファイルが優先され、周囲の文章は読みません。Practices Discovery は、あなたが確認したブランチの行を `team.md` に書きます。手で追加した行はすぐに有効になります。同梱の `org.md` には `main` が設定されています。その行が導入される前のファイルなど、Way of Working に文章があり該当行がない場合は、ブランチを必要とする最初のチーム作業の前にエージェントが読みます。文章がブランチを指定していれば、その行を `aidlc engine state practices-branch --file <file> --branch <name>` で記録します。指定がなければ `--none` でその旨を AI-DLC 自身の Git で無視される記録に残し、同じ文章を読み直さず、より広い層のファイルを参照します。1 文に 2 つのブランチ名がある場合だけ質問します。Git が使用できないブランチやリモートにないブランチが指定された場合は、別の層の指定へ置き換えず、指定元のファイルとともに報告します。
 
+隣に `- **Changes reach main**: by pull request`（または `by merge request`）、あるいは `- **Changes reach main**: by direct push` と書くと、Integration branch 行のブランチ名にかかわらず、そこへの反映方法を指定できます。こちらも `project.md` から優先順に読み、対応する共有方法を Recommended として先頭に置きます。どのファイルにも行がなければ AI-DLC の `org.md` に従いプルリクエストです。Way of Working に説明だけがあっても正式な行がなければ読みません。別の値ならどちらも推奨しません。Practices Discovery は回答に反映方法が含まれていたときだけ `team.md` に書きます。
+
 ```
 /aidlc unit status
 ```
@@ -535,7 +747,7 @@ pin と land は、依存先のすべての Unit が main に着地するまで�
 
 ### `/aidlc --doctor` — Health check
 
-この実装の前提、設定、ステージグラフの整合がすべて揃っているかを検証します。問題のない報告と警告だけの報告は exit 0、失敗した検査があれば exit 1 です。報告の全文はどの場合も stdout に出るので、オーケストレータはどちらでもそれを表示できます。コアの doctor の検査は、あなたのファイルを何も変えません。ただし、各セッション開始時と同じように、アクティブなスペースのメモリーの AI-DLC 自身のコピー（`aidlc/active-memory/`、Kiro IDE ではそのステアリングのコピーも）を最新にします。そのため、最初のインテントを作る前に実行しても安全です。インテントがあると、`HEALTH_CHECKED` 監査行も記録します。プラグインの検査は、インストール済みのプラグインのコードを実行します。プラグインの作者は慣習としてそれらのスクリプトを読み取り専用に保つことを求められますが、ランタイムはその性質を強制できません。
+この実装の前提、設定、ステージグラフの整合がすべて揃っているかを検証します。問題のない報告と警告だけの報告は exit 0、失敗した検査があれば exit 1 です。報告の全文はどの場合も stdout に出るので、オーケストレータはどちらでもそれを表示できます。コアの doctor の検査は、あなたのファイルを何も変えません。ただし、各セッション開始時と同じように、アクティブなスペースのメモリーの AI-DLC 自身のコピー（`aidlc/.aidlc-engine/active-memory/`、Kiro IDE ではそのステアリングのコピーも）を最新にします。そのため、最初のインテントを作る前に実行しても安全です。インテントがあると、`HEALTH_CHECKED` 監査行も記録します。プラグインの検査は、インストール済みのプラグインのコードを実行します。プラグインの作者は慣習としてそれらのスクリプトを読み取り専用に保つことを求められますが、ランタイムはその性質を強制できません。
 
 ワークフローに問題があると、`--doctor` はランタイムグラフの欠落、冷えたフックなど、「進まない」原因についての構造化した所見も、Project セクションに一覧します。所見ごとに `fix:` 行の付いた `warn [<id>] <summary>` の行が 1 つずつ出ます（例: `runtime-graph-missing`）。ライブの報告と `--export` は 1 つの分析を共有するので、所見はどちらでも同じです。
 
@@ -558,7 +770,7 @@ pin と land は、依存先のすべての Unit が main に着地するまで�
 | Kiro hooks switched off | Kiro ハーネスで、`.kiro/hooks/` にある AI-DLC のフックファイル（`aidlc-*.json`）のうち、`"enabled": false` を持つものすべて。Kiro IDE で Agent Hooks からフックをオフにしたときに書き込まれる。コミット済みのファイルにこの値が入っていることもある。ガードフック（`aidlc-guard-tool-call`）、返答の記録フック（`aidlc-record-human-turn`）、プロジェクトにまだ残っている古いガードファイルは、それぞれ何が保護されなくなったかを示して失敗する。それ以外の AI-DLC フックがオフなら警告 1 つになる。Kiro IDE では Agent Hooks でそのフックをオンに戻す。Kiro CLI ではフックのファイルの `"enabled": false` を `true` に変え、Kiro を終了してそのフォルダで `kiro-cli --v3` を起動し直す |
 | Kiro ignore sources | Markdown のコンダクター（`.kiro/agents/aidlc-aidlc.md`。Kiro IDE と Kiro CLI v3 が使う）を持つ Kiro ハーネスで、git のグローバル除外ファイル（git リポジトリ内の場合）、`~/.kiro/settings/kiroignore`、プロジェクトの `.gitignore`、`.kiroignore` をそれぞれ独立に、エンジンがエージェントに `fs_read` で行わせる読取りに対して評価する。対象は、コンパイル済みグラフで `harness.json` が選ぶすべてのステージについて、ステージファイルと、コンダクターがインラインで保持するペルソナとナレッジ（Standard と Minimal の深度でのエンジン自身の一覧。ディレクティブの 8 KiB の `inline_context_paths` 上限内）、そして `stage-protocol.md` とその `stage-protocol-<name>.md` モジュール、各スキルの `SKILL.md` の横にあるファイル。`stage-definition.md` のようなコントリビューター専用のプロトコルファイルは読み込まれないため数えない。プラグインはどのように compose されたかにかかわらず数える。`SKILL.md` ファイル、コンダクターエージェント（`agents/aidlc-aidlc.md`）、`aidlc-common/conductor.md`、`tools/`、`sensors/`、`hooks/`、`scopes/`、`steering/` は `fs_read` ではなく Kiro 自身やエンジンが読み込むため数えない。その一部だけを隠すルールは、件数と影響するフレームワークのフォルダとともに報告する。`.kiro/` を隠すグローバルなソースのルールは、Kiro の `fs_read` ガード（Kiro IDE と Kiro CLI v3）がすべてのステージ、エージェント、プロトコルの読取りを拒否するようになるため、ソースと行を示して失敗する。ワークスペースのソースの一致は、doctor がどの Kiro が動いているか判断できないため、警告になる。Kiro IDE では、それが効くのは `kiroAgent.agentIgnoreFiles` がそのファイルを指定したときだけで（既定は `.gitignore` を含み、`[]` はワークスペースのソースを無効にする）、doctor はその IDE 設定を読めない。Kiro CLI v3 は `.kiroignore` を適用し（そこでの一致はそれらの読取りを拒否する）、`.gitignore` は適用しない。警告はどちらであるかを示す。doctor が評価できないソース（例: `git` が PATH にない。git リポジトリではこれにより独自の `core.excludesFile` も見えなくなる。あるいはディスク上に存在するリポジトリを git が拒否する）は、合格ではなく `not evaluated` として警告する。行はソースを `~/.config/git/ignore` や `.gitignore` のような固定の名前で示し、パス、ルールの本文、git のエラー本文は示さない。別のファイルの `!.kiro/` は拒否を取り消さない |
 | Workspace shell | `.claude/` と `aidlc/spaces/default/memory/` がある（同梱のシェル） |
-| Active space method copy | `aidlc/active-memory/`（すべてのハーネスの include が読む、gitignore されたコピー）が、アクティブなスペースの `memory/` のファイルを保持している。各セッション開始時と同じように、検査はまずそれを書くので、差が残るのはそこに書けないファイルである（警告） |
+| Active space method copy | `aidlc/.aidlc-engine/active-memory/`（すべてのハーネスの include が読む、gitignore されたコピー）が、アクティブなスペースの `memory/` のファイルを保持している。各セッション開始時と同じように、検査はまずそれを書くので、差が残るのはそこに書けないファイルである（警告） |
 | VS Code agent request cap | Copilot のみ。`.vscode/settings.json` が `chat.agent.maxRequests` を 100 以上に設定している。未設定（VS Code の既定の 50）、それより小さい、数値でない（引用符で囲んだ数値を含む）、読めない場合は警告する。VS Code が長いステージを止めて「Continue to iterate?」と尋ね、誰かが答えるまでチャットが待つためである。修正にはファイルに書く行が示される |
 | Submodules | `.gitmodules` があれば、宣言されたサブモジュールのパスの数と未初期化の数を報告し、未初期化があれば `git submodule update --init --recursive` を示す（advisory — 失敗にはしない） |
 | Env scope | `AWS_AIDLC_DEFAULT_SCOPE`（設定されていれば）が有効なスコープ名である |
@@ -571,7 +783,7 @@ pin と land は、依存先のすべての Unit が main に着地するまで�
 | Current step out of date | その状態の間だけ。アシスタントが作業の基にしていたステップが古くなった（チャットがコンパクトされた、またはステップが出された後にワークフロー状態が変わった）。いつ、なぜかを伝え、分かる場合はどの状態行が変わり、どの AI-DLC コマンドがそれを書いたかも示す。修正は単独のコマンドとしての `next` で、現在のステップを出し直し、まだ一致する承認は保つ（警告 — 失敗にはしない） |
 | State drift | アクティブなインテントの `aidlc-state.md` が、監査の最後の `WORKFLOW_COMPLETED` と一致する |
 | Pending approval | 現在のステージが通常の承認ゲートで 24 時間を超えて待っている場合、止まっているのではなく人間を待っていると判断し、`/aidlc --status` を案内する（advisory — 失敗にはしない） |
-| Background subagents | `aidlc/.aidlc-sessions/subagent-inflight.json` にあるセッション単位の新しいエントリと古いエントリを報告する。新しいエントリは advisory。古いか形式が不正なエントリは失敗になり、自分の端末で実行する正確な削除手順を示す。存在しなければ表示しない |
+| Background subagents | `aidlc/.aidlc-engine/sessions/subagent-inflight.json` にあるセッション単位の新しいエントリと古いエントリを報告する。新しいエントリは advisory。古いか形式が不正なエントリは失敗になり、自分の端末で実行する正確な削除手順を示す。存在しなければ表示しない |
 | Set-aside Bolt attempts | 保存された試行の情報としての一覧。slug、スタンプ、経過日数、モード（保存した head なら `snapshot`、`branch-tip`、`legacy`。レビュー済みのソース ref だけが残るなら `evidence-only`）、復元したチェックアウトの所有、型付きの restore／purge の操作と、任意の安全な表示用コマンドまたは描画エラー（evidence-only のエントリは purge のみ）。これらのエントリは警告でも失敗でもない |
 | Cycle detection | `stage-graph.json` に閉路がない |
 | Orphan stage files | グラフの各 slug に、対応する `<phase>/<slug>.md` がディスク上にある |
@@ -587,11 +799,12 @@ pin と land は、依存先のすべての Unit が main に着地するまで�
 | Duplicate producers | 消費されるすべての成果物の生産者が 1 つである。複数の生産者はステージ slug とともに報告され、グラフの読み込み順で最初のものに解決する（advisory — 失敗にはしない） |
 | Keyword overlap | 2 つ以上の計画が持つヒントは警告になり、その計画を示す（計画の提案は、それを各計画の下に一覧する） |
 | Rule drift | 人が書いた org の方針と重なる、生きている team / project の見出しを矛盾レビューのために表示し、ライフサイクル上古くなった重複は stale-suppressed の行として別に報告する（advisory — 失敗にはしない） |
+| Rules some stages can't see | `aidlc/spaces/default/memory/` 内のルールファイル（`team.md` や `project.md` など）が一部のステージに届いておらず、その作業で守られない場合に警告し、修正コマンドを表示する。問題件数には数えない |
 | Paired sensor coverage | 対になるセンサーを名指しするルールが、いずれかのステージが実際に発火するセンサーへ解決することを確認する（advisory — 失敗にはしない） |
-| Workspace records | 共有する記録が 1 つのチェックアウトだけに残らないよう、`aidlc/` の下の未コミットの変更を報告する。`aidlc/.aidlc-request-text/`、Kiro CLI (V2) の旧リリースが `aidlc/.aidlc-forwarding-latch` に書いた転送ラッチ、doctor 自身の実行に関する追記しか変わっていない監査ログは除く。それらしかなければ、検査は合格しその旨を示す。Git が依頼ファイルやラッチを追跡または表示している場合、または削除済みでも無視ルールで対象外にできていないファイルが Git に残っている場合は、`git add aidlc/` が依頼を取り込むためコミットコマンドを示さない。`Setup git does not track` の行がある場合も、`git add aidlc/` だけではそのセットアップが含まれないため示さない（advisory。失敗にはならない） |
+| Workspace records | 共有する記録が 1 つのチェックアウトだけに残らないよう、`aidlc/` の下の未コミットの変更を報告する。`aidlc/.aidlc-engine/request-text/`、Kiro CLI (V2) の旧リリースが `aidlc/.aidlc-forwarding-latch` に書いた転送ラッチ、コミット後に各確認と doctor の実行で追加される行しか変わらず、本人の判断を含まないこのクローン自身の監査ログは除く。それらしかなければ、検査は合格しその旨を示す。Git が依頼ファイルやラッチを追跡または表示している場合、または削除済みでも無視ルールで対象外にできていないファイルが Git に残っている場合は、`git add aidlc/` が依頼を取り込むためコミットコマンドを示さない。`Setup git does not track` の行がある場合も、`git add aidlc/` だけではそのセットアップが含まれないため示さない（advisory。失敗にはならない） |
 | Setup git does not track | インストール済みハーネスのインストール記録を Git が追跡も無視もしていない間、かつその記録に AI-DLC が書いたファイルが載っている場合に、該当ハーネスごとに 1 行表示する。`aidlc config` が最初のセットアップ時に一度示す案内と同じく、そのツールを使うチームメイトにも同じ設定が届くよう、コミットするフォルダとファイルを示す。依頼ファイルや転送ラッチのためにワークスペースの記録の行がコマンドを示せない間は表示しない（advisory。失敗にはならない） |
-| Request folder | git が `aidlc/.aidlc-request-text/` の中のファイルを見られるときだけ。それらはあなた自身の依頼を保持しているので、手順を示すが、実行はしない。フォルダがまだ無視されていなければ、プロジェクトフォルダの `.gitignore` に `aidlc/.aidlc-request-text/` の行を加える（後にある自分のルールがそれを無視対象から外していないことも確認する）。git がそれらを追跡していれば、プロジェクトフォルダで `git rm --cached -r -f -- aidlc/.aidlc-request-text/` を実行する（ファイルは残る）。そのあと、チームメイトのクローンからも消えるよう、削除と `.gitignore` の変更（更新でコミットされずに残っていることがある）をコミットして push する。まだコミットされていない削除があると、この行は残る（advisory — 失敗にはしない） |
-| Forwarding latch | Kiro CLI (V2) の旧リリースが残した `aidlc/.aidlc-forwarding-latch` を Git が認識できる場合だけ表示する。このファイルには依頼の文面（フックがその依頼について示した最初の呼び出し）が入っていて、`.gitignore` にそのファイルが追加される前に `git add aidlc/` を実行すると取り込まれた。現在のフックは `aidlc/.aidlc-sessions/` の中に書く。依頼フォルダと同じ手順をこのファイルだけに行う。まだ無視されていなければ `aidlc/.aidlc-forwarding-latch` の行を追加し、Git が追跡していれば `git rm --cached -f -- aidlc/.aidlc-forwarding-latch` を実行する（ファイルは残る）。その後コミットしてプッシュする（advisory。失敗にはならない） |
+| Request folder | git が `aidlc/.aidlc-engine/request-text/` の中のファイルを見られるときだけ。それらはあなた自身の依頼を保持しているので、手順を示すが、実行はしない。フォルダがまだ無視されていなければ、プロジェクトフォルダの `.gitignore` に `aidlc/.aidlc-engine/request-text/` の行を加える（後にある自分のルールがそれを無視対象から外していないことも確認する）。git がそれらを追跡していれば、プロジェクトフォルダで `git rm --cached -r -f -- aidlc/.aidlc-engine/request-text/` を実行する（ファイルは残る）。そのあと、チームメイトのクローンからも消えるよう、削除と `.gitignore` の変更（更新でコミットされずに残っていることがある）をコミットして push する。まだコミットされていない削除があると、この行は残る（advisory — 失敗にはしない） |
+| Forwarding latch | Kiro CLI (V2) の旧リリースが残した `aidlc/.aidlc-forwarding-latch` を Git が認識できる場合だけ表示する。このファイルには依頼の文面（フックがその依頼について示した最初の呼び出し）が入っていて、`.gitignore` にそのファイルが追加される前に `git add aidlc/` を実行すると取り込まれた。現在のフックはこのファイルに書き込まない。依頼フォルダと同じ手順をこのファイルだけに行う。まだ無視されていなければ `aidlc/.aidlc-forwarding-latch` の行を追加し、Git が追跡していれば `git rm --cached -f -- aidlc/.aidlc-forwarding-latch` を実行する（ファイルは残る）。その後コミットしてプッシュする（advisory。失敗にはならない） |
 | Declared workspace repos | `repos.json` があるとき、宣言された集合と、実行時の発見がディスク上で見る兄弟リポジトリを比べる（advisory — 失敗にはしない） |
 | Workspace gitignore | `repos.json` があるとき、管理された `.gitignore` ブロックが宣言されたリポジトリの集合と一致するかを確認する（advisory — 失敗にはしない） |
 
@@ -639,7 +852,7 @@ Add --verbose to see every check.
 
 `--output <dir>` は出力先を上書きします。既定はプロジェクト下の `aidlc/diagnostics/` です。
 
-**出力されるもの:** システムの `tar` があれば時刻付きの `.tar.gz`、無ければ報告ディレクトリを残し、共有前に自分で圧縮するよう案内します（新しいパッケージ依存も、専用のアーカイブ書込みもありません）。報告の中身は次です。
+**出力されるもの**は、AI-DLC が自ら書き出す時刻付きの `.tar.gz` です。システムの `tar` は不要で、各項目にユーザー名やグループ名を記録しません。アーカイブを書けなければ報告ディレクトリを残し、共有前に自分で圧縮するよう案内します。内容は次のとおりです。
 
 | File | Contents |
 |------|----------|
@@ -648,11 +861,11 @@ Add --verbose to see every check.
 | `manifest.json` | 報告スキーマの版、AI-DLC の版、ハーネス、ハッシュしたインテント id、ファイルごとの SHA-256 チェックサム、適用したマスキング、切り詰めの通知、除外の一覧 |
 | `evidence/normalized.json` | 許可リストにある正規化したフィールドだけ — 生のファイルは決して含めない |
 
-**診断すること:** 報告は監査証跡からワークフローの **時系列**（ステージの所要時間、ゲート、改訂、空白、そして長時間／未完了／スキップのフラグ。スキップしたステージは、スキップした時刻を Completed として示す）を再構成し、よくある「進まない」原因について **決定論的な** 条件→対処のルール（LLM なし）を実行します。対象は、状態と監査のずれ、ランタイムグラフの欠落、フックのハートビートの長期未記録や停止です。承認ゲートで待機中のステージは時系列の Gate 列に表示し、警告にはしません。所見はライブの `--doctor` と同じ共有の `DoctorFinding` モデルから来るため、コマンドと報告が食い違うことはありません。復旧の迂回策（例: `AIDLC_DISABLE_*` 環境変数や「ワークスペースを退避する」指示）を示す対処には、自動化してはいけないという印が必ず付きます。
+**診断すること:** 報告は監査証跡からワークフローの **時系列**（ステージの所要時間、ゲート、改訂、空白、そして長時間／未完了／スキップのフラグ。スキップしたステージは、スキップした時刻を Completed として示す）を再構成し、よくある「進まない」原因について **決定論的な** 条件→対処のルール（LLM なし）を実行します。対象は、状態と監査のずれ、ランタイムグラフの欠落、フックのハートビートの長期未記録や停止です。承認ゲートで待機中のステージは時系列の Gate 列に表示し、警告にはしません。所見はライブの `--doctor` と同じ実行と共有の `DoctorFinding` モデルから得ます。報告の文面は安全性の節に従いマスキングし、古いプロジェクトの版固定登録があるフォルダー名を載せません。復旧の迂回策（例: `AIDLC_DISABLE_*` 環境変数や「ワークスペースを退避する」指示）を示す対処には、自動化してはいけないという印が必ず付きます。
 
 `DOCUMENT_INDEXED` / `DOCUMENT_UPDATED` / `DOCUMENT_REMOVED` はスペース単位の監査シャードにあります。`--doctor --export` はそのシャードを明示的に読み、アクティブなインテントのシャードと合わせます。そのため、ワークフロー開始後の文書の履歴が報告に含まれ、ワークフローの権限を扱う読み手はインテント単位のままです。`list` と `show` は、これまでどおり DocumentKB のカタログを直接読みます。
 
-**安全。** 報告には、ワークスペースのソース、生の状態／監査／ランタイムグラフのファイル、成果物／寄与／質問／memory の本文、環境変数、コマンドの出力は含まれません。出力する文字列はすべてマスキングします。ホームディレクトリは `~`、プロジェクトルートは `<project>` になり、インテント ID と Unit 名はハッシュ化され、秘密らしい値は消されます。実パスがプロジェクトルートの外に出る入力は拒否し（シンボリックリンクの葉や親をたどってツリーの外へは出ません）、ファイルごとと合計のサイズに上限があり（切り詰めはマニフェストに記録されます）、プラットフォームが対応していればファイルは所有者専用で作ります。
+**安全。** 報告には、ワークスペースのソース、生の状態／監査／ランタイムグラフのファイル、成果物／寄与／質問／memory の本文、環境変数、コマンドの出力は含まれません。出力する文字列はすべてマスキングします。ホームディレクトリは `~`、プロジェクトルートは `<project>` になり、インテント ID と Unit 名はハッシュ化され、秘密らしい値は消されます。プロジェクトの版固定の登録状況は古い登録の件数だけを示し、他のプロジェクトのフォルダーは載せません。実パスがプロジェクトルートの外に出る入力は拒否し（シンボリックリンクの葉や親をたどってツリーの外へは出ません）、ファイルごとと合計のサイズに上限があり（切り詰めはマニフェストに記録されます）、プラットフォームが対応していればファイルは所有者専用で作ります。
 
 **出力例:**
 
@@ -842,7 +1055,7 @@ slug または番号で、指定したステージへ直接ジャンプします
 ```
 
 **動き:** レビュアーを持つステージは、frontmatter でレビュークラスを宣言します。`adversarial`（レビュアーが成果物に反論し、リードが最大 `reviewer_max_iterations` 回まで所見を直す）か `advisory`（通常フローのレビュー 1 回。承認ゲートは、エンジンが所有する所見リストからその所見を示し、あなたが振り分ける）です。ステージごとの実効クラスは、ステージの宣言を 1 つの上限で引き下げたものです。上限は、この上書きが設定されていればそれ、無ければスコープの `review_cap`（bugfix、poc、classic、workshop は `advisory` まで、express は `none` まで）です。そのため `--review advisory` は残りのすべての adversarial のループを通常フローの意思決定支援 1 回に変え、`--review none` はゲート付きのステージレビュアーのディスパッチを飛ばし、`--review adversarial` は上限のあるスコープでも各ステージ自身のクラスを実行します。スコープ自身のレベルを設定すると（例: bugfix での `--review advisory`、feature での `--review adversarial`）、代わりに上書きを解除します。スコープの上限が再び適用され、後のスコープ変更に追随します。どの上書きも、ステージの宣言より上にクラスを上げたり、ステージが宣言しないレビュアーを追加したりはしません。
-上書きがない場合、classic はゲート付きの流れで、レビュアーを持つステージごとに advisory のレビューを 1 回実行し、所見を承認ゲートで示します。明示的な自律 Construction は例外で、classic のもとでも、マージ前の 1 回のレビュアーを保ちます。スコープの上限も手続きのスイッチも、そのレビューを無効にしません。
+上書きがない場合、classic はゲート付きの流れで、レビュアーを持つステージごとに advisory のレビューを 1 回実行し、所見を承認ゲートで示します。swarm が構築する Unit のレビューは例外で、classic でも各ステージ固有のクラスを保ちます。スコープの上限も手続きのスイッチも、そのレビューを無効にしません。
 `aidlc-state.md` の `Review Override` フィールドを更新し、`REVIEW_CLASS_CHANGED` 監査イベントを記録します。ワークフロー作成時、または `--scope` と並べて指定できます。現在と同じスコープでは、レビューの上書きを捨てずに設定変更として適用します。どちらのクラスでも、後の出力の書込みが終端のレシートを無効にした場合は、次の序数で上限付きの復旧要求が 1 回許されます。
 
 **有効な値:** `adversarial`、`advisory`、`none`（大文字小文字は問わない）。
@@ -893,7 +1106,7 @@ slug または番号で、指定したステージへ直接ジャンプします
 /aidlc --scope bugfix --guard-policy relaxed --sensors off --learnings on
 ```
 
-ネイティブのディスパッチャーの形式は、`aidlc engine config set <key> <value>` にほかの設定フラグを続けたものです。端末で入力する場合は、`aidlc config set <key> <value>`、`aidlc config get <key>`、`aidlc config list` が `engine` なしで同じ動詞に届きます。どのキーも同じユーティリティコマンドへルーティングされます。最初の設定が `--<key> <value>` になり、残りのフラグはそのまま渡されます。あなたが自分の言葉で頼んだことのためにエージェントが実行するときは、それを頼んだあなたのメッセージの id である `--message <id>` を加えます。エンジンは、そのメッセージがあなたのものであること、このチャットを通じて届いたこと、その後の判断によって使い切られていないこと（その同じメッセージが行った 1 つの承認や回答は、それを有効なまま残します）を確かめます。すると設定は `set by you` と表示され、off にした設定は、その監査行にあなたのメッセージ全体を `Person Reply` として残します。確かめられないメッセージは拒否され、拒否がその理由を伝えます。`--message` がない場合、設定が `set by you` と表示されるのは、あなたがそれを自分の行で入力したか、自分の端末でコマンドを実行したときだけで、それ以外は `set by a command` と表示されます（どちらでも適用はされます）。弱化（検査の off、計画承認や要約確認の off、Guard Policy の `relaxed` や `off`）は、代わりに拒否されます。`--person-words '<words>'` と `--person-words-file <file>` は引き続き受け付けますが、何も証明しません。エンジンはその言葉をエージェント自身のテキスト（`Conductor Summary`）として残し、設定は `set by a command` と表示されます。
+ネイティブのディスパッチャーの形式は、`aidlc engine config set <key> <value>` にほかの設定フラグを続けたものです。端末で入力する場合は、`aidlc config set <key> <value>`、`aidlc config get <key>`、`aidlc config list` が `engine` なしで同じ動詞に届きます。どのキーも同じユーティリティコマンドへルーティングされます。最初の設定が `--<key> <value>` になり、残りのフラグはそのまま渡されます。あなたが自分の言葉で頼んだことのためにエージェントが実行するときは、それを頼んだあなたのメッセージの id である `--message <id>` を加えます。エンジンは、そのメッセージがあなたのものであること、このチャットを通じて届いたこと、その後の判断によって使い切られていないこと（その同じメッセージが行った 1 つの承認や回答は、それを有効なまま残します）を確かめます。すると設定は `set by you` と表示され、off にした設定は、その監査行にあなたのメッセージ全体を `Person Reply` として残します。メッセージを確認できなければ理由を伝えて拒否します。ただし、本人がチャットの独立した行にその設定を入力したか自分の端末で実行した場合は、`--message` がない場合と同様に設定を進めます。`--message` がない場合、設定が `set by you` と表示されるのは、あなたがそれを自分の行で入力したか、自分の端末でコマンドを実行したときだけで、それ以外は `set by a command` と表示されます（どちらでも適用はされます）。弱化（検査の off、計画承認や要約確認の off、Guard Policy の `relaxed` や `off`）は、代わりに拒否されます。`--person-words '<words>'` と `--person-words-file <file>` は引き続き受け付けますが、何も証明しません。エンジンはその言葉をエージェント自身のテキスト（`Conductor Summary`）として残し、設定は `set by a command` と表示されます。
 
 ```bash
 aidlc engine config set guard-policy relaxed --sensors off --intent login-fix --space platform
@@ -951,7 +1164,7 @@ config 形式でもフラグ先頭の形式でも、`--intent <name>` と `--spa
 すでに off のガードや、すでに `set by you` となっている同一のポリシーの語は、CLI の更新が何もしないためキーが不要です。
 memory の strict と無人実行の検査の後、CLI の設定コマンドがその人のプロンプトなしに弱化するのは 2 つの場合だけです。あなたが自分の端末で入力した場合（両端が端末で、コマンドにチャットの識別情報がなく、エージェントのために端末を開くホストの印もない）で、これは本人の操作です。または `fenceKeyBypassed` がフィクスチャやハーネス起動時の在席バイパスを認識した場合で、インラインの環境変数の代入では認識しません。
 session-start フックは、`AIDLC_SKIP_HUMAN_PRESENCE_GUARD=1` を付けて起動された有人のハーネスについて、`presence-bypass-<session>` スタンプを Plan Approval のランタイムディレクトリに保持します。
-モデルのツールはフックを起動できず、`aidlc/.aidlc-sessions/` やどの `.aidlc-plan-approval/`、`<record>/.aidlc-engine/gate-words/` ディレクトリにも書き込めません。これは [state-transition ガード](../reference/06-hooks-and-tools.md#pretooluse-aidlc-state-transition-guardts) が強制します。
+モデルのツールはフックを起動できず、`aidlc/.aidlc-engine/sessions/` やどの `.aidlc-plan-approval/`、`<record>/.aidlc-engine/gate-words/` ディレクトリにも書き込めません。これは [state-transition ガード](../reference/06-hooks-and-tools.md#pretooluse-aidlc-state-transition-guardts) が強制します。
 memory が保持する strict は最初に拒否し、ポリシーの語と以前に下げたガードの両方に優先します。マシン全体の無効化スイッチが優先しない限り、`/aidlc --status` はそれを `on (guard policy strict (from <layer>.md))` と表示します。
 
 入力による `config set` の弱化スイッチは、`config set <key> <value>` の後に、任意でほかの設定フラグ（`--depth minimal --sensors off`）と `--intent <name>` と `--space <name>` の組が続くものを受け付けます。未知のフラグや不正な値があると、それを示してコマンド全体を拒否します。[Customization](13-customization.md#5-つの個別ガード) を参照してください。
@@ -1058,7 +1271,7 @@ human presence を下げるのは `AIDLC_SKIP_HUMAN_PRESENCE_GUARD=1` だけで�
 明示的な手続きの設定は、対応する状態の行に `<value> (set by a command)` を書きます。設定コマンドがその人の入力したスイッチを適用した場合や、その人がチャットで頼んだことを実行してエージェントがその人が頼んだメッセージを名指した場合（`config set <key> <value> --message <id>`。たとえば「lead agent only from here」のあと。エンジンはそれがこのチャットからのその人のメッセージであることを証明します）は `<value> (set by you)` です。そして共有の監査バッチに、`Key`、`Old`、`New`、`Source`、さらにその人が off を頼んだ場合は `Person Reply`（その人のメッセージ全体）と `Message Id` を持つ `CEREMONY_SET` 行を加えます。
 `Old` は以前に保存された値（不正なら生の本文、行がなければスコープの既定値）で、環境変数の無効化スイッチで強制的に off にされた値ではありません。
 監査のキーは `sensors`、`learnings`、`summary_confirmation` です。コマンドは `Source: command` を、その人が入力したスイッチは `Source: you` を記録します。
-その人自身の選択を繰り返すコマンドは何もせず、`set by you` を保ちます。`intent-create --learnings off` のような作成時のフラグも `set by a command` を記録します。ただし、その人がチャットで要求と一緒にその設定を入力した場合（`/aidlc --learnings off <request>`、または作業が存在する前）は `set by you` を記録します。保存された上書きはインテントとともにコミットされ、セッションを越えて残ります。環境変数の無効化スイッチは、その保存された選択を上書きせずに優先します。手続きを off にしても、フックのアンインストールや削除、必須のステージゲートの削除、明示的に自律 Construction を選んだときに使うマージ前の 1 回のレビュアーの無効化は行いません。
+その人自身の選択を繰り返すコマンドは何もせず、`set by you` を保ちます。`intent-create --learnings off` のような作成時のフラグも `set by a command` を記録します。ただし、その人がチャットで要求と一緒にその設定を入力した場合（`/aidlc --learnings off <request>`、または作業が存在する前）は `set by you` を記録します。保存された上書きはインテントとともにコミットされ、セッションを越えて残ります。環境変数の無効化スイッチは、その保存された選択を上書きせずに優先します。手続きを off にしても、フックのアンインストールや削除、必須のステージゲートの削除、swarm が構築する Unit のレビューの無効化は行いません。
 
 summary confirmation を off にすると、その人の `Looks correct` チェックポイントがなくなるため、ガードの規則に従います。その人が `/aidlc config set summary-confirmation off` または `/aidlc --summary-confirmation off` を入力し、エージェントがその設定コマンドを実行します。説明の横に置いた場合（`/aidlc --summary-confirmation off build the export`）、フラグは新しい作業のものとなってその作成に付くため、すでに進行中の作業はチェックポイントを保ちます。その人が自分の言葉で頼んだ場合は、エージェントが設定コマンド（`config set`、`config-change`、`scope-change`）を実行します。その人が頼んだメッセージを名指さずに実行すると、次のように拒否します。
 
@@ -1091,14 +1304,14 @@ aidlc config flags --show
 ```
 
 記録したスイッチをプロジェクトで共有するには、`--local` の代わりに `--project` を使います。実際の環境変数は記録した config フラグより優先します。スイッチの変数が `1` 以外に設定されている場所（検査が実行されるエディターまたは CLI）では、記録したスイッチはそこでその検査を off にしません。`config flags --bypass` を実行する場所でそれが設定されている場合、コマンドは、センサー、学び、使用量の追跡を除く各検査について、検査が off であると言う代わりにそのことを伝えます。
-スイッチを記録またはクリアしても変わるのはその設定ファイル（と、どう設定されたかについての AI-DLC の gitignore されたメモ `aidlc/.aidlc-sessions/recorded-switches.json`）だけで、ハーネスのファイルは更新しません。そのため、ワークフローの実行中でも使え、再起動なしに次の検査がそれを読みます。AI-DLC が管理する `.gitignore` ブロックにはすでに `aidlc.settings.local.json` が載っています。それより前のインストールでは、最初の `--local` の記録が、`.gitignore` を編集する代わりにクローン自身の `.git/info/exclude` でそのファイルを git から外します。どちらの設定ファイルもあなたのコードとは数えないため、Code Generation の途中で記録してもステージの完了は妨げられません。
+スイッチを記録またはクリアしても変わるのはその設定ファイル（と、どう設定されたかについての AI-DLC の gitignore されたメモ `aidlc/.aidlc-engine/sessions/recorded-switches.json`）だけで、ハーネスのファイルは更新しません。そのため、ワークフローの実行中でも使え、再起動なしに次の検査がそれを読みます。AI-DLC が管理する `.gitignore` ブロックにはすでに `aidlc.settings.local.json` が載っています。それより前のインストールでは、最初の `--local` の記録が、`.gitignore` を編集する代わりにクローン自身の `.git/info/exclude` でそのファイルを git から外します。どちらの設定ファイルもあなたのコードとは数えないため、Code Generation の途中で記録してもステージの完了は妨げられません。
 コマンドは何も尋ねず（`--yes` は任意）、複数のハーネスを持つプロジェクトでも `--harness` は不要で、何を記録またはクリアしたかを、それを元に戻すコマンドとともに表示します。`--local`、`--project`、`--global` のいずれも指定しないと、`--bypass` は自分の `aidlc.settings.local.json` に記録され、自分の端末で入力した `--clear-bypass` はそのスイッチを記録しているすべてのファイルからクリアします。エージェントがチャットから実行した場合、同じクリアは設定コマンドと同じように検査を on に戻します（下記）。あなた自身のエントリはクリアされ、プロジェクトの共有の `aidlc.settings.json` とこのマシンのファイルは示されるだけで、変更されることはありません。いずれかのファイルが記録している間、スイッチは on です。無人実行（`AIDLC_UNATTENDED=1`）は、頼む人がいないため `--bypass` を記録しません。`--clear-bypass` は常に実行されます。エージェントがチャットで実行する場合、あなたから検査を取り上げる 9 つ（下記）のいずれかの `--bypass` は、検査を off にするすべての設定コマンドが従う規則により、あなたが頼んだときだけ記録されます。エージェントがあなたが頼んだメッセージを `--message <id>` で名指し、エンジンがそれを証明します。作業が存在する前も同じです。それ以外の場合は何も記録せず、それがあなたの判断であることを伝えます。たとえば「Turning the human presence check off is the person's call. Run it with --message <id>, the message they asked in, when they ask for it.」です。ほかのフラグも変えるコマンドも設定の変更であり、部分ごとに 1 行を出して同じように実行されます。ほかのリリースのファイルを取り込むコマンド（`--download`、または別のリリースに固定されたプロジェクトが先に必要とする更新）も同様です。
 
 スイッチは、どのように設定されたか（このコマンド、端末、ファイルの編集）にかかわらず、記録された時点で有効になります。あなたから検査を取り上げる 9 つ（plan approval、review freeze、reviewer read scope、human presence、summary confirmation とその検査、ステージ出力の検査、改訂の安全網、パイプラインの引き継ぎの検査）は、常に伝えられます。エージェントが伝える次のステップには、その検査の名前、何のためのものか、いつからか、どう設定されたか、on に戻すかの提案を示す 1 行が付きます。例:
 
 > The review freeze check (it stops edits to work you already approved) is off for this project since 10:42, because you said: "turn the review freeze check off for this project". Do you want it back on?
 
-自分で検査を off にした直後は、決めたばかりのことを尋ねる代わりに、その行は戻し方を伝えます: 「You can turn it back on any time.」より広い場所で何かが変わる場合は、続けてその場所を一度だけ提案します。この作業の後には「Do you want it off for the whole project instead?」、このプロジェクトの後には「Do you want it off for this whole machine instead?」です。そこですでに off の検査を頼むと、そのことを同じ提案とともに伝えます。このマシン、プロジェクトのスイッチを持たない検査、Guard Policy には、より広い行き先がないため何も尋ねず、自分の端末で実行したコマンドにも何も尋ねません。この作業についての切り替えのあとも、あなたが自分でその作業の要約確認と学びのステップを off に保っている間は、何も尋ねません。これは、エージェントが「do not ask me anything」を記録する方法です。どちらかを on に戻すと、提案が戻ってきます。
+自分で検査を off にした直後は、決めたばかりのことを聞き直さず「いつでも有効に戻せます」と伝えます。この作業の後にも影響がある場合は、プロジェクト全体で無効にするか一度だけ提案します。既にここで off の検査を頼んだ場合も、そのことを伝え同じように提案します。プロジェクトやマシン全体に適用した後、プロジェクト用スイッチがない検査、Guard Policy、自分の端末で実行したコマンドについては尋ねません。この作業についての切り替えのあとも、あなたが自分でその作業の要約確認と学びのステップを off に保っている間は、何も尋ねません。これは、エージェントが「do not ask me anything」を記録する方法です。どちらかを on に戻すと、提案が戻ってきます。
 
 エンジンがそれをチャットでのあなたのメッセージに結び付けられない場合、その行は検査が off であることと、いつからかだけを伝えます。検査が off の間は、新しいチャットのたびに同じ行で始まり（セッション開始時の文脈を表示しない opencode を除く）、`config flags --show` と doctor の Flags の行（警告で、doctor の終了コードは変えません）がそれを一覧します。その提案に自分の言葉で答えればエージェントがコマンドを実行します。環境変数がまだ検査を off にしていれば、コマンドがそう伝えます。チャットでの「はい」は、プロジェクトの共有の `aidlc.settings.json` やこのマシンの設定ファイルを決して変えません。そのため、どちらかがスイッチを記録している間は、その行は尋ねる代わりにそれを示して終わります。たとえば「The project's shared settings in aidlc.settings.json keep it off for everyone on this project. Changing that file changes it.」です。`--show` と doctor の行は、実行された場所でそれを行うコマンドを示します。自分の端末ではファイルを指定しないクリアを、それ以外（IDE のターミナルを含む）では、スイッチを記録しているファイルごとに `--local`、`--project`、`--global` を付けたクリアを 1 つずつ示します。スイッチはクリアされたが、開いている作業が自身の理由（スコープや Guard Policy）で検査を off に保っている場合、その行はそう伝え、その作業についても on にするかを提案します。例:
 
@@ -1222,10 +1435,18 @@ aidlc engine audit history
 
 `log answers` は、対になった回答、開いている質問、まれな曖昧な回答（前に質問がないもの、または 2 つの書き手が同じ 1 秒で並んだもの）を持つ JSON を返します。1 つの返答は、それが答えたメニューについて記録されたすべての質問を閉じます。`audit history` は、イベントと自由形式のメモの JSON タイムラインを返します。`aidlc engine audit turns` はあなた向けです。コミットされた監査が言葉を残さないため、このマシンのメッセージ記録から読んだ、各ターンで送った内容とともに、あなたのターンを一覧します。記録はそれを書いたマシンに 1 日残り、それより古いターンや別のクローンのターンは、言葉がここにはないと言います。
 
-シェルが解釈する文字（`$`、バッククォート、引用符、`%`、`&`、`|`、`<`、`>`、`^`、`!`、改行）を含む回答は、コマンドラインではなくファイル経由で `log answer` に届きます。エージェントはそれを `<record>/.aidlc-engine/answer-text/answer.txt` に書き、`--details-file .aidlc-engine/answer-text/answer.txt` を渡します。同じファイルをプロジェクトフォルダから、またはフルパスで指定しても読まれます。エンジンはそのフォルダだけを、リンクを経由せず、128 KiB まで読み、読んだらファイルを削除します。`log decision` は同じように `--decision-file` で質問を受け取り、選択は 1 行に 1 つを `--options-file` で受け取ります（カンマを含む選択は、それぞれ `--option '<choice>'` としても渡せます）。`learnings surface` は `--correction-file` で訂正を受け取ります。エージェントが `next --request-file` のために書いたファイルは回答にも使えます。`log answer --request-file aidlc/.aidlc-request-text/request.txt` は `next` と同じようにそれを読み、回答が取られると削除するので、拒否された回答はそれを残します。`--details` や `--details-file` と並べては渡しません。
+シェルが解釈する文字（`$`、バッククォート、引用符、`%`、`&`、`|`、`<`、`>`、`^`、`!`、改行）を含む回答は、コマンドラインではなくファイル経由で `log answer` に届きます。エージェントはそれを `<record>/.aidlc-engine/answer-text/answer.txt` に書き、`--details-file .aidlc-engine/answer-text/answer.txt` を渡します。同じファイルをプロジェクトフォルダから、またはフルパスで指定しても読まれます。エンジンはそのフォルダだけを、リンクを経由せず、128 KiB まで読み、読んだらファイルを削除します。`log decision` は同じように `--decision-file` で質問を受け取り、選択は 1 行に 1 つを `--options-file` で受け取ります（カンマを含む選択は、それぞれ `--option '<choice>'` としても渡せます）。`learnings surface` は `--correction-file` で訂正を受け取ります。エージェントが `next --request-file` のために書いたファイルは回答にも使えます。`log answer --request-file aidlc/.aidlc-engine/request-text/request.txt` は `next` と同じようにそれを読み、回答が取られると削除するので、拒否された回答はそれを残します。`--details` や `--details-file` と並べては渡しません。
 
 通常の `log answer` には、まだどの判断にも使われていない、このチャットでのその人の返答が必要です。質問が記録される前に送られたものでも、後に送られたものでも構いません。それがどの質問に答えているかは、エージェントの読み取りです。選択肢のある質問では、`--details` はエージェントが返答から読み取った選択肢で、フックがその人の言葉を保持していない場合や、返答が複数の質問に答えている場合は、その人の返答そのものです。回答の行は、そうした返答それぞれの言葉（Person Reply）を保ちます。ただし、以前の回答がすでに記録した返答は、それが最新で、かつ質問がそれより前に記録された場合を除いて保ちません。さらに最新の返答を名指し（Message Id）、複数あるときはそのすべてを古い順に名指します（Message Ids）。エンジンがチャットを名指せないときは、返答したチャットが 1 つなら id だけを保ち、複数ならどちらも保たず、いずれの場合も回答を記録します。`log decision --message <id>` と `log answer --message <id>` は、代わりに 1 つのメッセージを名指します。たとえば、エンジンの別の質問が開いている間に送られたメッセージです。エンジンは、その記録が存在し、このチャットを通じて届いたか別のチャットでこの作業について送られたものであり、後の承認や判断で使われていないことを確かめ、その言葉は何も読みません。id はエンジンからエージェントへのテキストで、その人に示されることはありません。
 対応付けの規則、順序、フィルターは [Hooks and Tools](../reference/06-hooks-and-tools.md#read-only-audit-commands) を参照してください。
+
+### `aidlc engine log change` — 構築済み Unit への本人の変更依頼を記録する
+
+```bash
+aidlc engine log change --message <id>
+```
+
+Unit の Code Generation を承認した後は、本人が頼んだ場合だけコードを変更します。「承認します。ページのファイルを shop-web に移してください」のように承認と同じ発言で依頼した場合、その発言は承認で既に使用済みです。承認結果と変更の拒否にはこのコマンドと該当するメッセージを示します。エージェントは依頼のあった発言を指定します。エンジンはほかの依頼と同じように発言を検証し、文面を解釈せず Unit とともに `UNIT_CHANGE_REQUESTED` として記録します。次の本人の判断まではその変更を実行でき、`ASKED_CHANGE_ALLOWED` 行に発言とその言葉を残します。ここで構築・承認した Unit がない場合は記録せず、その旨を伝えます。
 
 ### `aidlc engine log install` — 利用者が依頼したシステムへのインストール
 
@@ -1289,6 +1510,8 @@ aidlc engine swarm prepare --batch <N> --units "<exact emitted Units>"
 
 ツールは子の worktree を作る前に、すべての Unit について読み取り専用のソース／承認の事前確認を行います。ソースが未コミットなら、コミットして再試行する指示を返し、その拒否によって子が残ることはありません。明示的な認可がある場合にだけコミットし、現在の承認の証拠で再試行してください。アプリケーションのソースや計画が変わった場合は、必要な Plan Approval を提示し直してください。この要件が対象とするのはアプリケーションのソースであり、無関係なフレームワークの記録やほかのファイルを一括でコミットすることではありません。
 
+Windows の Git では CON、AUX、NUL、COM1 など一部の名前のファイルは、拡張子にかかわらずチェックアウトできません。該当するファイルがあると Windows では Unit を並行して構築できないため、そのファイルを示して一つずつ構築することを提案します。
+
 同じ事前確認は、Unit の worktree でソースファイルが空のフォルダになる入れ子のリポジトリを示します。Unit が実際に始まるコミットで、その gitlink に `.gitmodules` のエントリがないためです。それらを Git のサブモジュールとして登録し、そのエントリを持つ開始コミットを選ぶか、その Unit を直列にビルドしてください。この拒否は子の worktree を作らず、親のコミットも作りません。登録されたサブモジュールは、ネットワークにアクセスせずにメインのチェックアウトからコピーされます。選択したソース境界の外の gitlink は準備を止めません。選択したベースが承認済みの親のソースを必要とする場合、準備はその親のコミットから始まり、その登録を確認します。明示的な破棄の後の復旧は、代わりに記録された Approval Source Commit を確認します。親がその後変わっていても同じです。
 
 <a id="construction-verification-command-record-human-authorization"></a>
@@ -1334,7 +1557,7 @@ aidlc engine bolt checkpoint --action verify --unit "<unit>" --kind <unit|skelet
 aidlc engine bolt checkpoint --action verify --unit "<unit>" --kind <unit|skeleton> --override-blocking-sensors --user-input "Override blocking sensors"
 ```
 
-検証は、記録された、人間が認可した `Construction Verification Command` を実行し、現在の成果物、ソース、試行に結び付いた証明を保存します。コマンドの引数は受け付けません。`construction_checkpoint.command_authorized` が false なら `verify` を実行せず、[記録済みコマンドの流れ](#検証コマンドの許可と記録) を完了してから、`next` を再実行してください。スケルトンのコマンドは、統合スライスをエンドツーエンドで証明し、通常の Unit の動作結果を確認しなければなりません。単独作業で Unit を 1 つずつビルドする場合、`verify` はまずチェックポイントに含まれる各ステージの blocking のゲート検査を Unit 自身の出力に対して行います。失敗した検査があれば、対象 Unit を示して拒否し、その検査について Fix か Override かを尋ねます。利用者が Override を選んだ場合は、`--override-blocking-sensors --user-input "Override blocking sensors"` を付けて再試行します（[Unit のチェックポイントでの blocking 検査](../reference/07-sensor-system.md#default_severity) を参照）。承認には現在の検証済みの証明が必要です。人間への承認の質問には「Verified with `<full command>` (exit 0)」を示し、現在のツール出力の `verification_command` 全体を省略せずにコードスパンへ写します。この表示ラベルは接頭辞ではなく、正規化されたコマンド全体です。`verify` が `verified: true` を報告し、現在のチェックポイントが `ready: true` になった後でのみ `ask` を実行します。準備ができていない、または検証されていないチェックポイントは拒否します。**Approve** / **Request Changes** を示す前に、現在の Unit、種類、フィンガープリント、検証の証明 ID、認可されたコマンドのダイジェストについての 1 回限りの質問を開きます。各 `checkpoint` のアクションは、自分が実行されているセッションを自分で見つけます。`--session <id>` がそれを上書きするのは、どのセッションか判断できないと報告したときだけです。
+検証は、記録された、人間が認可した `Construction Verification Command` を実行し、現在の成果物、ソース、試行に結び付いた証明を保存します。コマンドの引数は受け付けません。`construction_checkpoint.command_authorized` が false なら `verify` を実行せず、[記録済みコマンドの流れ](#検証コマンドの許可と記録) を完了してから、`next` を再実行してください。スケルトンのコマンドは、統合スライスをエンドツーエンドで証明し、通常の Unit の動作結果を確認しなければなりません。単独作業で Unit を 1 つずつビルドする場合、`verify` はまずチェックポイントに含まれる各ステージの blocking のゲート検査を Unit 自身の出力に対して行います。失敗した検査があれば、対象 Unit を示して拒否し、その検査について Fix か Override かを尋ねます。利用者が Override を選んだ場合は、`--override-blocking-sensors --user-input "Override blocking sensors"` を付けて再試行します（[Unit のチェックポイントでの blocking 検査](../reference/07-sensor-system.md#default_severity) を参照）。承認には現在有効な検証済みの証明、または実行して不合格だった検査に対する本人の「このまま承認する」という判断（上記の `--over-failed-check`）が必要です。人間への承認の質問には「Verified with `<full command>` (exit 0)」を示し、現在のツール出力の `verification_command` 全体を省略せずにコードスパンへ写します。この表示ラベルは接頭辞ではなく、正規化されたコマンド全体です。`verify` が `verified: true` を報告し、現在のチェックポイントが `ready: true` になった後でのみ `ask` を実行します。準備ができていない、または検証されていないチェックポイントは拒否します。**Approve** / **Request Changes** を示す前に、現在の Unit、種類、フィンガープリント、検証の証明 ID、認可されたコマンドのダイジェストについての 1 回限りの質問を開きます。各 `checkpoint` のアクションは、自分が実行されているセッションを自分で見つけます。`--session <id>` がそれを上書きするのは、どのセッションか判断できないと報告したときだけです。
 
 ```bash
 aidlc engine bolt checkpoint --action ask --unit "<unit>" --kind <unit|skeleton>
@@ -1421,7 +1644,13 @@ aidlc engine bolt swarm-checkpoint --action reject --batch <N> --units "<Units>"
 
 所見のフラグ（`--fix-finding`、`--reject-finding`、`--reopen-finding`）は、Unit のチェックポイントと同じように動きます。バッチの却下は、それらを各 Unit の行に記録します。
 
-アクションは返答を消費します。変わったチェックポイントには新しい質問と回答が必要です。Unit のチェックポイントと同じく、`--message <id>` は、エンジンの別の質問が画面にある間にその人が送った返答を記録します。`finalize` を再実行すると、このインテントについて、どのセッションのものであっても、開いているチェックポイントの質問と取得した返答がすべて撤回されます。新しい検証とソースの取り込みの後、`ready: true` を確認して再び尋ねてください。`finalize` の前に取得した返答は、新しい証拠を承認できません。自動完了は、`human_required: false` のとき `--user-input` を省き、`ask` も不要です。人間による却下には、常にこの準備のできた質問と回答の流れが必要です。準備ができているかどうかは、完了したバッチの現在の証拠から決まります。これには、各 Unit のネイティブの `Command SHA-256` が現在の認可された Construction Verification Command と一致することが含まれます。バッチの承認もそのダイジェストに結び付きます。すでに承認されたバッチはその人が新しいコマンドを承認しても承認を保ち、まだ承認されていないバッチはそれによる新しい検証が必要で、ダイジェストを持たない古いネイティブのレシートは新しい検証が必要です。バッチのクレームしたファイルや出力が検査後に変わった場合、Guard Policy が strict なら `changed_after_check: true` で準備未完了となり、`ask` はその人に Request Changes だけを提示します。relaxed や off では変更は保たれ、`CHANGE_ACCEPTED`（`swarm-batch`）として 1 回記録され、`ask` / `approve` はその行を `notices` に返します。バッチ全体を作り直したり合格を作り出したりするのではなく、`errors` を解決してください。承認や却下の後は `next` を再実行します。バッチの承認はステージ全体の承認ではありません。後の completion-only のステージディレクティブは、本体、レビュアー、人間への学び／承認の質問をもう一巡することなく、記録を整えます。
+アクションは返答を消費します。変わったチェックポイントには新しい質問と回答が必要です。Unit のチェックポイントと同じく、`--message <id>` は、エンジンの別の質問が画面にある間にその人が送った返答を記録します。`finalize` を再実行すると、このインテントについて、どのセッションのものであっても、開いているチェックポイントの質問と取得した返答がすべて撤回されます。新しい検証とソースの取り込みの後、`ready: true` を確認して再び尋ねてください。`finalize` の前に取得した返答は、新しい証拠を承認できません。自動完了は、`human_required: false` のとき `--user-input` を省き、`ask` も不要です。人間による却下には、常にこの準備のできた質問と回答の流れが必要です。準備ができているかどうかは、完了したバッチの現在の証拠から決まります。これには、各 Unit のネイティブの `Command SHA-256` が現在の認可された Construction Verification Command と一致することが含まれます。バッチの承認もそのダイジェストに結び付きます。すでに承認されたバッチはその人が新しいコマンドを承認しても承認を保ち、まだ承認されていないバッチはそれによる新しい検証が必要で、ダイジェストを持たない古いネイティブのレシートは新しい検証が必要です。
+
+以前に承認されたコマンドで検査した未承認バッチでは `checked_with_earlier_command: true` を返します。これか検査後の変更だけが問題なら（`send_back_only: true`）、`ask` は Request Changes だけを提示します。差し戻すと取り込み済みのソースから再構築するため、worktree が削除済みでも今のコマンドで検査できます。ソースが既にバッチに取り込まれ、worktree がないクレーム済み Unit は `finalize` が拒否し、何も記録しません。
+
+バッチのクレームしたファイルや出力が検査後に変わった場合、Guard Policy が strict なら `changed_after_check: true` で準備未完了となり、`ask` はその人に Request Changes だけを提示します。relaxed や off では変更は保たれ、`CHANGE_ACCEPTED`（`swarm-batch`）として 1 回記録され、`ask` / `approve` はその行を `notices` に返します。ただし、このクローンへのバッチの取り込み時に手動解決したファイルだけの Unit は、取り込み時に名前を示しているので監査行だけを書きます。20 件を超える手動解決では 20 件と残り件数しか載せないため、各ファイルの行も返します。strict でも本人の Git のフックやフィルターが取り込み時に加えた変更はその場で一度伝えて準備完了を維持します。フックが拒否した取り込みに対するステージ済みの修正や、フックが変更して未コミットのまま残したファイルも同様です。取り込み後の変更、競合を手動解決したファイル、Git が両側からマージしたファイルは準備未完了になります。
+
+バッチ全体を作り直したり合格を作り出したりするのではなく、`errors` を解決してください。承認や却下の後は `next` を再実行します。バッチの承認はステージ全体の承認ではありません。後の completion-only のステージディレクティブは、本体、レビュアー、人間への学び／承認の質問をもう一巡することなく、記録を整えます。
 
 Request Changes の後、`resume_existing: true` を持つ `invoke-swarm` ディレクティブは、同じバッチと正確な Unit の集合を使います。却下によって以前の承認が無効になった場合は、準備の前にその改訂について新しい Plan Approval を得てください。
 
@@ -1581,17 +1810,26 @@ bun .claude/tools/aidlc-utility.ts codekb-scope-diff --repo <repo> --check <time
 
 ### `aidlc-workspace-sync` - clone and reconcile the declared repo set
 
-これは **直接のツール呼び出し** であり、`/aidlc workspace-sync` コマンドではありません。ワークスペースルートの任意の `repos.json` マニフェストに対して、複数リポジトリのワークスペースを突き合わせます（[Declaring the repo set](03-spaces-and-intents.md#リポジトリ集合を宣言する任意のマニフェスト) を参照）。
+これは **直接のツール呼び出し** であり、`/aidlc workspace-sync` コマンドではありません。任意のリポジトリ一覧 `aidlc/repos.json`（2.12 より前の版が書いたものはワークスペースのルートの `repos.json`）に対して、複数リポジトリのワークスペースを突き合わせます（[Declaring the repo set](03-spaces-and-intents.md#リポジトリ集合を宣言する任意のマニフェスト) を参照）。
 
 ```bash
 aidlc system workspace-sync [--force]
+aidlc system workspace-sync --write-manifest
 ```
+
+`--write-manifest` は検出したリポジトリから一覧を作ります。`aidlc/` があればその中です。各子リポジトリを載せ、ワークスペース自身が唯一のコードリポジトリなら `"path": "."` で載せます。各 `origin` の向き先を読み取り、ユーザー名やトークンを除いたアドレスを記録します。リモートの設定は変更しません。既存の `repos.json` はそのままにします。ただし `intent add-repo` がワークスペース自身（`"path": "."`）のために作ったままであれば、見つかったリポジトリを追記します。
+
+作業に初めてリポジトリを記録したときかチームを選んだとき、ステージの境界でクローンごとに一度実行を提案します。Unit を順に構築する場合は各 Unit のステージの最初の手順も境界です。一人で一つのリポジトリを扱うときは提案しません。`intent add-repo` がワークスペース自身のために作った `repos.json` がある場合も、検出したリポジトリを加えるか尋ねます。
 
 シェルに `aidlc` コマンドがない場合（コピーでインストールしたプロジェクトや、そのプロジェクトをチームメイトがクローンした場合）は、代わりに `bun .claude/tools/aidlc-workspace-sync.ts` を実行します。`.claude` は使用中のハーネスのフォルダに置き換えてください。
 
-突き合わせはワークスペースのロックで直列化します。ロックの生きた所有者が経過時間で刈り取られることはありません。その後、クローンと生成ファイルをステージする前に、読み取り専用の事前確認を実行します。生成物は、置き換えないリンクと、同じファイルシステム上の元に戻せる改名でインストールします。ステージ中に `.gitignore` や `aidlc.code-workspace` が変わった場合、または計画を読んだ後に `repos.json` が変わった場合、sync は古い状態を適用したり編集を上書きしたりせずに中止します。置き換えに成功した以前の生成ファイルは、確認できるよう、無視される `.aidlc-workspace-sync-recovery-*` ディレクトリの下に残ります。途中で止まった実行が残したステージング用の `.aidlc-workspace-sync-txn-*` フォルダも無視され、削除して構いません。ツールは、`repos.json` に宣言されているがディスクにないリポジトリをクローンし、ワークスペースの `.gitignore` の管理ブロックをリポジトリごとに 1 行の `/{name}/`（と、ツール自身の 2 つのフォルダのパターン）に書き直し、ルートと各子リポジトリを列挙する VSCode のマルチルートファイル `aidlc.code-workspace` を書きます。Copilot のプロジェクトでは、そのファイルは VS Code のエージェントのリクエスト上限 `"settings": { "chat.agent.maxRequests": 200 }` も持ちます。これは settings がまだないファイルに 1 回だけ追加され、その settings にすでにあるキーと値は保たれます（ファイルは書き直されるため、中のコメントは保たれません）。宣言された `branch` は、新しいクローンでチェックアウトされます。すでにディスクにあるリポジトリは、再クローンも切り替えもしません。そこでの不一致は advisory のままです。
+突き合わせはワークスペースのロックで直列化します。ロックの生きた所有者が経過時間で刈り取られることはありません。その後、クローンと生成ファイルをステージする前に、読み取り専用の事前確認を実行します。生成物は、置き換えないリンクと、同じファイルシステム上の元に戻せる改名でインストールします。ステージ中に `.gitignore` や `aidlc.code-workspace` が変わった場合、または計画を読んだ後に `repos.json` が変わった場合、sync は古い状態を適用したり編集を上書きしたりせずに中止します。置き換えに成功した以前の生成ファイルは、確認できるよう、無視される `.aidlc-workspace-sync-recovery-*` ディレクトリの下に残ります。途中で止まった実行が残したステージング用の `.aidlc-workspace-sync-txn-*` フォルダも無視され、削除して構いません。
 
-孤立したチェックアウト（ディスクにはあるが `repos.json` にない）は実行を止めます。`--force` を渡し、ツールがローカルだけの状態がないことを証明できる場合にだけ、アクティブな兄弟の集合から外します。その証明は、設定可能な status の既定値を上書きし、未追跡と無視されたファイルとディレクトリ（空のディレクトリを含む）、隠れたインデックスの状態、stash、ref と reflog、到達できない Git オブジェクト、リンクされた worktree、submodule、LFS のオブジェクトストアを含みます。キャッシュされたリモート追跡 ref を信用せずに実際の各リモートに問い合わせ、一致するオブジェクトグラフを隔離した探査領域へ fetch するので、宣伝されているが提供できない OID が削除を認可することはありません。ストレージやオブジェクトの alternates がそのチェックアウトに依存するローカルのリモートは、復旧手段として数えられません。
+`repos.json` に宣言され、ディスクにない各リポジトリは `path` の示すフォルダーにクローンします。`aidlc/repos.local.json` で指定していれば個人のパスを使います。ワークスペース外へのクローンはそのフォルダーの隣で準備するため、別のドライブでも使えます。削除できなかった、または中断で残った `.aidlc-workspace-sync-clone-<repo>-*` の作業フォルダーがあれば、手で削除できるよう 1 行で一度場所を伝えます。
+
+ワークスペースの `.gitignore` の管理ブロックは、ワークスペースの内側にチェックアウトした各リポジトリについて `/{path}/` を 1 行ずつとツール自身の二つのフォルダーパターンに書き直します。ワークスペース自体は除きます。ルートと各リポジトリのフォルダーを載せた VS Code 用マルチルートファイル `aidlc.code-workspace` を書きます。クローン元の `url` がないリポジトリはそのまま残して `url` の追加方法を 1 行で示します（終了コード `2`。`repos.json` の `org` は読んでも使いません）。`repos.local.json` で読めなかった行も一度伝えます。Copilot のプロジェクトでは、そのファイルは VS Code のエージェントのリクエスト上限 `"settings": { "chat.agent.maxRequests": 200 }` も持ちます。これは settings がまだないファイルに 1 回だけ追加され、その settings にすでにあるキーと値は保たれます（ファイルは書き直されるため、中のコメントは保たれません）。宣言された `branch` は、新しいクローンでチェックアウトされます。すでにディスクにあるリポジトリは、再クローンも切り替えもしません。そこでの不一致は advisory のままです。
+
+孤立したチェックアウト（自分の `.git` を持つ子フォルダーで、`repos.json` に名前も `path` による指定もないもの）は実行を止めます。`--force` を渡し、ツールがローカルだけの状態がないことを証明できる場合にだけ、アクティブな兄弟の集合から外します。その証明は、設定可能な status の既定値を上書きし、未追跡と無視されたファイルとディレクトリ（空のディレクトリを含む）、隠れたインデックスの状態、stash、ref と reflog、到達できない Git オブジェクト、リンクされた worktree、submodule、LFS のオブジェクトストアを含みます。キャッシュされたリモート追跡 ref を信用せずに実際の各リモートに問い合わせ、一致するオブジェクトグラフを隔離した探査領域へ fetch するので、宣伝されているが提供できない OID が削除を認可することはありません。ストレージやオブジェクトの alternates がそのチェックアウトに依存するローカルのリモートは、復旧手段として数えられません。
 
 生きたリモートの証明の後、チェックアウトはトランザクションの隔離領域へ移り、ローカルと生きたリモートの完全な証明をもう一度受けます。隔離したコピーは再帰的に削除されず、無視される `.aidlc-workspace-sync-recovery-*` ディレクトリの下に保持されます。そのため、すでにディレクトリを開いているプロセスが、証明と後片付けの間の遅い書込みを失うことはありません。保持されたチェックアウトと生成ファイルのバックアップを確認し、不要になったら復旧ディレクトリを手で削除してください。不確かなものはすべて、手動のレビューのために止めます。終了コード: `0` は完全に同期、`1` はブロックまたはエラー（生きたパスは変わらない）、`2` は同期したが advisory の警告が残る（例: 既存のチェックアウトのブランチの不一致）。
 
@@ -1610,11 +1848,11 @@ bun .claude/tools/aidlc-utility.ts select-plugins aidlc,test-pro
 
 コマンドは名前を検証し、`.claude/tools/data/harness.json` を書き、新しく無効にしたプラグインのマージ済みの寄与をコアのステージソースから取り除き（構造の追加は compose が書いたサイドカーで、差し込んだ文章はその番兵マーカーで。再び有効にすると次のセッション開始時に、Kiro CLI と opencode ではプラグインのフォルダを指定して `aidlc engine plugin sync --plugin-root <folder>` を実行したときに戻ります）、無効なノードを `enabled:false` にしたフルグラフを再コンパイルし、ステージとスコープのランナーを刈り込み／再生成し、生成されたスコープとステージの表（オーケストレータスキルの隣にある `tables.md`）を、1 つのトランザクションで更新します。`aidlc` はコアです。省くと、常に有効な Initialization ステージを除くコアの面が無効になります。アクティブなワークフローを立ち往生させる変更（そのスコープ、または計画内の未着手の EXECUTE ステージが、新しい選択で無効になるプラグインの所有）は、依存関係をそれぞれ示して拒否します。先にワークフローを完了またはアーカイブするか（保留したワークフローも再開時にそのプラグインを必要とします）、プラグインを有効のままにしてください。ベースのプラグインを外し、その上に作られたプラグインを残すと、そのプラグインは一時停止します。一覧は入力どおりに書かれ、そのプラグインもオフにするコマンドとともに、そのことを 1 行で一度だけ伝えます。ベースがオフの間、そのプラグインが加えるものは何も実行されず、`plugin list` はそれを `paused` と表示し、ベースをオンに戻すと次のセッション開始時に（Kiro CLI と opencode では、プラグインのフォルダを指定して `aidlc engine plugin sync --plugin-root <folder>` を実行したときに）戻ります。ベースをオンにする select は、どれが戻るかを一度だけ伝えます。
 
-`/aidlc plugin sync`（`aidlc engine plugin sync`）は、ホストのプラグインの一覧から、インストールされたプラグインの compose フックを実行し、終わると `plugin sync complete: <n> plugin(s)` を表示します。何度実行しても安全です。ベースのプラグインを先に compose し、次にその上に作られたプラグインを compose します（プラグインはコアと、マニフェストの `dependencies` で示す最大 1 つのベースの上に作られます）。ベースの上に compose できないプラグイン（インストールされていない、プラグインの版の範囲外、別のプラグインの上に作られている、ベースを 2 つ示している）は保留されます。sync はその理由を complete の行の後に 1 行で一度だけ伝え、ほかのプラグインはすべて compose して exit 0 で終わり、`--json` はそれを `data.held` に一覧します。`aidlc engine plugin list` と doctor は、sync がそれを compose するまでその行を保ちます。以前に compose した保留中のプラグインはそのまま残ります。2 回インストールされたプラグイン（古い `aidlc-<name>` のコピーが作り直したものの横にある）は作り直したものから compose され、sync は実行のたびに古いコピーの削除コマンドを示す 1 行を表示し、`--json` では `data.superseded` に一覧します。セッション開始フックが自分のプラグインだけを示すホストでは、フックはそのプラグインのインストール済みのベースを先に compose します。不正なエントリを含む一覧や、`hooks/compose.ts` のないプラグインのルートは、sync 全体を拒否して何が問題かを示すので、中途半端に compose されることはありません。`--plugin-root <dir>` は、`AIDLC_PLUGIN_ROOT` と同じく、compose するインストール済みのプラグインを示します。Kiro IDE のフォルダ配置のフックは、プラグイン自身のフォルダ `./.kiro/aidlc-plugins/<name>` を渡します。`--harness-dir <dir>` は、`AIDLC_HARNESS_DIR` と同じく、compose 先のハーネスのフォルダを示します。これは複数のハーネスをインストールしたプロジェクト向けです。Kiro CLI、Kiro IDE、Cursor、Copilot、opencode はインストールしたプラグインの一覧を持たないため、そこでプラグインのフォルダなしに sync しても何も compose されず、プロジェクトで compose された各プラグインのコマンドを示します。
+`/aidlc plugin sync`（`aidlc engine plugin sync`）は、ホストのプラグインの一覧から、インストールされたプラグインの compose フックを実行し、終わると `plugin sync complete: <n> plugin(s)` を表示します。何度実行しても安全です。ベースのプラグインを先に compose し、次にその上に作られたプラグインを compose します（プラグインはコアと、マニフェストの `dependencies` で示す最大 1 つのベースの上に作られます）。ベースの上に compose できないプラグイン（インストールされていない、プラグインの版の範囲外、別のプラグインの上に作られている、ベースを 2 つ示している）や、必要とする AI-DLC の版の範囲からこのプロジェクトが外れるプラグイン（`core@<range>` 依存、例えば `core@>=2.11.4` をプロジェクトの実行版と照合）は保留します。sync はその理由を complete 行の後に 1 行で一度だけ伝え（セッション開始時の同期なら、そのチャットでエージェントが次に発話する手順までこの行を保つ）、ほかのプラグインはすべて compose して exit 0 で終わり、`--json` はそれを `data.held` に一覧します。`aidlc engine plugin list` と doctor は、sync がそれを compose するまでその行を保ちます。以前に compose した保留中のプラグインはそのまま残ります。2 回インストールされたプラグイン（古い `aidlc-<name>` のコピーが作り直したものの横にある）は作り直したものから compose され、sync は実行のたびに古いコピーの削除コマンドを示す 1 行を表示し、`--json` では `data.superseded` に一覧します。セッション開始フックが自分のプラグインだけを示すホストでは、フックはそのプラグインのインストール済みのベースを先に compose します。不正なエントリを含む一覧や、`hooks/compose.ts` のないプラグインのルートは、sync 全体を拒否して何が問題かを示すので、中途半端に compose されることはありません。`--plugin-root <dir>` は、`AIDLC_PLUGIN_ROOT` と同じく、compose するインストール済みのプラグインを示します。Kiro IDE のフォルダ配置のフックは、プラグイン自身のフォルダ `./.kiro/aidlc-plugins/<name>` を渡します。`--harness-dir <dir>` は、`AIDLC_HARNESS_DIR` と同じく、compose 先のハーネスのフォルダを示します。これは複数のハーネスをインストールしたプロジェクト向けです。Kiro CLI、Kiro IDE、Cursor、Copilot、opencode はインストールしたプラグインの一覧を持たないため、そこでプラグインのフォルダなしに sync しても何も compose されず、プロジェクトで compose された各プラグインのコマンドを示します。
 
 ```text
 $ aidlc engine plugin sync
-aidlc engine plugin: Nothing synced: this tool keeps no list of your plugins, so name each one's folder: `aidlc engine plugin sync --plugin-root <test-pro's folder>`.
+Kiro CLI doesn't tell AI-DLC which plugins you have, so nothing was updated. Run this once for each plugin, with the folder that plugin is in: `aidlc engine plugin sync --plugin-root <test-pro's folder>`.
 ```
 
 プロジェクトで別のハーネスが先に来る場合（たとえば `.kiro` の横に `.claude` フォルダがある場合）、ネイティブの `aidlc` はそちらに compose するので、コマンドはハーネスも示します: `aidlc engine plugin sync --harness-dir .kiro --plugin-root <test-pro's folder>`。
@@ -1680,7 +1918,7 @@ Next time: /aidlc --scope quick-fix "<what to build>"
 
 `next --scope <scope> --skip <slug,...> --add <slug,...> -- "<description>"` は、この作業のためだけにステージを外したり加えたりして、`<scope>` 上にワークフローを作ります。コンダクターはカスタムの合成計画のためにこれらを渡し、あなたが入力することもできます。計画を名指さない依頼と一緒に入力した場合、それらは計画の質問でのあなたのものになります。Go ahead は提案された計画をそれらとともに作り、その一覧から選んだ別の計画も同様です（計画がすでに外しているステージや、すでに実行するステージは、その計画では変更の対象から外れます）。Tailor a plan はそれらをコンポーザーに渡すので、示される計画はそれらを含みます。各 slug はステージを指していなければなりません。初期化のステージ、両方の一覧にあるステージ、スコープがすでに行う変更（スコープがスキップするステージの `--skip`）は、何かが作られる前に拒否します。作業の状態は `Plan: <name>` を記録し（`--plan-name <name>`。コンダクターはコンポーザーが提案した名前とともにこれを渡します。小文字の英字、数字、ハイフン。付けなければ `tailored plan`）、スコープファイルは書かれません。コンダクターが **Approve and save as scope** のために渡す `--save-as <name>` を付けると、作成はその計画をその名前のスコープとしても保存します。その保存は [`scope save`](#aidlc-engine-scope-save---keep-a-plan-as-a-scope) が行います。使われている名前や、スコープの名前にできない名前は、何かが作られる前に拒否されます。実行中のワークフローでは、`/aidlc --skip <slug,...>` と `/aidlc --add <slug,...>` が `recompose` を通じて残りのステージをすぐに変え、承認の質問はありません（ステージを名指ししたのはあなたです）。何が変わったかと戻し方を 1 行で伝えます。同じコマンドで入力したスコープや設定が先に適用されます。名指ししたステージがすでに始まっている場合（進行中、変更を頼んだ後の改訂中、または自身の承認の質問で待機中）は、ステージの種類にかかわらずその場でスキップされ、作業は続きます。それが計画の最後のステージだった場合は作業が終わります（戻し方は、`/aidlc --stage <slug> --single` で単独で実行することです）。開いているゲートで同じメッセージに入力した承認も記録されるので、両方が一度ずつ起きます（複数のステージを示した質問では、「skip Functional Design and approve the rest」はスキップしなかったものをまとめて承認します）。Construction が Unit を 1 つずつ実行している間は、Unit がいるステップを、あなたの言葉に従って、その Unit だけ、またはここからすべての Unit についてスキップします（Unit を名指さないスキップは、ここからすべての Unit についてです）。1 つの Unit についての戻し方は `/aidlc --stage <slug> --unit <unit>` で、コードのステップをスキップした Unit にはチェックポイントがありません。チームの main チェックアウト自身がすべての Unit を作業する場合も、同じようにスキップを扱います。Unit の歩みの後のステップ、または Build and Test のようなその後のステージは、すべての Unit について計画から外れます。加えたステージを作業がちょうど通り過ぎたところで、その後の何も始まっていない場合（「Approve, and add User Stories next」で承認が先に記録された場合）、そのステージは戻されて次に実行されます。加える操作が先に来た場合と同じです。計画が受け入れられない反転は、代わりにできることとともに拒否します。
 
-スキップの後、その 1 行が示す元に戻す方法は、変更が名指した最も早いステージを作業が過ぎるまで（加えたステージなら、そのステージが始まるまで）、または計画にその後のものがない場合は作業が完了するまで有効で、その行はどちらかを伝えます。Construction が Unit を 1 つずつ実行している間、すべての Unit について計画から外した Unit の歩みのステップは、歩みの後の最初のステージが始まるまで有効です。作業はすべての Unit が終わるまで歩みに留まるためです。作業がまだ実行すべき Reverse Engineering は、最初の Construction ステージが始まるまで有効です。その後は、スキップしたステージは `/aidlc --stage <slug> --single` で単独で実行します。直前のステージの開いているゲートで入力したスキップは、その方法だけを示します。そのゲートを承認すると（同じ返答で普通そうします）、作業はすぐにそれを過ぎるためです。
+スキップの後、その 1 行が示す元に戻す方法は、変更が名指した最も早いステージを作業が過ぎるまで（加えたステージなら、そのステージが始まるまで）、または計画にその後のものがない場合は作業が完了するまで有効で、その行はどちらかを伝えます。後続のステージも挙げる場合は、通常そこで使う文書を作るどのステージをスキップしたかを示し、手元にあるものを使って進むと伝えます。Construction が Unit を 1 つずつ実行している間、すべての Unit について計画から外した Unit の歩みのステップは、歩みの後の最初のステージが始まるまで有効です。作業はすべての Unit が終わるまで歩みに留まるためです。作業がまだ実行すべき Reverse Engineering は、最初の Construction ステージが始まるまで有効です。その後は、スキップしたステージは `/aidlc --stage <slug> --single` で単独で実行します。直前のステージの開いているゲートで入力したスキップは、その方法だけを示します。そのゲートを承認すると（同じ返答で普通そうします）、作業はすぐにそれを過ぎるためです。
 
 `--depth` と `--test-strategy` は、正確に `minimal`、`standard`、`comprehensive` のいずれかを取ります。`next` はコマンドを示す前に、それ以外の値を拒否します。
 

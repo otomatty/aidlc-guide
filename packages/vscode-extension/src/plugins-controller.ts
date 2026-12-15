@@ -18,6 +18,7 @@ import {
   runSetupProcess,
   type SetupRunner,
 } from "./native-setup.ts";
+import { pluginSyncResult } from "./plugin-sync-result.ts";
 import { storePluginPackage } from "./plugin-store.ts";
 import {
   canAct,
@@ -189,6 +190,7 @@ export function createPluginsController(deps: PluginsControllerDeps): PluginsCon
       );
       signal.throwIfAborted();
       if (result.code !== 0) throw new StepError(failureMessage(result.stdout, result.stderr));
+      return result.stdout;
     };
     const select = (names: string[]) =>
       cli(["plugin", "select", names.join(","), "--project-dir", deps.root]);
@@ -202,9 +204,11 @@ export function createPluginsController(deps: PluginsControllerDeps): PluginsCon
       progress("プラグインの元パッケージを用意しています");
       const stored = await storePluginPackage(deps.bundles, deps.store, plugin);
       progress("AI-DLC に組み込んでいます");
-      await cli(["plugin", "sync", "--project-dir", deps.root, "--json"], {
+      const output = await cli(["plugin", "sync", "--project-dir", deps.root, "--json"], {
         AIDLC_PLUGIN_ROOT: stored,
       });
+      const { held } = pluginSyncResult(output, plugin.name);
+      if (held) throw new StepError(held, true);
     }
 
     let selected: string[] | null = null;

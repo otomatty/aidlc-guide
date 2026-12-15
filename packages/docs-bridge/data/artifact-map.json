@@ -1,5 +1,5 @@
 {
-  "sourceVersion": "aidlc 2.11.5 (State Version 8)",
+  "sourceVersion": "aidlc 2.12.0 (State Version 8)",
   "generator": "scripts/build-artifact-map.ts",
   "stages": {
     "workspace-scaffold": {
@@ -423,8 +423,8 @@
         "team-practices": {
           "fileName": "team-practices.md",
           "descriptions": {
-            "en": "descriptive, team-voice prose. Five sections matching team.md headings: Way of Working, Walking Skeleton, Testing Posture, Deployment, Code Style. Testing Posture carries structured Methodology: tdd|bdd|atdd|test-after|custom and Ordering: ... bullets; coverage/tooling/scope notes remain additional prose. The Methodology value is one of those five and nothing else, with its reasons in a separate Methodology evidence: bullet: the gate does not open on a value Code Generation could not read, and practices-promote splits a value given with its reasons (\"test-after (because ...)\") into the bare value and that bullet before it writes team.md. Reasons that name a second methodology describe a mix, which is custom, so that value is never split.",
-            "ja": "記述的、チームの声の散文。team.md の見出しに揃えた 5 節: Way of Working、Walking Skeleton、Testing Posture、Deployment、Code Style。Testing Posture は構造化した Methodology: tdd|bdd|atdd|test-after|custom と Ordering: ... の箇条を運び、カバレッジ／ツール／スコープの注記は追加の散文のままです。Methodology の値はこの 5 つのいずれかだけで、理由は別の Methodology evidence: の箇条に書きます。Code Generation が読めない値ではゲートは開きません。practices-promote は、理由付きで与えられた値（「test-after (because ...)」）を、team.md へ書く前に素の値とその箇条へ分けます。2 つ目の方法論に触れる理由は混在を表すので custom であり、その値が分けられることは決してありません。"
+            "en": "descriptive, team-voice prose. Five sections matching team.md headings: Way of Working, Walking Skeleton, Testing Posture, Deployment, Code Style. Way of Working carries the Integration branch: <branch> line team work reads and, when the team's answer says how changes reach that branch, the Changes reach main: by pull request|by direct push line the share question reads; where the work's code is in repos of its own and this checkout is on another branch, the gate says which branch Approve names for AI-DLC's records and plan (practicesBranchOffCheckout in aidlc-unit.ts). Testing Posture carries structured Methodology: tdd|bdd|atdd|test-after|custom and Ordering: ... bullets; coverage/tooling/scope notes remain additional prose. The Methodology value is one of those five and nothing else, with its reasons in a separate Methodology evidence: bullet: the gate does not open on a value Code Generation could not read, and practices-promote splits a value given with its reasons (\"test-after (because ...)\") into the bare value and that bullet before it writes team.md. Reasons that name a second methodology describe a mix, which is custom, so that value is never split.",
+            "ja": "チームの言葉で作業方法を説明します。team.md と同じ Way of Working、Walking Skeleton、Testing Posture、Deployment、Code Style の 5 節で構成します。Way of Working にはチーム作業で参照する Integration branch: <branch> を記載します。チームの回答にそのブランチへの反映方法があれば、共有時の質問で参照する Changes reach main: by pull request|by direct push も記載します。実装用のリポジトリが別にあり、このチェックアウトが異なるブランチにある場合、承認するとどのブランチが AI-DLC の記録と計画の対象になるかをゲートで示します（aidlc-unit.ts の practicesBranchOffCheckout）。Testing Posture には Methodology: tdd|bdd|atdd|test-after|custom と Ordering: ... を箇条書きにし、カバレッジ、ツール、スコープの補足は文章で記載します。Methodology の値はこの 5 種のいずれかとし、理由は別の Methodology evidence: 項目に書きます。Code Generation が読めない値ではゲートが開きません。「test-after (because ...)」のように値と理由が一緒に書かれている場合、practices-promote は team.md に保存する前に値と理由を分けます。理由が別の方法論にも言及していれば、複数の方法を組み合わせる custom として扱い、分割しません。"
           }
         },
         "discovered-rules": {
@@ -629,15 +629,15 @@
         "unit-of-work": {
           "fileName": "unit-of-work.md",
           "descriptions": {
-            "en": "Unit definitions (name, description, boundaries), responsibilities, deployment model per Unit (standalone/shared/embedded), relative complexity estimate (S/M/L/XL), unit kind (service/spec/ui/packaging/library, drives which construction design artifacts apply), implementation notes and constraints",
-            "ja": "ユニット定義（名前、説明、境界）、責任、ユニットごとのデプロイモデル（standalone / shared / embedded）、相対複雑さの見積もり（S/M/L/XL）、ユニット kind（service / spec / ui / packaging / library。どの Construction 設計成果物が効くかを駆動）、実装注記と制約"
+            "en": "Unit definitions (name, description, boundaries), responsibilities, deployment model per Unit (standalone/shared/embedded), relative complexity estimate (S/M/L/XL), unit kind (service/spec/ui/packaging/library, drives which construction design artifacts apply), implementation notes and constraints, and, when the work records repos, each Unit's likely repos (a repo, or a folder inside one big repo; a guide only)",
+            "ja": "ユニット定義（名前、説明、境界）、責務、デプロイ方式（standalone / shared / embedded）、相対的な複雑さ（S/M/L/XL）、適用する Construction 設計成果物を決める種別（service / spec / ui / packaging / library）、実装上の注意と制約を記載します。リポジトリを登録している作業では、各 Unit が使いそうなリポジトリや大規模リポジトリ内のフォルダーも目安として記載します。"
           }
         },
         "unit-of-work-dependency": {
           "fileName": "unit-of-work-dependency.md",
           "descriptions": {
-            "en": "Dependency DAG between Units (directed edges, cycle-free), integration points (APIs/shared data/events), parallel development opportunities (sets of Units with no dependency between them). Topology only, economic path-choice (recommended order, critical path) is 2.9's job. The fenced yaml edge block mirrors the DAG and may tag each unit with an optional kind: (see Runtime graph bolt_dag.units[].kind)",
-            "ja": "ユニット間の依存 DAG（有向辺、循環なし）、統合点（API／共有データ／イベント）、並行開発の機会（互いの依存が無いユニット集合）。トポロジのみ。経済的な道の選択（推奨順、クリティカルパス）は 2.9 の仕事。囲み yaml 辺ブロックは DAG を鏡写しし、各ユニットに任意の kind: を付けられます（Runtime graph の bolt_dag.units[].kind）"
+            "en": "Dependency DAG between Units (directed edges, cycle-free), integration points (APIs/shared data/events), parallel development opportunities (sets of Units with no dependency between them). Topology only, economic path-choice (recommended order, critical path) is 2.9's job. The fenced yaml edge block mirrors the DAG and may tag each unit with an optional kind: (see Runtime graph bolt_dag.units[].kind) and its likely repos as repos: (a guide; a name the work does not record is said once after the stage and kept as written)",
+            "ja": "Unit 間の依存 DAG（向きがあり循環しないグラフ）、統合点（API、共有データ、イベント）、並行実装できる互いに依存しない Unit の集合を示します。ここでは接続関係を定め、推奨順やクリティカルパスの選択は 2.9 で行います。コードフェンス内の yaml ブロックにも同じ依存関係を記入し、Unit ごとに任意の kind:（Runtime graph の bolt_dag.units[].kind）と、候補リポジトリの repos: を指定できます。後者は目安です。未登録の名前があれば、ステージ終了時に一度知らせ、記載はそのまま残します。"
           }
         },
         "unit-of-work-story-map": {

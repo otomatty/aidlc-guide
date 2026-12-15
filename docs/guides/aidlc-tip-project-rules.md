@@ -2,7 +2,7 @@
 
 [Tips一覧へ](./aidlc-workflows-tips.md)
 
-対象: 2.11.0・2.11.1・Claude Code。内容確認: 2026年10月22日。
+対象は Claude Code での 2.11.0・2.11.1・2.12.0 です。2026年12月15日に確認しました。
 
 Claude Codeでは、AI-DLCの `.claude/CLAUDE.md` が参照する `.claude/rules/aidlc.md` を通して、アクティブなspaceの `memory/project.md` などを会話のルールとして読み込みます。特定のステージだけで使うファイルではありません。
 
@@ -15,6 +15,10 @@ Claude Codeでは、AI-DLCの `.claude/CLAUDE.md` が参照する `.claude/rules
 ルールの解決結果はグラフに保持されます。実行中に変更した場合は、その内容を再読込し、適用ルールを確認してから続けるようチャットで伝えてください。ファイル保存だけで現在の会話や実行中の指示が即座に差し替わったとは判断しません。
 
 2.11.0のClaude Codeでは、セッション開始時からmemoryのファイルが変わっていない間、エンジンはステージ指示にルールの全文を再送せず、会話が保持しているルールを示すだけにします。会話の途中でファイルを編集した後は、次のステージ指示に全文を含めます。
+
+## 2.12.0 でのコピー先
+
+Claude Code が読むコピーは `aidlc/.aidlc-engine/active-memory/` に移りました。編集するのは従来どおり `aidlc/spaces/<space>/memory/project.md` です。コピー先への手作業での移動は不要です。
 
 ## 2.11.1での追記
 

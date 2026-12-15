@@ -45,6 +45,8 @@ export {
 } from "@andon/core-utils";
 export { readAllAuditEvents, readAuditEvents } from "./audit/events.ts";
 export { getEffectiveness } from "./effectiveness/read.ts";
+export { recordDirMatches } from "./intents/order.ts";
+export { readIntentRegistry } from "./intents/registry.ts";
 export {
   isSpaceName,
   isSwitchableSpaceName,
@@ -374,10 +376,14 @@ export {
   type HarnessConflict,
   type HarnessDetectResult,
   type HarnessId,
+  type HarnessProjection,
   harnessVersionRel,
+  isCopyProjection,
   type NativeProjection,
   parseAidlcVersionSource,
   readAllWorkspaceAidlcVersions,
+  readHarnessInventory,
+  readHarnessProjections,
   readNativeProjections,
   type WorkspaceAidlcVersion,
 } from "./version/harness.ts";

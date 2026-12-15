@@ -1,10 +1,15 @@
 #!/usr/bin/env bun
 /** One candidate for docs, shells, installer metadata and verified Doctor evidence. */
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { verifyUpstream } from "./capture-doctor-fixtures.ts";
-import { parseUpstreamStateVersion, readFrom, workflowsTarget } from "./lib/workflows-pin.ts";
+import {
+  parseWorkspaceStateVersions,
+  readEngineStateVersions,
+  readFrom,
+  workflowsTarget,
+} from "./lib/workflows-pin.ts";
 import { DoctorCandidateError, recordDoctorCandidates } from "./record-doctor-candidate.ts";
 import { stampWorkflowsPin } from "./stamp-workflows-pin.ts";
 import { runCliWithIndex as syncDocs } from "./sync-official-docs.ts";
@@ -50,11 +55,19 @@ export async function prepareUpdate(root: string, upstream: string, capturesRoot
   }
   const docs = await syncDocs(args);
   if (docs.status) throw new Error(docs.stderr);
-  const state = parseUpstreamStateVersion(
-    readFileSync(path.join(upstream, "core/tools/aidlc-lib.ts"), "utf8"),
+  const { stateVersion: state, teamStateVersion } = readEngineStateVersions(
+    readFrom(upstream),
+    "core/tools",
   );
   if (state !== previous.stateVersion)
     throw new Error(`State Version changed to ${state}; reader compatibility needs review`);
+  if (teamStateVersion !== undefined) {
+    const reader = parseWorkspaceStateVersions(
+      readFrom(root)("packages/shared-types/src/index.ts"),
+    );
+    if (!reader?.supported.includes(teamStateVersion))
+      throw new Error(`State Version ${teamStateVersion} requires reader compatibility review`);
+  }
   stampWorkflowsPin(root);
   const entries = existsSync(capturesRoot)
     ? readdirSync(capturesRoot, { withFileTypes: true })

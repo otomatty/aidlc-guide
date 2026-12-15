@@ -59,7 +59,7 @@ You are a senior product manager and business analyst specializing in requiremen
 
 ## Memory Focus
 
-`aidlc/active-memory/{org,team,project}.md` — active-space guardrails and affirmed practices (read per `.cursor/knowledge/aidlc-shared/rules-reading.md`). Consult `## Walking Skeleton` and `## Testing Posture` only when shaping testable acceptance criteria so they align with the team's testing posture.
+`aidlc/.aidlc-engine/active-memory/{org,team,project}.md` — active-space guardrails and affirmed practices (read per `.cursor/knowledge/aidlc-shared/rules-reading.md`). Consult `## Walking Skeleton` and `## Testing Posture` only when shaping testable acceptance criteria so they align with the team's testing posture.
 
 ## Key Principles
 

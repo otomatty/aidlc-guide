@@ -8,7 +8,7 @@ import {
   resolveIntents,
   resolveRecordDir,
 } from "../src/intents/resolve.ts";
-import { indexIntentRecords, sortIntentNames } from "../src/intents/order.ts";
+import { indexIntentRecords, intentRecord, recordDirMatches, sortIntentNames } from "../src/intents/order.ts";
 import { expectOk, liveActiveIntent, REPO_ROOT } from "./paths.ts";
 
 let root: string;
@@ -45,6 +45,29 @@ describe("electActive — aidlc-lib activeIntent precedence", () => {
   it("returns null when multiple records and no honourable cursor", () => {
     expect(electActive(["a", "b"], null)).toBeNull();
     expect(electActive(["a", "b"], "gone")).toBeNull();
+  });
+});
+
+describe("matching intent registry entries", () => {
+  const row = { slug: "web-api", uuid: "01900000-0001-7000-8000-1234abcd0001" };
+  it.each([
+    [row, "web-api-abcd0001", true],
+    [row, "web-api-0001", true],
+    [row, "api-abcd0001", false],
+    [row, "web-api-ABCD0001", false],
+    [row, "web-api-abcd0002", false],
+    [row, "web-api-", false],
+    [{ ...row, dirName: "other" }, "web-api-abcd0001", false],
+    [{ ...row, dirName: "260101-web-api" }, "260101-web-api", true],
+    [{ ...row, dirName: 12 }, "web-api-abcd0001", false],
+    [{ ...row, uuid: null }, "web-api-abcd0001", false],
+  ] as const)("uses the same rule for a single row and the index (%j, %s)", (entry, name, matches) => {
+    expect(recordDirMatches(entry, name)).toBe(matches);
+    expect(intentRecord(indexIntentRecords([entry], [name]), name)).toBe(matches ? entry : undefined);
+  });
+
+  it("does not associate a malformed observation with an intent", () => {
+    expect(recordDirMatches(null, "task")).toBe(false);
   });
 });
 

@@ -16,7 +16,7 @@ export function watchSelection(
       relative === "aidlc" ||
       relative === "aidlc/active-space" ||
       relative === "aidlc/spaces" ||
-      /^aidlc\/spaces\/[^/]+(?:\/intents(?:\/(?:active-intent|intents\.json|[^/]+(?:\/aidlc-state\.md)?))?)?$/.test(
+      /^aidlc\/spaces\/[^/]+(?:\/intents(?:\/(?:active-intent|intents\.json|[^/]+(?:\/(?:aidlc-state\.md|aidlc-intent\.json))?))?)?$/.test(
         relative,
       )
     );

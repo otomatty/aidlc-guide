@@ -85,6 +85,15 @@ describe("pluginStatuses", () => {
 });
 
 describe("unfinishedWorkflows", () => {
+  it("includes a Unit build absent from intents.json and skips an archived build", async () => {
+    const dir = "aidlc/spaces/team/intents";
+    write(`${dir}/billing/aidlc-state.md`, "state");
+    write(`${dir}/billing/aidlc-intent.json`, { uuid: "a", status: "in-flight" });
+    write(`${dir}/done/aidlc-state.md`, "state");
+    write(`${dir}/done/aidlc-intent.json`, { uuid: "b", status: "archived" });
+    expect(await unfinishedWorkflows(root)).toEqual(["team/billing"]);
+  });
+
   it("lists intents that are neither complete nor archived, in every space", async () => {
     write("aidlc/spaces/default/intents/intents.json", [
       { dirName: "260101-a", status: "complete" },

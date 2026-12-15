@@ -42,7 +42,7 @@ The full-lifecycle scope for new feature work at practical depth. ...
 | `name` | はい | スコープ名。コアのファイルは `aidlc-<name>.md`、プラグインのスコープファイルは `name` と等しい語幹を使います。 |
 | `depth` | はい | 既定の詳細度 — `Minimal`、`Standard`、`Comprehensive`。 |
 | `testStrategy` | いいえ | 深さとは独立にテスト量を上書きします。既定では `depth` に一致します。 |
-| `review_cap` | いいえ | このスコープでのレビュークラスの上限: `adversarial`、`advisory`、`none`。無い場合、スコープレベルでの引き下げはありません。上限はステージの `review_class` を下げられますが、上げることは決してできません。作業単位の `--review` レベルは、その作業についてこの上限を置き換えます。自律スウォームのレビューは、ステージが宣言したクラスを保ちます。 |
+| `review_cap` | いいえ | このスコープでのレビュークラスの上限: `adversarial`、`advisory`、`none`。無い場合、スコープレベルでの引き下げはありません。上限はステージの `review_class` を下げられますが、上げることは決してできません。作業単位の `--review` レベルは、その作業についてこの上限を置き換えます。スウォームのレビューは、ステージが宣言したクラスを保ちます。 |
 | `keywords` | いいえ | `/aidlc <自由文>` の計画をエージェントが提案するときに読むヒント語（ツールが照合することはありません）。フラットな文字列リストはブロック形式（`- item`）でもフロー形式（`[item, item]`）でも構いません。空リストはオプトアウトです。 |
 | `description` | いいえ | `/aidlc --help` に表示される 1 行説明。（オーケストレータースキルの隣にある `tables.md` のコンパイル済みスコープ表は Scope / Depth / TestStrategy / EXECUTE / Total のみを表示し、説明は含みません。） |
 | `skeleton` | いいえ | 実践がスコープ依存のとき、`on` はこのスコープをウォーキングスケルトンの儀式に参加させます。`off` または省略はオプトアウトです。 |
@@ -54,10 +54,10 @@ The full-lifecycle scope for new feature work at practical depth. ...
 | `sensors` | いいえ | `on` または `off`。センサーの実行とセンサーのゲート検査を制御します。省略時は on です。インテント単位の上書き: `/aidlc --sensors on\|off`。全体のキルスイッチ: `AIDLC_DISABLE_SENSORS=1`。 |
 | `learnings` | いいえ | `on` または `off`。ステージの学びの読み書きの儀式を制御します。省略時は on です。インテント単位の上書き: `/aidlc --learnings on\|off`。全体のキルスイッチ: `AIDLC_DISABLE_LEARNINGS=1`。 |
 | `summary_confirmation` | いいえ | `on` または `off`。ステージ承認ではなく、出力前の別個の要約確認を制御します。省略時は on です。インテント単位の上書き: `/aidlc --summary-confirmation on\|off`。全体のキルスイッチ: `AIDLC_DISABLE_SUMMARY_CONFIRMATION=1`。このスコープのスカラー値は、ステージの `required` / `if-present` の宣言とは別物です。 |
-| `plan_approval` | いいえ | `on` または `off`。Code Generation が各コード計画を作る前に、本人にその承認を求めるかどうか。`off` では、計画を名指しする 1 行を示したあと、書かれたとおりに計画を作り、`PLAN_APPROVAL_SKIPPED` を記録します。その 1 行は、いつでも計画に目を通すよう頼めることを本人に伝えます。省略時は on です。出荷時の既定は、`express` と `poc` が off、それ以外が on です。インテント単位の上書き: `/aidlc --plan-approval on\|off`（off にできるのは本人だけ）。全体のキルスイッチ: `AIDLC_DISABLE_PLAN_APPROVAL_GUARD=1`。`Mode: strict` を保持するメモリの `## Guard Policy` セクションは、このキーより優先してこれを on に保ち、キルスイッチはそのロックより優先します。[計画承認](../guide/13-customization.md#plan-approval) を参照してください。 |
+| `plan_approval` | いいえ | `on` または `off`。Code Generation が各コード計画を作る前に、本人にその承認を求めるかどうか。`off` では、計画を名指しする 1 行を示したあと、書かれたとおりに計画を作り、`PLAN_APPROVAL_SKIPPED` を記録します。その 1 行は、いつでも計画に目を通すよう頼めることを本人に伝えます。省略時は on です。出荷時の既定は、`express` と `poc` が off、それ以外が on です。インテント単位の上書き: `/aidlc --plan-approval on\|off`（off にできるのは本人だけ）。全体のキルスイッチ: `AIDLC_DISABLE_PLAN_APPROVAL_GUARD=1`。`Mode: strict` を保持するメモリの `## Guard Policy` セクションは、このキーより優先してこれを on に保ち、キルスイッチはそのロックより優先します。[計画承認](../guide/13-customization.md#計画承認plan-approval) を参照してください。 |
 | `collaborators` | いいえ | `on` または `off`。ステージを支援エージェント（協働者）と一緒に実行するか、リードだけで実行するか。`off` では、エンジンがすべてのステージに空の実効 `support_agents` を渡すので、どのトポロジーでもリードが単独で実行します。互いに見えないサブエージェントのスポークもモブのラウンドもなく、パイプラインのリードが唯一かつ最後のリンクになります（チェーンが分担するはずだった成果物をリードが作成します）。ステージに書かれた `support_agents` の一覧には手を付けないので、on に戻せば完全なアンサンブルが再び有効になります。レビュアーの仕組みは独立しており、影響を受けません。省略時は on です。出荷時の既定は、`enterprise` が on、他の 10 個が off です。最初の実行は軽量にし、チームが意図して協働者を再び有効にするためです。インテント単位の上書き: `/aidlc --collaborators on\|off`。全体のキルスイッチ: `AIDLC_DISABLE_COLLABORATORS=1`。 |
 
-ローダーは、ファイルをまたいでスコープ `name` が重複することを拒否し、エラーで両方のファイルを名指しします。不正なセレモニーの値は、ファイル、キー、許される 2 つの値を示して拒否されます。解決の順序は、キルスイッチ（`1`）→ 有効なインテントの行 → スコープの既定値 → on です。出荷されるどのスコープも、既定値に頼らず 5 つのセレモニーキーをすべて明示的に宣言します。classic はセンサー、学び、計画承認を on、要約確認を off と宣言し、bugfix はセンサーと計画承認を on、学びと要約確認を off と宣言し、express はその 4 つをすべて off と宣言し、poc は計画承認を off、他の 3 つを on と宣言し、残りの 7 つはその 4 つを on と宣言します。`collaborators` は `enterprise` でだけ on で、他のすべてのスコープでは off です。classic のゲート付きの流れは、さらにレビューを 1 回の advisory パスに制限し、ウォーキングスケルトンの儀式を無効にします。一方、明示的な自律実行では、マージ前のレビュー 1 回を維持します。
+ローダーは、ファイルをまたいでスコープ `name` が重複することを拒否し、エラーで両方のファイルを名指しします。不正なセレモニーの値は、ファイル、キー、許される 2 つの値を示して拒否されます。解決の順序は、キルスイッチ（`1`）→ 有効なインテントの行 → スコープの既定値 → on です。出荷されるどのスコープも、既定値に頼らず 5 つのセレモニーキーをすべて明示的に宣言します。classic はセンサー、学び、計画承認を on、要約確認を off と宣言し、bugfix はセンサーと計画承認を on、学びと要約確認を off と宣言し、express はその 4 つをすべて off と宣言し、poc は計画承認を off、他の 3 つを on と宣言し、残りの 7 つはその 4 つを on と宣言します。`collaborators` は `enterprise` でだけ on で、他のすべてのスコープでは off です。classic のゲート付きの流れは、さらにレビューを 1 回の advisory パスに制限し、ウォーキングスケルトンの儀式を無効にします。スウォームが構築する Unit のレビューではステージ本来のクラスを維持します。
 
 Express はセンサー、学び、要約確認を off にします。インテントごとに [`/aidlc --sensors on|off`](../guide/12-cli-commands.md#aidlc---sensors--learnings--summary-confirmation手続きの切り替え)、
 [`/aidlc --learnings on|off`](../guide/12-cli-commands.md#aidlc---sensors--learnings--summary-confirmation手続きの切り替え)、
@@ -160,7 +160,7 @@ scopes:
 調整はもっと小さな編集ですが、着地するのはスコープではなくステージです。よくあるのは 2 つです。
 
 - **ステージを出し入れする。** ステージの `scopes:` 一覧でスコープ名を追加・削除します。たとえば、初版から監視を設定するチームなら、`observability-setup` の `scopes:` に `mvp` を追加します。タグの変更後は `bun scripts/package.ts` で再生成し、`--doctor` を実行してください。
-- **既定の深さ・テスト戦略・レビュー上限を変える。** スコープの `core/scopes/aidlc-<name>.md` のフロントマターで `depth` を調整し、`testStrategy` を追加／削除し、`review_cap` を追加／削除します。前の 2 つは成果物とテストの量を再較正し、`review_cap` はステージのレビュークラスを `adversarial`・`advisory`・`none` へ下げます（上げることは決してありません）。各スコープが自分の既定値を持つため、変更はそのスコープを選ぶすべてのワークフローに適用されます。実行ごとの `--depth`、`--test-strategy`、`--review` は、対応する振る舞いをさらに下げられます。
+- **既定の深さ・テスト戦略・レビュー上限を変える。** スコープの `core/scopes/aidlc-<name>.md` のフロントマターで `depth` を調整し、`testStrategy` を追加／削除し、`review_cap` を追加／削除します。前の 2 つは成果物とテストの量を再較正し、`review_cap` はステージのレビュークラスを `adversarial`・`advisory`・`none` へ下げます（上げることは決してありません）。各スコープが自分の既定値を持つため、変更はそのスコープを選ぶすべてのワークフローに適用されます。実行ごとの `--depth`、`--test-strategy`、`--review` は、対応する振る舞いをさらに下げられます。スウォームが構築する Unit のレビューではステージ本来のクラスを維持します。
 - **セレモニーの既定値を変える。** スコープファイルで `sensors`、`learnings`、`summary_confirmation`、`plan_approval`、`collaborators` を `on` または `off` に設定します。既存のインテントの行は、その選択を保ちます。スコープの変更はスコープ由来の行を更新しますが、インテント単位の上書きは保ちます。各コード計画を尋ねずに作る `plan_approval: off` と、すべてのステージをリードだけで実行する `collaborators: off` を除き、どのセレモニースイッチもステージ承認、人間のターンの権限、監査、チームの書き込み保護、レビュアーを取り除きません。
 
 いずれにせよ、上の手順 3 の「再生成と doctor」の対が当てはまります。編集は小さく、検証は同じです。

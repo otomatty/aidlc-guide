@@ -109,10 +109,10 @@ describe("saveAnswer (S-AV-1)", () => {
   });
 
   it("names the version when the re-read hits an unsupported workspace", async () => {
-    stubExchange({ ok: true }, 200, { unsupported: true, version: "9" });
+    stubExchange({ ok: true }, 200, { unsupported: true, version: "10" });
     expect(await saveAnswer({ file: FILE, line: 5, value: "x" }, DOC)).toEqual({
       kind: "failed",
-      reason: "unsupported-version-9",
+      reason: "unsupported-version-10",
     });
   });
 

@@ -26,7 +26,7 @@ conductor runs the same forwarding loop as `/aidlc`.
    included, from its own record:
 
    ```bash
-   bun .claude/tools/aidlc-orchestrate.ts next --entry compose
+   bun --config=.claude/tools/aidlc-bunfig.toml --no-env-file .claude/tools/aidlc-orchestrate.ts next --entry compose
    ```
 
 2. Act on the directive exactly as the `aidlc` skill's forwarding loop

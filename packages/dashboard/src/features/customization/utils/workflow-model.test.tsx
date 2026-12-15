@@ -384,6 +384,40 @@ it("has a current Japanese description for every bundled scope without translati
   }
 });
 
+it.each([
+  {
+    name: "classic",
+    oldText: "explicit autonomy keeps the\nsingle pre-merge review.",
+    newText: "reviews of Units a\nswarm builds keep the stage's own class.",
+    oldTranslation: "明示的な自律実行",
+    newTranslation: "Swarm が実装する Unit",
+  },
+  {
+    name: "enterprise",
+    oldText:
+      "`enterprise` is the only scope that marks every one of the 33 stages\nEXECUTE. It is the reference column",
+    newText:
+      "`enterprise` marks all 33 core stages EXECUTE, as `feature` does; the two\ndiffer in their defaults for depth (Comprehensive here, Standard there),\nGuard Policy (strict here, off there) and collaborators (on here, off\nthere), not in which of those stages run. It is the\nreference column",
+    oldTranslation: "全33ステージが EXECUTE",
+    newTranslation: "`enterprise` と `feature`",
+  },
+])(
+  "matches both editions of $name only by their exact bodies",
+  ({ name, oldText, newText, oldTranslation, newTranslation }) => {
+    const source = readFileSync(`.claude/scopes/aidlc-${name}.md`, "utf8").replaceAll("\r\n", "\n");
+    const oldBody = source.replace(newText, oldText);
+    const newBody = source.replace(oldText, newText);
+    const lookup = (content: string) =>
+      japaneseScopeDescription({ ...base, runtimeId: name, content });
+    expect(lookup(oldBody)).toContain(oldTranslation);
+    expect(lookup(newBody.replaceAll("\n", "\r\n"))).toContain(newTranslation);
+    expect(lookup(newBody.replace(newText, newText + " Edited"))).toBeNull();
+    expect(
+      japaneseScopeDescription({ ...base, runtimeId: name, content: newBody, owner: "plugin" }),
+    ).toBeNull();
+  },
+);
+
 it("opens scope settings in Japanese and switches to the original without changing settings", async () => {
   const scope = { ...base, content: readFileSync(".claude/scopes/aidlc-bugfix.md", "utf8") };
   const onItems = vi.fn();

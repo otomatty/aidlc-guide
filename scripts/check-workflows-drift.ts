@@ -50,8 +50,9 @@ import {
   parseAgentsDeclaration,
   parseInstallerTarget,
   parseReadmeDeclaration,
-  parseUpstreamStateVersion,
   parseWorkspaceStateVersions,
+  readEngineStateVersions,
+  readFrom,
   type ReadmeDeclaration,
 } from "./lib/workflows-pin.ts";
 
@@ -67,9 +68,6 @@ export {
 
 /** Where upstream records the framework version, relative to the checkout root. */
 const UPSTREAM_VERSION_REL = path.join("dist", "claude", ".claude", "tools", "aidlc-version.ts");
-
-/** Where upstream declares the state-file schema version it writes and accepts. */
-const UPSTREAM_LIB_REL = path.join("dist", "claude", ".claude", "tools", "aidlc-lib.ts");
 
 /** One markdown file per stage, grouped into a directory per phase. */
 const UPSTREAM_STAGES_REL = path.join("dist", "claude", ".claude", "aidlc-common", "stages");
@@ -125,6 +123,7 @@ export type DriftFinding = {
 export type UpstreamFacts = {
   version: string;
   stateVersion: number;
+  teamStateVersion?: number;
   stages: string[];
   agents: string[];
 };
@@ -227,14 +226,7 @@ export function readUpstreamFacts(upstreamRoot: string): UpstreamFacts {
   const version = parseAidlcVersion(readFileSync(versionFile, "utf8"));
   if (version === null) throw new Error(`could not read AIDLC_VERSION from ${versionFile}`);
 
-  const libFile = path.join(upstreamRoot, UPSTREAM_LIB_REL);
-  if (!existsSync(libFile)) {
-    throw new Error(`upstream checkout has no ${UPSTREAM_LIB_REL} (looked in ${upstreamRoot})`);
-  }
-  const stateVersion = parseUpstreamStateVersion(readFileSync(libFile, "utf8"));
-  if (stateVersion === null) {
-    throw new Error(`could not read CURRENT_STATE_VERSION from ${libFile}`);
-  }
+  const versions = readEngineStateVersions(readFrom(upstreamRoot), "dist/claude/.claude/tools");
 
   const stages = readUpstreamStages(upstreamRoot);
   if (stages.length === 0) {
@@ -244,7 +236,7 @@ export function readUpstreamFacts(upstreamRoot: string): UpstreamFacts {
   if (agents.length === 0) {
     throw new Error(`upstream checkout has no agent files under ${UPSTREAM_AGENTS_REL}`);
   }
-  return { version, stateVersion, stages, agents };
+  return { version, ...versions, stages, agents };
 }
 
 /**
@@ -304,6 +296,13 @@ export function readWorkspaceFacts(workspaceRoot: string): WorkspaceFacts {
   };
 }
 
+function stateLabel({
+  stateVersion,
+  teamStateVersion,
+}: Pick<AgentsDeclaration, "stateVersion" | "teamStateVersion">): string {
+  return `${stateVersion ?? "—"}${teamStateVersion === undefined ? "" : ` / ${teamStateVersion}`}`;
+}
+
 function list(values: readonly string[]): string {
   // inlineCode, not a bare backtick pair: stage and agent slugs come from
   // upstream filenames, and a backtick in one would close the span early.
@@ -354,13 +353,16 @@ export function buildFindings(upstream: UpstreamFacts, workspace: WorkspaceFacts
   // Blocking, and the only one that is: the reader parser is what decides
   // whether an installed extension can read a workspace at all, so a pin whose
   // State Version we do not accept must not reach users as a patch release.
-  if (!workspace.supportedStateVersions.includes(upstream.stateVersion)) {
+  const missingStates = [upstream.stateVersion, upstream.teamStateVersion].filter(
+    (value) => value !== undefined && !workspace.supportedStateVersions.includes(value),
+  );
+  if (missingStates.length) {
     findings.push({
       id: "state-version-unsupported",
       severity: "blocking",
       title: "State Version が拡張のサポート範囲外",
-      detail: `upstream は State Version ${upstream.stateVersion}、この拡張が受け付けるのは ${workspace.supportedStateVersions.join(", ")}。`,
-      action: `\`${SHARED_TYPES_REL}\` の \`SUPPORTED_STATE_VERSIONS\` / \`CURRENT_STATE_VERSION\` を更新し、\`packages/reader-core/src/parse/\` のパーサを新しいスキーマに追随させる。それまでこの PR はリリースしない。`,
+      detail: `upstream の State Version ${missingStates.join(", ")} が未対応です。この拡張が受け付けるのは ${workspace.supportedStateVersions.join(", ")}。`,
+      action: `\`packages/reader-core/src/parse/\` のパーサと \`${SHARED_TYPES_REL}\` の \`SUPPORTED_STATE_VERSIONS\` を更新する。\`CURRENT_STATE_VERSION\` には基本グラフの版を使う。`,
     });
   } else if (workspace.currentStateVersion !== upstream.stateVersion) {
     findings.push({
@@ -434,8 +436,12 @@ export function buildFindings(upstream: UpstreamFacts, workspace: WorkspaceFacts
   if (declared.version !== null && declared.version !== upstream.version) {
     declaredStale.push(`バージョン ${declared.version} → ${upstream.version}`);
   }
-  if (declared.stateVersion !== null && declared.stateVersion !== upstream.stateVersion) {
-    declaredStale.push(`State Version ${declared.stateVersion} → ${upstream.stateVersion}`);
+  if (
+    declared.stateVersion !== null &&
+    (declared.stateVersion !== upstream.stateVersion ||
+      declared.teamStateVersion !== upstream.teamStateVersion)
+  ) {
+    declaredStale.push(`State Version ${stateLabel(declared)} → ${stateLabel(upstream)}`);
   }
   if (declared.stages !== null && declared.stages !== upstream.stages.length) {
     declaredStale.push(`ステージ数 ${declared.stages} → ${upstream.stages.length}`);
@@ -478,9 +484,12 @@ export function buildFindings(upstream: UpstreamFacts, workspace: WorkspaceFacts
       readmeStale.push(`バージョン ${readme.version} → ${upstream.version}`);
     }
     if (readme.stateVersion === null) {
-      readmeStale.push(`宣言行に State Version の記載が無い（${upstream.stateVersion}）`);
-    } else if (readme.stateVersion !== upstream.stateVersion) {
-      readmeStale.push(`State Version ${readme.stateVersion} → ${upstream.stateVersion}`);
+      readmeStale.push(`宣言行に State Version の記載が無い（${stateLabel(upstream)}）`);
+    } else if (
+      readme.stateVersion !== upstream.stateVersion ||
+      readme.teamStateVersion !== upstream.teamStateVersion
+    ) {
+      readmeStale.push(`State Version ${stateLabel(readme)} → ${stateLabel(upstream)}`);
     }
     if (readme.stages === null) {
       readmeStale.push(`宣言行にステージ数の記載が無い（${upstream.stages.length}）`);
@@ -543,15 +552,15 @@ export function formatDriftSection(input: {
     "| 項目 | upstream | このリポジトリ |",
     "|------|----------|----------------|",
     `| AIDLC_VERSION | ${upstream.version} | — |`,
-    `| State Version | ${upstream.stateVersion} | current ${workspace.currentStateVersion} / supported ${workspace.supportedStateVersions.join(", ")} |`,
+    `| State Version | ${upstream.stateVersion}${upstream.teamStateVersion === undefined ? "" : ` / チーム・リポジトリ指定 ${upstream.teamStateVersion}`} | current ${workspace.currentStateVersion} / supported ${workspace.supportedStateVersions.join(", ")} |`,
     `| ステージ数 | ${upstream.stages.length} | ${workspace.bridgeStages.length} (bridge-map) |`,
     `| エージェント数 | ${upstream.agents.length} | ${workspace.agents.length} (agent-map${
       localAgents.length > 0 ? `、うちローカル所有 ${list(localAgents)}` : ""
     }) |`,
-    `| AGENTS.md の宣言 | ${upstream.version} / SV ${upstream.stateVersion} / ${upstream.stages.length} stages | ${workspace.agentsDeclaration.version ?? "—"} / SV ${workspace.agentsDeclaration.stateVersion ?? "—"} / ${workspace.agentsDeclaration.stages ?? "—"} stages |`,
-    `| README.md の宣言 | ${upstream.version} / SV ${upstream.stateVersion} / ${upstream.stages.length} ステージ | ${
+    `| AGENTS.md の宣言 | ${upstream.version} / SV ${stateLabel(upstream)} / ${upstream.stages.length} stages | ${workspace.agentsDeclaration.version ?? "—"} / SV ${stateLabel(workspace.agentsDeclaration)} / ${workspace.agentsDeclaration.stages ?? "—"} stages |`,
+    `| README.md の宣言 | ${upstream.version} / SV ${stateLabel(upstream)} / ${upstream.stages.length} ステージ | ${
       workspace.readmeDeclaration.declared
-        ? `${workspace.readmeDeclaration.version ?? "—"} / SV ${workspace.readmeDeclaration.stateVersion ?? "—"} / ${workspace.readmeDeclaration.stages ?? "—"} ステージ`
+        ? `${workspace.readmeDeclaration.version ?? "—"} / SV ${stateLabel(workspace.readmeDeclaration)} / ${workspace.readmeDeclaration.stages ?? "—"} ステージ`
         : "宣言なし"
     } |`,
     "",
@@ -628,6 +637,9 @@ function run(argv: string[]): string[] {
   return [
     `upstream_version=${upstreamFacts.version}`,
     `upstream_state_version=${upstreamFacts.stateVersion}`,
+    ...(upstreamFacts.teamStateVersion === undefined
+      ? []
+      : [`upstream_team_state_version=${upstreamFacts.teamStateVersion}`]),
     `supported_state_versions=${workspaceFacts.supportedStateVersions.join(",")}`,
     // The whole point of the check, in one boolean the workflow can branch on.
     `state_version_supported=${blocking.every((finding) => finding.id !== "state-version-unsupported")}`,

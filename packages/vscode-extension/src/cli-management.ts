@@ -1,6 +1,6 @@
+import { readHarnessInventory } from "@andon/reader-core";
 import { accessSync, constants, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { detectHarnesses } from "./harness-detect.ts";
 import { readNativeProjections } from "./native-projection.ts";
 import {
   inspectProjectPin,
@@ -15,7 +15,6 @@ import {
 } from "./native-setup.ts";
 import { compareSemver, parseSemver } from "./update-release.ts";
 import { acquireWorkflowsOperation, WORKFLOWS_BUSY_MESSAGE } from "./workflows-operation.ts";
-import { harnessVersionRel, readAllWorkspaceAidlcVersions } from "./workflows-version.ts";
 
 export type CliManagementHooks = {
   inspectPin?: typeof inspectProjectPin;
@@ -28,7 +27,7 @@ export type CliManagementHooks = {
   readPinBytes?: (root: string) => Uint8Array;
   writePinBytes?: (root: string, bytes: Uint8Array) => void;
   launcherReady?: (install: NativeInstall | null) => boolean;
-  /** Whether a harness tree carries a native-install stamp; only those run a machine binary. */
+  /** Whether any harness in the project requires the native machine binary. */
   isNative?: (root: string) => boolean;
 };
 
@@ -126,21 +125,10 @@ export type CliManagementOptions = {
   hooks?: CliManagementHooks;
 };
 
-function workspaceVersions(root: string): (string | null)[] {
-  const records = readAllWorkspaceAidlcVersions(root);
-  const native = readNativeProjections(root);
-  const missing = detectHarnesses(root).harnesses.filter(
-    ({ id }) =>
-      !native.some((entry) => entry.harness === id) &&
-      !records.some((entry) => entry.sourcePath === path.join(root, harnessVersionRel(id))),
-  );
-  return [...records.map((entry) => entry.version), ...missing.map(() => null)];
-}
-
 function repositoryInputs(root: string, hooks: CliManagementHooks) {
   return {
     pin: (hooks.inspectPin ?? inspectProjectPin)(root),
-    versions: (hooks.readWorkspaceVersions ?? workspaceVersions)(root),
+    versions: hooks.readWorkspaceVersions?.(root) ?? readHarnessInventory(root).versions,
   };
 }
 

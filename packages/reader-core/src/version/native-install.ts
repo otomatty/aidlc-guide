@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import path from "node:path";
 import { canonicalPathSync } from "@andon/core-utils";
 import { gitDirectories } from "../git-worktree.ts";
-import { isReleaseId } from "@andon/shared-types";
+import { isReleaseId, isWorkflows212OrLater } from "@andon/shared-types";
 
 /**
  * Read-only view of the machine's native aidlc install. Writing it (install,
@@ -66,7 +66,13 @@ export function readNativeInstall(projectRoot?: string): NativeInstall | null {
       const pinnedExecutable = path.join(root, "versions", pinned, path.basename(expected));
       if (!statSync(pinnedExecutable).isFile()) return null;
       if (process.platform !== "win32") accessSync(pinnedExecutable, constants.X_OK);
-      const registry: unknown = JSON.parse(readFileSync(path.join(root, "pins.json"), "utf8"));
+      let registry: unknown;
+      try {
+        registry = JSON.parse(readFileSync(path.join(root, "pins.json"), "utf8"));
+      } catch (cause) {
+        if (!isMissingFile(cause)) return null;
+        registry = {};
+      }
       if (!registry || typeof registry !== "object" || Array.isArray(registry)) return null;
       const projectPath = canonicalPathSync(projectRoot);
       const registrations = new Map<string, Set<unknown>>();
@@ -83,6 +89,11 @@ export function readNativeInstall(projectRoot?: string): NativeInstall | null {
       }
       const registered = registrations.get(projectPath);
       if (registered && registered.size > 1) return null;
+      // A pulled pin for the already running release chooses no executable.
+      // v2.12 dispatch still rejects an unreadable registry or conflicting
+      // entries above, but needs neither a registration nor a target marker.
+      if (pinned === version && isWorkflows212OrLater(version))
+        return { executable: canonicalPathSync(expected), version, binDir };
       if (registered?.has(pinned)) {
         const target = readFileSync(
           path.join(projectRoot, "aidlc", ".aidlc-sessions", "pin-target"),

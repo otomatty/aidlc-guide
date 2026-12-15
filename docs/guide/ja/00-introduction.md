@@ -56,7 +56,7 @@ AI-DLC を**使って**ソフトウェアを作る人向けです。
 | スコープ | 11（enterprise から express、workshop を含む）+ あなたの言葉からエージェントが提案するプラン |
 | 深度 | 3（Minimal / Standard / Comprehensive） |
 | テスト戦略 | 3（Minimal / Standard / Comprehensive） |
-| 監査イベントの種類 | 134 |
+| 監査イベントの種類 | 145 |
 
 ## 章立て
 
@@ -70,6 +70,7 @@ AI-DLC を**使って**ソフトウェアを作る人向けです。
 | [スペースとインテント](03-spaces-and-intents.md) | 作業場所の形。スペースとインテントに仕事を分ける |
 | [フェーズとステージ](04-phases-and-stages.md) | 5 フェーズ・33 ステージ |
 | [スコープ・深度・テスト戦略](05-scopes-and-depth.md) | 選び方と途中変更 |
+| [Interactive Composer](05-1-interactive-composer.md) | スコープ、設定、ステージを選んで作業を始める `/aidlc` コマンドを生成する |
 | [エージェント](06-agents.md) | 14 体の編成 |
 | [エージェント詳細](agents/README.md) | 担当、ステージ、ナレッジ |
 | [やり取りのモード](07-interaction-modes.md) | Guide Me / Edit File / Chat と承認ゲート |

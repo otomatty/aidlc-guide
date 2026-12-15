@@ -301,3 +301,18 @@ describe("the extension's plugin store", () => {
     expect(await pluginPackageSourceHash(dir)).toBe(expected);
   });
 });
+
+it("detects a held plugin in the candidate before checking stale compose records", async () => {
+  const { root, project, candidate, install } = await fixture();
+  const sourceHash = await packageAt(path.join(root, "versions/2.8.0/plugins/test-pro/claude"), "claude");
+  await packageAt(path.join(root, "versions/2.8.0/plugins/test-pro/cursor"), "cursor");
+  await sourceState(project, "claude", ["test-pro"], sourceHash);
+  const inputs = await capturePluginInputs(project, "cursor", install);
+  await baseline(candidate);
+  const runner = vi.fn<SetupRunner>(async () => ({
+    code: 0, stderr: "", stdout: JSON.stringify({data:{held:[{name:"test-pro", reason:"needs a newer release"}]}}),
+  }));
+  await expect(applyCandidatePlugins(install, candidate, "cursor", inputs, runner)).rejects.toThrow("test-pro の組み込みが保留されました");
+  expect(runner.mock.calls[0]?.[1]).toContain("--json");
+  expect(runner).toHaveBeenCalledOnce();
+});

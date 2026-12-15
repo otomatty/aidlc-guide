@@ -113,6 +113,19 @@ function pendingModels() {
 }
 
 describe("reviewers and model refresh", () => {
+  it("reloads observations even if only the usage ledger changed", async () => {
+    vi.mocked(fetchStageModels)
+      .mockResolvedValueOnce(modelResult("first"))
+      .mockResolvedValueOnce(modelResult("second"));
+    const state = { kind: "success", value: workflow() } as const;
+    const props = { state, onSelect: vi.fn(), onRetry: vi.fn() };
+    const view = render(<StageModelsRail {...props} usageRefresh={1} />);
+    expect(await screen.findByText("担当: first")).toBeDefined();
+    view.rerender(<StageModelsRail {...props} usageRefresh={2} />);
+    expect(await screen.findByText("担当: second")).toBeDefined();
+    expect(screen.queryByText("担当: first")).toBeNull();
+  });
+
   it("shows one reviewer row across installations without treating configuration or aggregate usage as reviewer evidence", async () => {
     const payload: StageModelsPayload = {
       harnesses: [

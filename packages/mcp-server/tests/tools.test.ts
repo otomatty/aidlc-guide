@@ -54,9 +54,9 @@ const CASES: ToolCase[] = [
 
 describe.each(CASES)("$name — every failure branch is a normal reply", ({ run, reasons }) => {
   it("unsupported state version", async () => {
-    const reply = expectNormalReply(await run(unsupported("9")));
+    const reply = expectNormalReply(await run(unsupported("10")));
     expect(reply.degraded?.kind).toBe("unsupported");
-    expect(reply.text).toContain("State Version 9");
+    expect(reply.text).toContain("State Version 10");
   });
 
   it.each(reasons)("error reason %s", async (reason) => {
@@ -74,7 +74,18 @@ describe("aidlc_status (M1)", () => {
     expect(reply.text).toContain("現在のステージ: code-generation");
     expect(reply.text).toContain("ゲート: 承認待ち");
     expect(reply.text).toContain("進捗: 21 / 33 ステージ完了");
+    expect(reply.text).not.toContain("/aidlc team-board");
     expect(reply.data).toBe(WORKFLOW);
+  });
+
+  it("distinguishes a team member's local counts from the team's merge board", async () => {
+    const workflow = { ...WORKFLOW, stateVersion: 9, hasTeamUnits: true } as const;
+    const reply = expectNormalReply(
+      await status(stubReader({ getWorkflow: async () => ok(workflow) }), ROOT),
+    );
+    expect(reply.text).toContain("この作業コピー");
+    expect(reply.text).toContain("/aidlc team-board");
+    expect(reply.data).toBe(workflow);
   });
 
   it("never calls getNextStep — that is M3's contract, not M1's", async () => {

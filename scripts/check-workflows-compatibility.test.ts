@@ -83,8 +83,11 @@ describe("offline workflows release gate", () => {
     ]);
     expect(
       checkMetadata(
-        changed(".cursor/tools/aidlc-lib.ts", (text) =>
-          text.replace(/CURRENT_STATE_VERSION = "\d+"/, 'CURRENT_STATE_VERSION = "999"'),
+        changed(
+          target.teamStateVersion === undefined
+            ? ".cursor/tools/aidlc-lib.ts"
+            : ".cursor/tools/aidlc-state-upgrade.ts",
+          (text) => text.replace(/CURRENT_STATE_VERSION = "\d+"/, 'CURRENT_STATE_VERSION = "999"'),
         ),
       ),
     ).toEqual([expect.stringContaining("cursor state")]);

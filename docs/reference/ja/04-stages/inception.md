@@ -180,7 +180,7 @@ Practices Discovery は、AI-DLC で二軸設定モデルの両行へ書く唯�
 
 リード成果物 4 つとスポーク寄与 3 つを `<record>/inception/practices-discovery/` へ書きます:
 
-- `team-practices.md` -- 記述的、チームの声の散文。`team.md` の見出しに揃えた 5 節: Way of Working、Walking Skeleton、Testing Posture、Deployment、Code Style。Testing Posture は構造化した `Methodology: tdd|bdd|atdd|test-after|custom` と `Ordering: ...` の箇条を運び、カバレッジ／ツール／スコープの注記は追加の散文のままです。Methodology の値はこの 5 つのいずれかだけで、理由は別の `Methodology evidence:` の箇条に書きます。Code Generation が読めない値ではゲートは開きません。`practices-promote` は、理由付きで与えられた値（「test-after (because ...)」）を、`team.md` へ書く前に素の値とその箇条へ分けます。2 つ目の方法論に触れる理由は混在を表すので `custom` であり、その値が分けられることは決してありません。
+- `team-practices.md` -- チームの言葉で作業方法を説明します。`team.md` と同じ Way of Working、Walking Skeleton、Testing Posture、Deployment、Code Style の 5 節で構成します。Way of Working にはチーム作業で参照する `Integration branch: <branch>` を記載します。チームの回答にそのブランチへの反映方法があれば、共有時の質問で参照する `Changes reach main: by pull request|by direct push` も記載します。実装用のリポジトリが別にあり、このチェックアウトが異なるブランチにある場合、承認するとどのブランチが AI-DLC の記録と計画の対象になるかをゲートで示します（`aidlc-unit.ts` の `practicesBranchOffCheckout`）。Testing Posture には `Methodology: tdd|bdd|atdd|test-after|custom` と `Ordering: ...` を箇条書きにし、カバレッジ、ツール、スコープの補足は文章で記載します。Methodology の値はこの 5 種のいずれかとし、理由は別の `Methodology evidence:` 項目に書きます。Code Generation が読めない値ではゲートが開きません。「test-after (because ...)」のように値と理由が一緒に書かれている場合、`practices-promote` は `team.md` に保存する前に値と理由を分けます。理由が別の方法論にも言及していれば、複数の方法を組み合わせる `custom` として扱い、分割しません。
 - `discovered-rules.md` -- 是正的、エージェント向け。2 節: Mandated（`ALWAYS …` ルール）と Forbidden（`NEVER …` ルール）。ルールは 1 件につきリスト項目 1 つで、リスト項目だけがルールとして扱われます（`aidlc-state.ts` の `practicesRulesToAdd`）。ゲートには Approve で `project.md` に追加するルールが表示され、`practices-promote` は表示したルールだけを書き込みます。
 - `evidence.md` -- エージェントごとの発見要約。再実行の鮮度の跡。
 - `practices-discovery-timestamp.md` -- 実行タイムスタンプ + コミットハッシュ。
@@ -198,7 +198,7 @@ Practices Discovery は、AI-DLC で二軸設定モデルの両行へ書く唯�
 1. **Classify Inputs** -- `aidlc-state.md` を読み、greenfield か brownfield かを分類し、アクティブスペースを解決します。brownfield は Reverse Engineering 成果物とリポジトリ証拠を載せます。greenfield は `memory/org.md` の既定を載せます。再実行は以前の `team.md` と `project.md` も載せます。
 2. **Lead Draft** -- `aidlc-pipeline-deploy-agent` をディスパッチします。初期の `team-practices.md`、`discovered-rules.md`、`evidence.md` を書きます。brownfield は観察した証拠から下書きし、greenfield は org 既定から下書きし、未確認の仮定をすべて明示します。
 3. **Three Mutually Blind Spokes** -- 1 つの並行バッチで `aidlc-quality-agent`、`aidlc-developer-agent`、`aidlc-devsecops-agent` をリード下書きに対してディスパッチします。ブリーフには下書きのパスは入りますが、ほかのスポークの出力は入りません。各々が `contributions/` 下へ識別情報付き寄与ファイルを書き、リードの成果物は編集しません。
-4. **Human Interview** -- スポーク 3 つが戻ったあと、構造化した質問を出します。brownfield は証拠の穴と方針判断を聞き、greenfield は 5 つのプラクティス領域すべてを、org 既定を提案として聞きます。再実行は以前確認した文を事前入力します。質問と正確な答えをすべて残します。
+4. **Human Interview** -- 3 人の担当から回答がそろった後で、項目ごとに質問します。既存プロジェクトでは根拠が足りない点と方針判断を尋ねます。新規プロジェクトでは 5 領域すべてについて組織の既定値を提案し、確認します。再実行時は前回確認した内容を事前に入力します。
 5. **Lead Integration** -- 下書き、寄与パス 3 つ、インタビューの答えを持たせて pipeline-deploy リードを再ディスパッチします。リードだけが最終成果物を統合し、`PRACTICES_DISCOVERED` を出します。混在する拍子は `Methodology: custom` を使い、Code Generation が答えを TDD へ押し込めず、明示の順序を保つようにします。
 6. **Open the Affirmation Gate** -- 聞く前に `aidlc engine orchestrate report --stage practices-discovery --result awaiting-approval` を呼びます。下書きをちょうど 2 択で出します: **Approve** / **Request Changes**。Request Changes は `--result rejected` で報告し、昇格は起きません。
 7. **Promote After Human Approval** -- 人が Approve を選んだあとだけ、決定論的な昇格をアクティブスペースの `team.md` と `project.md` へ走らせます:
@@ -657,8 +657,8 @@ Units Generation は、ドメイン設計を、Construction フェーズの段�
 
 | File                            | Contents                                                    |
 |---------------------------------|-------------------------------------------------------------|
-| `unit-of-work.md`               | ユニット定義（名前、説明、境界）、責任、ユニットごとのデプロイモデル（standalone / shared / embedded）、相対複雑さの見積もり（S/M/L/XL）、ユニット kind（`service` / `spec` / `ui` / `packaging` / `library`。どの Construction 設計成果物が効くかを駆動）、実装注記と制約 |
-| `unit-of-work-dependency.md`    | ユニット間の依存 DAG（有向辺、循環なし）、統合点（API／共有データ／イベント）、並行開発の機会（互いの依存が無いユニット集合）。トポロジのみ。経済的な道の選択（推奨順、クリティカルパス）は 2.9 の仕事。囲み `yaml` 辺ブロックは DAG を鏡写しし、各ユニットに任意の `kind:` を付けられます（[Runtime graph](../13-runtime-graph.md) の `bolt_dag.units[].kind`） |
+| `unit-of-work.md`               | ユニット定義（名前、説明、境界）、責務、デプロイ方式（standalone / shared / embedded）、相対的な複雑さ（S/M/L/XL）、適用する Construction 設計成果物を決める種別（`service` / `spec` / `ui` / `packaging` / `library`）、実装上の注意と制約を記載します。リポジトリを登録している作業では、各 Unit が使いそうなリポジトリや大規模リポジトリ内のフォルダーも目安として記載します。 |
+| `unit-of-work-dependency.md`    | Unit 間の依存 DAG（向きがあり循環しないグラフ）、統合点（API、共有データ、イベント）、並行実装できる互いに依存しない Unit の集合を示します。ここでは接続関係を定め、推奨順やクリティカルパスの選択は 2.9 で行います。コードフェンス内の `yaml` ブロックにも同じ依存関係を記入し、Unit ごとに任意の `kind:`（[Runtime graph](../13-runtime-graph.md) の `bolt_dag.units[].kind`）と、候補リポジトリの `repos:` を指定できます。後者は目安です。未登録の名前があれば、ステージ終了時に一度知らせ、記載はそのまま残します。 |
 | `unit-of-work-story-map.md`     | 上流の項目ごとに 1 行で実装ユニットへ対応づけ（キーはトレーサビリティの列挙と同じ。`stories.md` が作られる場合は `USx.y` で、`USx.y` の行だけを読む。それ以外は `FR`（下位要件を持つ要件はその `FR{n}.{m}` ID で）と、スコープがトレースする NFR があれば任意の `NFR` 行）、複数ユニットにまたがる横断行、各ユニット内の実装順、カバレッジ検証（列挙したすべての ID が割り当て済み、すべてのユニットに行がある） |
 | `traceability.json`             | 生成したユニット成果物からユニット集合を導き、列挙したすべての ID が宣言した対象ユニットへ対応づくことを検証するカバレッジ表。`traceability` センサーが検証 |
 
@@ -791,7 +791,7 @@ Inception フェーズの成果物すべて:
 
 6. **Prepare Completion** -- デリバリーとフェーズ境検証の成果物を検証します。フェーズやステージの状態は書きません。承認 report が原子的な Inception → Construction 遷移を持ちます。記録済みのイテレーションの選択は保ちます。対象となる、ソースを生成する新しいソロのユニットのワークフローは unit-major・直列で始まります。明示的なスウォームの選択には、先に stage-major、そのあと `state set-construction-execution swarm` が必要です。承認方式は別の判断です。skeleton-on が適用される場合は、最初の統合ユニットを確認します。チェックポイントが有効な作業では、スキャンから実際のプロジェクト検査を提案し、正確なコマンドと **Approve** / **Request Changes** を添えて **Use this command to verify each completed Unit?** を表示します。コマンドを提示する前に、ハーネスのファイル書き込みツール（Write/edit）で `<record>/verification-command.txt` へ書きます。シェルの `echo` や heredoc は使いません。リポジトリ由来のコマンド文字列をシェルの行へ埋め込んではいけません。承認前に置換が実行されうるからです。`log decision` と `log answer` はどちらも `--checkpoint verification-command --command-file verification-command.txt` を取り、実行中のセッションを自分で見つけます。
    質問の前に decision を記録し、人の **Approve** / **Request Changes** の返答を待ちます。返答はそのチャットでも、それが最新の質問である間なら新しいチャットでもかまいません。answer は同じステージ／チェックポイント／コマンドで記録します。レシートを許可するのは **Approve** だけです。無関係な返答、**Request Changes**、別の質問への返答は許可になりません。人が選んでいない限り `--details "Approve"` を書いてはいけません。選んだときだけ `state set-construction-verification-command --command-file verification-command.txt` を実行します。**Request Changes** は別のコマンドを提案することを意味します。レシートは状態フィールドより先でなければなりません。汎用の `state set` や自動承認は使いません。このコマンドはすべてのユニット／バッチのチェックポイントで再利用され、変更には新しいレシートが要ります。
-   実行できる検査がまだ無い場合（greenfield）、人は延期できます。その場合、最初のチェックポイントが検証の前に尋ねます。[正確な記録コマンド](../../guide/12-cli-commands.md#construction-verification-command-record-human-authorization)を見てください。
+   実行できる検査がまだ無い場合（greenfield）、人は延期できます。その場合、最初のチェックポイントが検証の前に尋ねます。[正確な記録コマンド](../../guide/12-cli-commands.md#検証コマンドの許可と記録)を見てください。
    誰がユニットを構築するかは、このステージの質問ではありません。ユニットが 2 つ以上あるとき、エンジンはこのステージの承認後、Construction への最初のステップで一度だけそれを尋ねます（[Construction Execution](../03-orchestrator.md#構築実行) を参照）。
 
 7. **Present Completion & Request Approval** -- :calendar: 絵文字付きで完了メッセージを出します。承認ゲート: Approve（Construction へ進む） / Request Changes。利用者はこのゲートでステージの所属／除外を上書きできます。

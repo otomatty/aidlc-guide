@@ -20,7 +20,11 @@ import {
   stageDoctorWorkspace,
 } from "./capture-doctor-fixtures.ts";
 import * as captureTools from "./capture-doctor-fixtures.ts";
-import { checkCandidate, compareRecordedCaptures } from "./check-doctor-candidate.ts";
+import {
+  checkCandidate,
+  compareRecordedCaptures,
+  previousDoctorVersion,
+} from "./check-doctor-candidate.ts";
 import { readFrom, updateVersionDeclarations, workflowsTarget } from "./lib/workflows-pin.ts";
 import {
   checkDoctorEvidence,
@@ -46,7 +50,8 @@ const registry = JSON.parse(
 const reviewed = registry.releases[target.version];
 if (!reviewed?.captures) throw new Error("target process evidence required");
 const known: DoctorRelease = reviewed;
-const priorVersion = "2.11.3";
+const priorVersion = previousDoctorVersion(registry, target.version);
+if (!priorVersion) throw new Error("prior process contract required");
 const prior = registry.releases[priorVersion];
 if (!prior) throw new Error("prior process contract required");
 const newDependency = "core/tools/new-diagnostic.ts";
@@ -81,6 +86,8 @@ function workspace() {
     DOCTOR_REGISTRY,
     "docs/official-docs.manifest.json",
     ".claude/tools/aidlc-lib.ts",
+    ".claude/tools/aidlc-state-upgrade.ts",
+    "packages/shared-types/src/index.ts",
     ".claude/tools/data/stage-graph.json",
     ".aidlc-version",
     "docs/reference/en/04-stages/construction.md",
@@ -389,10 +396,9 @@ describe("prepare workflows update", () => {
         { recursive: true },
       );
       mkdirSync(path.join(upstream, "core/tools"), { recursive: true });
-      cpSync(
-        path.join(root, ".claude/tools/aidlc-lib.ts"),
-        path.join(upstream, "core/tools/aidlc-lib.ts"),
-      );
+      for (const file of ["aidlc-lib.ts", "aidlc-state-upgrade.ts"]) {
+        cpSync(path.join(root, ".claude/tools", file), path.join(upstream, "core/tools", file));
+      }
       setRegistry(dir, { [priorVersion]: prior });
       const manifestPath = "docs/official-docs.manifest.json";
       const manifest = JSON.parse(readFileSync(path.join(root, manifestPath), "utf8"));

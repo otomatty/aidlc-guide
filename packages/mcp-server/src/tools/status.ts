@@ -25,6 +25,11 @@ function describe(model: WorkflowModel): string {
     `ゲート: ${model.gate === null ? "（なし）" : GATE_LABEL[model.gate]}`,
     `進捗: ${model.done} / ${model.total} ステージ完了`,
   ];
+  if (model.hasTeamUnits) {
+    lines.push(
+      "進捗の集計範囲はこの作業コピーです。全リポジトリのマージ状況はリード側の /aidlc team-board で確認できます。",
+    );
+  }
   // Field-level degradation is part of the answer, not a footnote: an AI that
   // does not know `done` was unparseable will quote a wrong number (NFR-6).
   for (const [field, detail] of Object.entries(model.unparseable ?? {})) {

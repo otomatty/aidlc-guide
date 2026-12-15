@@ -3,6 +3,7 @@ import { lstat } from "node:fs/promises";
 import path from "node:path";
 import { canonicalPath } from "@andon/reader-core";
 import type { CustomizationItem } from "@andon/shared-types";
+import { copyBunFlags } from "../bun-launch.ts";
 import { CustomizationError, object } from "./model.ts";
 
 export type EngineAction =
@@ -44,6 +45,7 @@ export function createCustomizationEngine(root: string): CustomizationEngine {
   return {
     async call<T>(action: EngineAction, request: EngineRequest): Promise<T> {
       let script: string | null = null;
+      let flags: string[] = [];
       const workspace = await canonicalPath(root);
       for (const harness of [".claude", ".cursor", ".codex", ".aidlc", ".kiro"]) {
         const candidate = path.join(workspace, harness, "tools", "aidlc-customization.ts");
@@ -60,6 +62,7 @@ export function createCustomizationEngine(root: string): CustomizationEngine {
           }
           const info = await lstat(candidate);
           if (info.isFile() && !info.isSymbolicLink()) {
+            flags = await copyBunFlags(path.dirname(candidate));
             script = candidate;
             break;
           }
@@ -82,7 +85,7 @@ export function createCustomizationEngine(root: string): CustomizationEngine {
       const output = await new Promise<string>((resolve, reject) => {
         const child = execFile(
           "bun",
-          [script, action, "--project-dir", root],
+          [...flags, script, action, "--project-dir", root],
           { cwd: root, windowsHide: true, timeout: 120_000, maxBuffer: 150 * 1024 * 1024 },
           (error, stdout) => {
             // A failed engine operation still returns a structured error on stdout.

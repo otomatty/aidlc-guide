@@ -49,7 +49,7 @@ interface RuntimeGraph {
 }
 
 interface BoltDag {
-  units: { name: string; depends_on: string[]; kind?: string }[]; // verbatim from the authored edge block; new names use lowercase kebab-case, while safe legacy single-segment names beginning with a digit or containing uppercase letters, underscores, or dots remain accepted (the swarm derives a separate internal Bolt slug); kind (service|spec|ui|packaging|library) present only when the edge block tags the unit
+  units: { name: string; depends_on: string[]; kind?: string; repos?: string[] }[]; // verbatim from the authored edge block; new names use lowercase kebab-case, while safe legacy single-segment names beginning with a digit or containing uppercase letters, underscores, or dots remain accepted (the swarm derives a separate internal Bolt slug); kind (service|spec|ui|packaging|library) present only when the edge block tags the unit; repos (likely repos, a guide only) present only when the edge block names them
   batches: string[][];            // topological levels; each level = units whose deps are all satisfied by prior levels; level entries sorted lexicographically (deterministic)
 }
 
@@ -134,6 +134,8 @@ units:
 タグなしのユニットには `kind` キーがなく、設計アーティファクトの完全なマトリクスを維持します。
 無効な種別値はブロック全体を `malformed`（後述）にするため、誤った絞り込みが行われる前に
 2.7 ゲートで明示的に失敗します。
+
+対象のリポジトリを記録している作業では、各 Unit に変更先の候補を `repos:` で指定できます。リポジトリ名やリポジトリ内のフォルダー（`platform/services/billing` など）を、インラインか `repos:` の下の `- item` 形式で列挙します。値はそのまま `bolt_dag.units[].repos` に入ります。これは目安で、実行経路の決定には使いません。作業に登録のない名前は Units Generation の後に一度だけ通知され、記述したまま残ります。
 
 `compile` は、モデル呼び出しを伴わない純粋なデータ解析で、*その構造化ブロック*を
 `units`（そのままのエッジ）と `batches`（トポロジカルレベル）に解析します。
@@ -479,6 +481,6 @@ Kiro CLI、Kiro IDE、opencode のアダプターは、各自のシェルのツ�
   データプレーンの分離です。[プレーンアーキテクチャ](02-plane-architecture.md)を参照してください。
 - **コンパイルを起動するライフサイクル** — 監査出力がコンパイルフックを駆動する、
   ワークフロー / フェーズ / ステージの遷移です。[状態機械](12-state-machine.md)を参照してください。
-- **このグラフの派生元となる監査ログ** — 134 イベントの分類と出力元レジストリです。
+- **このグラフの派生元となる監査ログ** — 145 イベントの分類と出力元レジストリです。
   [状態機械](12-state-machine.md)およびユーザーガイドの
   [状態と監査証跡](../guide/10-state-and-audit.md)を参照してください。

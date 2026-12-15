@@ -25,7 +25,7 @@ conductor runs the same forwarding loop as `/aidlc`.
    `compose` verb (pass `--report <path>` / `--new-scope` through as-is):
 
    ```bash
-   bun .cursor/tools/aidlc-orchestrate.ts next compose $ARGUMENTS
+   bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file .cursor/tools/aidlc-orchestrate.ts next compose $ARGUMENTS
    ```
 
 2. Act on the directive exactly as the `aidlc` skill's forwarding loop

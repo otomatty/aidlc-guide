@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { WatchEvent } from "@andon/shared-types";
@@ -63,6 +63,31 @@ afterEach(async () => {
 });
 
 describe("watch — review inputs outside the record", () => {
+  it("isolates usage changes across migration and ignores adjacent session files", async () => {
+    const old = "aidlc/.aidlc-sessions/usage-ledger.json";
+    const current = "aidlc/.aidlc-engine/sessions/usage-ledger.json";
+    const expectUsage = async (mutate: () => Promise<unknown>) => {
+      events.length = 0;
+      await mutate();
+      await vi.waitFor(() => expect(events.length).toBeGreaterThan(0), { timeout: 20_000 });
+      await pause(200);
+      expect(events.every((event) => event.type === "change" && event.scope === "usage")).toBe(true);
+    };
+    await expectUsage(() => write(old, "{}"));
+    await expectUsage(async () => {
+      await mkdir(path.join(root, path.dirname(current)), { recursive: true });
+      await rename(path.join(root, old), path.join(root, current));
+    });
+    await expectUsage(() => write(current, '{"version":3}'));
+    await expectUsage(() => rm(path.join(root, current)));
+    events.length = 0;
+    await write(`${current}.lock`, "busy");
+    await write("aidlc/.aidlc-engine/sessions/replies/session.txt", "private");
+    await write("aidlc/.aidlc-sessions/unrelated.json", "{}");
+    await pause(250);
+    expect(events).toEqual([]);
+  });
+
   it("reports source edit, addition and deletion", async () => {
     await expectChange("app.ts", () => write("app.ts", "edited\n"));
     await expectChange("new.ts", () => write("new.ts", "added\n"));
@@ -77,6 +102,14 @@ describe("watch — review inputs outside the record", () => {
       write(`${memoryRel}/org.md`, "## Change Control\nMode: strict\n"),
     );
     await expectChange(`${memoryRel}/team.md`, () => rm(path.join(root, memoryRel, "team.md")));
+  });
+
+  it("invalidates source checks and usage when a Unit's own registry entry appears or disappears", async () => {
+    const relative = `${recordRel}/aidlc-intent.json`;
+    await expectChange(relative, () => write(relative, '{"uuid":"a","repos":["billing"]}'));
+    expect(events).toContainEqual(expect.objectContaining({ type: "change", scope: "usage" }));
+    await expectChange(relative, () => rm(path.join(root, relative)));
+    expect(events).toContainEqual(expect.objectContaining({ type: "change", scope: "usage" }));
   });
 
   it("watches graph, intent registry and unit definitions", async () => {
@@ -96,26 +129,23 @@ describe("watch — review inputs outside the record", () => {
 
   it("emits an audit change for a local record append and ignores other engine files", async () => {
     const relative = `${recordRel}/.aidlc-engine/audit/x.md`;
+    const shard = path.join(root, relative);
+    const allowed = [path.dirname(shard), shard].map((target) => ({
+      type: "change",
+      scope: "audit",
+      path: target,
+    }));
     events.length = 0;
     await write(relative, "log\n");
-    await vi.waitFor(
-      () =>
-        expect(
-          events.some(
-            (event) =>
-              event.type === "change" &&
-              event.scope === "audit" &&
-              path.relative(root, event.path).split(path.sep).join("/").includes(
-                `${recordRel}/.aidlc-engine/audit`,
-              ),
-          ),
-        ).toBe(true),
-      { timeout: 20_000, interval: 20 },
-    );
-    events.length = 0;
+    await vi.waitFor(() => expect(events.length).toBeGreaterThan(0), {
+      timeout: 20_000,
+      interval: 20,
+    });
+    // addDir and add may arrive in separate batches. Only the audit directory
+    // and its shard may be reported, even after the unrelated write.
     await write(`${recordRel}/.aidlc-engine/plan.json`, "{}");
     await pause(200);
-    expect(events).toEqual([]);
+    for (const event of events) expect(allowed).toContainEqual(event);
   });
 
   it("watches the recorded source checkouts but no other engine file", async () => {

@@ -3,6 +3,16 @@ export interface IntentRegistryIndex {
   byLegacyName: ReadonlyMap<string, Record<string, unknown>>;
 }
 
+/** aidlc-record-core.ts recordDirMatches. Only older entries need a UUID suffix. */
+export function recordDirMatches(row: Record<string, unknown> | null, dirName: string): boolean {
+  if (!row) return false;
+  if (row.dirName) return row.dirName === dirName;
+  if (typeof row.slug !== "string" || typeof row.uuid !== "string") return false;
+  if (!dirName.startsWith(`${row.slug}-`)) return false;
+  const suffix = dirName.slice(row.slug.length + 1);
+  return /^[0-9a-f]+$/.test(suffix) && row.uuid.replaceAll("-", "").endsWith(suffix);
+}
+
 /** Index registered directories and legacy slug/UUID suffixes used by these names. */
 export function indexIntentRecords(
   records: readonly Record<string, unknown>[],

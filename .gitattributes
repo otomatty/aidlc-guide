@@ -1,3 +1,8 @@
+# BEGIN AI-DLC:gitattributes
+# AI-DLC: marks its record of each piece of work as generated, which GitHub and GitLab fold in request diffs; a line of yours below this part wins
+aidlc/spaces/*/intents/** linguist-generated gitlab-generated
+# END AI-DLC:gitattributes
+
 # Keep working-tree line endings as LF on every OS so Biome format checks
 # match Linux/macOS CI (Windows runners otherwise convert to CRLF).
 * text=auto eol=lf

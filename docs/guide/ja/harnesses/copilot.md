@@ -40,6 +40,8 @@ aidlc doctor
 
 特定リリースの `aidlc-copy-runtime-X.Y.Z.tar.gz` を、[Install and Lifecycle: コピー経路](../18-install-and-lifecycle.md#コピー経路) のとおりダウンロードして展開し、`RUNTIME_ROOT` を展開した `runtime/` ディレクトリにします。
 
+AI-DLC 2.11.1 以降で手順 2 を実行済みのプロジェクトを更新するときは、手順 1 を省き、更新先のリリースを展開した `runtime/` を `RUNTIME_ROOT` に設定して手順 2 を実行します。手順 1 を繰り返すと記録したプラグインの選択が上書きされます。ほかのコピー方式のプロジェクトは[コピー経路](../18-install-and-lifecycle.md#コピー経路)に従ってください。
+
 1. 配布をプロジェクトへコピーします:
 
    ```bash
@@ -80,7 +82,7 @@ Bun 形の投影が要るフレームワーク開発者は、リポジトリを 
   - 素の `aidlc` が、インストールしたランチャーである。プロジェクトのルート、または `PATH` 上のフォルダに `aidlc` という名前のファイル（`aidlc.cmd` や、`PATHEXT` に並ぶ任意の拡張子のもの）があると、コマンドは確認を残します。cmd は `PATH` を探す前に作業フォルダのファイルを実行するからです。
 
   それ以外には AI-DLC は答えないので、VS Code の確認かあなた自身の承認設定が適用されます。エージェントがプロジェクト向けに書くコマンド（ビルド、テスト、`git` など）、マシン単位のコマンド（`update`、`uninstall`、`use`、`config`、`system ...`）、ホストが実行するフック、アダプタ、ステータスラインのエントリ、そして次の AI-DLC コマンドです。これらは、実行前に一つずつ確認できるよう確認を残します:
-  - あなたの仕事を捨てる、またはマージするコマンド: `engine worktree discard`、`purge`、`merge`、`unit land`、`engine intent archive`、`engine swarm finalize`、`engine bolt abort`（`--discard` の有無を問わず。Bolt の中止にはあなたの同意が要るため）。
+  - あなたの仕事を捨てる、またはマージするコマンド: `engine worktree discard`、`purge`、`merge`、`unit land`、`engine intent archive`、`engine intent delete`、`engine swarm finalize`、`engine bolt abort`（`--discard` の有無を問わず。Bolt の中止にはあなたの同意が要るため）。
   - 表示されるステージ、ゲート、レビューを変えるコマンド: 最後の質問以降あなたが返答していないときの `engine recompose`（計画の変更を承認したあと、それを適用する recompose はクリックなしで動きます）、`next --skip`、`next --add`、`engine jump execute`、`engine scope change`、`engine intent create --skip`、`engine intent remove-checkout`（レビューの対象からコードを外します）、`engine config set` と `next config set`、`engine bolt set-autonomy`、その作業で状態遷移の検査が（あなたか Guard Policy によって）オフになっている間の `engine state` の状態変更（そのときは変更が実際に適用されるため）、ゲートの設定コマンド（`set-unit-gate-rhythm`、`set-construction-checkpoints`、`set-skeleton-stance`、`set-status`）。その検査がオンの間は、AI-DLC が `engine state` の状態変更そのものを拒否するので、クリックする対象はありません。`set-construction-checkpoints` と、あなたの検査（計画承認、要約確認、フェンス、Guard Policy）の一つに対する `engine config set` は、最後の決定以降にチャットでその変更を頼んでいればクリックなしで動き、検査を再び有効にする操作は常にクリックなしで動きます。
   - 進行中の仕事を切り替えるコマンド: `engine intent switch`（または `engine intent <name>`）と `engine space switch`（または `engine space <name>`）。
   - リモート経由で取得と承認を共有するチームの `unit` コマンド（`unit merge-status` を除くすべて）。
@@ -106,7 +108,7 @@ Bun 形の投影が要るフレームワーク開発者は、リポジトリを 
 - **ワーカーペルソナは明示の組み込み `tools:` 許可リストを使います。** Copilot の `agent` 委譲ツールを外し、ネストした委譲を止めます。Copilot には agent 以外全部、という形がないので、委譲されたワーカーは任意の MCP ツールを継ぎません。
 - **AIDLC プラグインは Copilot ネイティブの面を使います。** 合成したプラグインペルソナと、生成したステージ／スコープランナーは `.github/{agents,skills}` に落ちます。プラグイン選択はそれらのパスを再生成し、`.aidlc/skills` や `.opencode/agents` は作りません。
 - **セッション終了:** VS Code は SessionEnd を文書化していないので、共有フックマニフェストは両ホストでそれを出しません。アダプタは次の SessionStart で直前セッションを、推定した出自付きで突き合わせます（codex と同じ型です）。
-- **方法論の include は AGENTS.md の `@`-import に乗ります**（CLI では実機確認済み。VS Code は `@`-import 展開を文書化していますが、そちらではまだ実機確認していません）。`@` 行と `.github/agents/` のペルソナ双子は `aidlc/active-memory/` を読みます。これはアクティブスペースの方法論をエンジンが git 無視で複製したものです。`/aidlc space <name>` はブロックではなく、その複製を書き換えます。
+- **方法論の include は AGENTS.md の `@`-import に乗ります**（CLI では実機確認済み。VS Code は `@`-import 展開を文書化していますが、そちらではまだ実機確認していません）。`@` 行と `.github/agents/` のペルソナ双子は `aidlc/.aidlc-engine/active-memory/` を読みます。これはアクティブスペースの方法論をエンジンが git 無視で複製したものです。`/aidlc space <name>` はブロックではなく、その複製を書き換えます。
 - **ステータスラインはありません。** `/aidlc --status` と、ゲートの進捗行を使ってください。
 - **Construction スウォームはサブエージェントの fan-out だけです**（`AIDLC_USE_SWARM=1` は目立つ no-op です）。
 - **MCP:** 同梱はありません。サーバーを足すなら、面がここで分かれます。CLI は `~/.copilot/mcp-config.json`、VS Code は `.vscode/mcp.json` を読みます。コンダクターは使えますが、委譲されたワーカーペルソナは使えません。

@@ -46,7 +46,7 @@ AI-DLC は、すべてのタスクを同じライフサイクルに押し込め�
 
 **Classic を選ぶとき:** v1 型の手続きで進めたい場合です。Inception では各ステージで人が一度承認し、Construction は Unit ごとに構築します。そこでは各 Unit のコード計画と、**Review each checkpoint** を選んだ場合はそのチェックポイントを承認します（Unit の設計ステージには独自の停止がありません。チームが所有する Unit は、ステージごとまたは Unit の終わりの独自のゲートを保ちます）。Ideation を省き、Operation は予約枠として残します。ステージで定義された実行モードとサポートエージェントは変わりません。
 
-Classic は、利用者と `AWS_AIDLC_DEFAULT_SCOPE` のどちらも別のプロファイルを指定しない場合の暗黙の既定値です。対話で詳細なタスクを説明すると、作成前に適応コンポーズが提案される場合があります。成果物とテストは Standard です。Walking Skeleton とサマリー確認は無効、センサーと学びの手順は有効です。レビューは各ステージで助言を一度実行し、所見を承認ゲートに表示します。明示的な自律実行ではマージ前の一度のレビューを維持します。Guard Policy の既定値は off です。指示外の操作に対して、計画の再承認、review freeze、state transition、reviewer read scope のガードは道を譲り、そのたびに `GUARD_STOOD_ASIDE` 行を記録します。Plan Approval は引き続きエンジンが尋ねます。人間のターンによる権限と監査は維持します。
+Classic は、利用者と `AWS_AIDLC_DEFAULT_SCOPE` のどちらも別のプロファイルを指定しない場合の暗黙の既定値です。対話で詳細なタスクを説明すると、作成前に適応コンポーズが提案される場合があります。成果物とテストは Standard です。Walking Skeleton とサマリー確認は無効、センサーと学びの手順は有効です。レビューは各ステージで助言を一度実行し、所見を承認ゲートに表示します。スウォームが構築する Unit のレビューではステージ本来のクラスを維持します。Guard Policy の既定値は off です。指示外の操作に対して、計画の再承認、review freeze、state transition、reviewer read scope のガードは道を譲り、そのたびに `GUARD_STOOD_ASIDE` 行を記録します。Plan Approval は引き続きエンジンが尋ねます。人間のターンによる権限と監査は維持します。
 
 `/aidlc --sensors on|off`、`/aidlc --learnings on|off`、`/aidlc --summary-confirmation on|off`、`/aidlc --plan-approval on|off` でインテント単位にスコープの設定を上書きできます（plan approval を off にできるのはあなただけです）。`AIDLC_DISABLE_SENSORS=1`、`AIDLC_DISABLE_LEARNINGS=1`、`AIDLC_DISABLE_SUMMARY_CONFIRMATION=1`、`AIDLC_DISABLE_PLAN_APPROVAL_GUARD=1` は、インテントが on でも対応する手続きを無効にします。
 
@@ -195,8 +195,8 @@ Unit のソースを生成する新規のソロワークフローは、既定で
 します。既存のワークフローと明示的な反復の選択は、新しい既定値によって変換されません。
 
 skeleton-on の場合、最初の Unit は最小の動作する統合スライスとして計画されます。その Unit の
-適用対象の設計作業と Code Generation が完了し、実際の統合検査が通過し、あなたがスケルトンを
-承認してから後続の Unit が始まります。最初の設計文書は動作するスケルトンではありません。
+適用対象の設計作業と Code Generation が完了し、実際の統合検査を実行し、あなたがスケルトンを
+承認してから後続の Unit が始まります。チームが Guard Policy を strict に固定していなければ、最後まで実行した検査が不合格でも承認できます。最初の設計文書は動作するスケルトンではありません。
 skeleton-off では Construction の開始時に、skeleton-on ではスケルトンのチェックポイントの後に、
 **Continue automatically** / **Review each checkpoint** を提示します。記録済みの選択は繰り返し
 尋ねられず、Construction 中に自律性を明示的に許可または取り消せます。
@@ -220,7 +220,7 @@ stage-major の順序と swarm 実行を明示的に選びます。ガイド付�
 - **レビュー上限**: `--review adversarial|advisory|none`。実効クラスは、ステージ
   自身が宣言したクラスを、この実行単位の上限が設定されていればそれで、なければ
   プロファイルの上限で引き下げたものです。どちらの上限もステージを宣言以上に
-  引き上げることはできず、実行単位の上限を設定するとプロファイルの上限に置き換わります。
+  引き上げることはできず、実行単位の上限を設定するとプロファイルの上限に置き換わります。スウォームが構築する Unit のレビューではステージ本来のクラスを維持します。
 
 これらの上書きは、あるプロファイルを別のプロファイルに変えるものではなく、選択した
 プロファイルを調整するものです。規範的なルーティング表と上書きの意味論は

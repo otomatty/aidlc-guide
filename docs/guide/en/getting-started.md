@@ -1,13 +1,13 @@
 # Getting started
 
-This bundled guide targets **aidlc-workflows 2.11.5**, State Version 8 and the 33-stage base graph. New Classic intents use 18 stages through Build and Test. See the [2.11.5 release notes](../releases/2.11.5.md).
+Read the bundled **aidlc-workflows** guide offline in Andon. Start with the [introduction](00-introduction.md), then follow the [setup instructions](01-getting-started.md).
 
-Welcome to the bundled **aidlc-workflows** guide (English snapshot).
+The default Classic scope runs 18 of the 33 stages through Build and Test. See [Scopes and depth](05-scopes-and-depth.md) to change which stages run.
 
-This page is part of the official docs tree served offline by Andon.
+## Before you open existing work
 
-The full guide starts at [Introduction](00-introduction.md) and [Getting started](01-getting-started.md).
+Ordinary records use State Version 8. Some new team workflows use 9. Approving a Unit plan with explicit repository lists also selects 9, even for solo work. Everyone who opens a Version 9 record needs AI-DLC 2.12 or later, including CI. See [release highlights](../release-highlights.md) for the bundled release and migration notes.
 
 ## Approval gates
 
-Human approval is required at every stage gate. Agents never auto-approve.
+A person reviews the work at each approval gate. Agents never auto-approve.

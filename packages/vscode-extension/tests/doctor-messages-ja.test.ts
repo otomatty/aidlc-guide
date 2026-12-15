@@ -1116,3 +1116,212 @@ describe("translateDoctorText", () => {
     }
   });
 });
+
+describe("2.12.0 Doctor messages", () => {
+  const invoke = "bun --config=.claude/tools/aidlc-bunfig.toml --no-env-file .claude/tools/aidlc.ts";
+  it.each([
+    "aidlc config --harness claude",
+    `${invoke} config --harness claude --from <the runtime/claude root you copied from>`,
+  ])("retains the hook repair command and the user's own hooks for %s", (command) => {
+    const fix = `run \`${command}\` to put back AI-DLC's hooks (your own hooks are kept)`;
+    const translated = translateDoctorText(fix, "fix");
+    expect(translated).toContain(`\`${command}\``);
+    expect(translated).toContain("AI-DLC のフックを復元");
+    expect(translated).toContain("独自のフックは保持");
+    expect(translateDoctorText(fix.replace("kept", "removed"), "fix")).toBeNull();
+  });
+
+  it("identifies missing installation metadata without guessing an unknown runtime fault", () => {
+    const prefix = "Installed runtime 2.12.0 is incomplete: ";
+    const translated = translateDoctorText(prefix + "version.json is missing or malformed", "label");
+    expect(translated).toContain("2.12.0");
+    expect(translated).toContain("version.json");
+    expect(translateDoctorText(prefix + "future reason", "label")).toBeNull();
+  });
+
+  it.each(["repos.json", "repos.local.json"])("keeps a missing checkout's path and its source %s", (source) => {
+    const label = translateDoctorText(
+      `Registered repo "web" has no folder at D:/作業/web ui, where ${source} puts it: Reverse Engineering would analyse the whole workspace under its name`,
+      "label",
+    );
+    for (const text of ["web", "D:/作業/web ui", source, "ワークスペース全体"]) {
+      expect(label).toContain(text);
+    }
+  });
+
+  it.each(["aidlc", invoke])("keeps both repository commands from %s without inventing a clone step", (launch) => {
+    const add = `${launch} engine intent add-repo web`;
+    const remove = `${launch} engine intent remove-repo web`;
+    const remedy = (start: string) => translateDoctorText(
+      `${start} its path in aidlc/repos.local.json; if this work no longer covers it, \`${remove}\``,
+      "fix",
+    );
+    for (const verb of ["give", "change"]) {
+      const withCommand = remedy(`clone it there with \`${add}\`, or ${verb}`);
+      expect(withCommand).toContain(add);
+      expect(withCommand).toContain(remove);
+      expect(withCommand).toContain("aidlc/repos.local.json");
+      expect(withCommand).toContain(verb === "change" ? "変更" : "指定");
+      expect(remedy(`clone it there, or ${verb}`)).toContain("クローン");
+    }
+    const otherMachine = remedy("give");
+    expect(otherMachine).toContain(remove);
+    expect(otherMachine).not.toContain("クローン");
+    expect(remedy("move")).toBeNull();
+  });
+
+  it("distinguishes an unreadable local manifest from a single invalid shared path", () => {
+    const unreadable = (cause: string) => translateDoctorText(
+      `Your repos.local.json: ${cause} Your own paths in it are not used until it reads. (advisory)`,
+      "label",
+    );
+    expect(unreadable('repos.local.json must have an array "repos".')).toContain("配列");
+    const detail = "JSON Parse error: Unexpected comma at the end of array expression.";
+    const invalid = unreadable(`repos.local.json is not valid JSON: ${detail}`);
+    expect(invalid).toContain(detail);
+    expect(invalid).toContain("パスは使われません");
+    expect(unreadable("Future reason.")).toBeNull();
+    expect(translateDoctorText(
+      'Workspace repos: repos.json present but unparseable or invalid (advisory) - repos.json entry "web": "path" must be a string.',
+      "label",
+    )).toContain("web");
+  });
+
+  it("translates a group of ignored overrides only when every reason is known", () => {
+    const notes = [
+      'repos.local.json sets "org", which only repos.json can set, so it is ignored.',
+      'repos.local.json sets "owner" for web; only path, url and branch are read there, so it is ignored.',
+      'An entry in repos.local.json has no "name", so it is ignored.',
+      "repos.local.json names api v2.1, which repos.json does not list, so it is ignored.",
+    ];
+    const translate = (parts: string[]) => translateDoctorText(
+      `Your repos.local.json: ${parts.join(" ")} (advisory)`, "label",
+    );
+    const translated = translate(notes);
+    for (const text of ["repos.local.json", "org", "owner", "web", "path", "url", "branch", "name", "api v2.1"]) {
+      expect(translated).toContain(text);
+    }
+    expect(translate([...notes, "New setting, so it is ignored."])).toBeNull();
+    expect(translate(["Unknown reason.", ...notes])).toBeNull();
+  });
+
+  it("keeps native hook and permission states distinct and reads the Kiro folder before refreshing", () => {
+    const label = translateDoctorText(
+      "Native command trust is incomplete: 1 Bun-shaped entry, native hooks present, native permission/trust missing", "label",
+    );
+    expect(label).toContain("1 件");
+    expect(label).toContain("フックは設定済み");
+    expect(label).toContain("実行許可は未設定");
+    const missing = translateDoctorText(
+      "Native command trust is incomplete: 0 Bun-shaped entries, native hooks missing, native permission/trust present", "label",
+    );
+    expect(missing).toContain("フックは未設定");
+    expect(missing).toContain("実行許可は設定済み");
+    const prefix = "make .kiro/aidlc-plugins readable for your user first and run doctor again; if this row still fails, ";
+    const fix = translateDoctorText(prefix +
+      "refresh the project with `aidlc config --harness kiro`; the Bun-shaped entry is in .kiro/hooks/x.json, and if it is still there after the refresh, keep it if you added it on purpose (this row then stays incomplete), or change or remove it there", "fix",
+    );
+    expect(fix).toContain(".kiro/aidlc-plugins");
+    expect(fix).toContain("aidlc config --harness kiro");
+    expect(fix).toContain(".kiro/hooks/x.json");
+    expect(translateDoctorText(prefix + "unknown repair", "fix")).toBeNull();
+  });
+
+  it.each(["aidlc/active-memory/", "aidlc/.aidlc-engine/active-memory/"])(
+    "keeps the exact active method location %s", (folder) => {
+      const label = translateDoctorText(`active space method copy current (${folder} holds aidlc/spaces/team-a/memory/)`, "label");
+      expect(label).toContain(folder);
+      expect(label).toContain("aidlc/spaces/team-a/memory/");
+      const fix = translateDoctorText(
+        `make ${folder} writable in the project root (it is AI-DLC's git-ignored copy; remove what is there if it is not a plain folder of files), then run /aidlc or \`${invoke} engine space switch team-a\``, "fix",
+      );
+      expect(fix).toContain(folder);
+      expect(fix).toContain(invoke);
+    },
+  );
+
+  it.each(["aidlc/.aidlc-request-text/", "aidlc/.aidlc-engine/request-text/"])(
+    "preserves the request directory in the entire remedy for %s", (folder) => {
+      const label = translateDoctorText(
+        `Request folder: files in ${folder} hold your own requests (2 that git tracks, 1 not ignored)`, "label",
+      );
+      expect(label).toContain(folder);
+      const fix = translateDoctorText(
+        `add the line \`${folder}\` to the project folder's .gitignore, and check no later rule of yours un-ignores it, then in the project folder, take the tracked ones out of git, keeping the files: \`git rm --cached -r -f -- ${folder}\`, then commit and push the removal and the .gitignore change`, "fix",
+      );
+      expect(fix).toContain(`git rm --cached -r -f -- ${folder}`);
+      expect(fix?.split(folder)).toHaveLength(3);
+    },
+  );
+
+  it("does not generalize file remedies to arbitrary directories", () => {
+    expect(translateDoctorText("Request folder: files in aidlc/private/ hold your own requests (2 that git tracks)", "label")).toBeNull();
+    expect(translateDoctorText("in the project folder, take the tracked ones out of git, keeping the files: `git rm --cached -r -f -- aidlc/private/`", "fix")).toBeNull();
+  });
+
+  it.each([
+    ["Workspace records: no uncommitted changes under aidlc/ other than the entries each look adds to this clone's audit log", "監査ログ"],
+    ["Your project's bunfig.toml preloads setup.ts, and AI-DLC's hooks here were set up before AI-DLC kept that file out of its own runs, so the preload still runs inside each hook", "setup.ts"],
+    ["Your project's bunfig.toml preloads setup.ts, and this command was typed without AI-DLC's two Bun options, so the preload ran inside this doctor run", "setup.ts"],
+    ["Dropped plugins: AI-DLC could not read .kiro/aidlc-plugins (EPERM), so it cannot tell a dropped plugin's hook files from ones a person added", "EPERM"],
+    ["Some of AI-DLC's stages are working without team.md (in aidlc/spaces/default/memory/), so the work in those stages won't follow the rules in it: AI-DLC has not picked it up since it was added.", "team.md"],
+    ["Some of AI-DLC's stages are working without org.md and team.md (in aidlc/spaces/default/memory/), so the work in those stages won't follow the rules in them: AI-DLC has not picked them up since they were added.", "org.md and team.md"],
+  ])("translates %s", (line, expected) => {
+    expect(translateDoctorText(line, "label")).toContain(expected);
+  });
+
+  it.each([
+    [`AI-DLC's own hooks and commands pass them; to run doctor the same way: \`${invoke} doctor\``, invoke],
+    ["run `aidlc engine graph compile` in this project's folder; from the next stage on, the work follows it.", "aidlc engine graph compile"],
+    ["refresh the project with `aidlc config --harness cursor`; the Bun-shaped entries are in .cursor/hooks.json, and if one is still there after the refresh, keep it if you added it on purpose (this row then stays incomplete), or change or remove it there", ".cursor/hooks.json"],
+    ["run `aidlc use 2.12.0`", "aidlc use 2.12.0"],
+    ["make that folder readable for your user, then run doctor again", "読み取れる"],
+  ])("keeps the remedy for %s", (line, expected) => {
+    expect(translateDoctorText(line, "fix")).toContain(expected);
+  });
+});
+
+describe("Doctor output from the 2.12.0 distributions", () => {
+  it.each(["Cursor", "GitHub Copilot"])("keeps the %s model source", (host) => {
+    expect(translateDoctorText(`Models: every agent uses your ${host} session's model and effort`, "label")).toContain(host);
+    expect(translateDoctorText(`Providers: model access comes with your ${host} session; no answer needed`, "label")).toContain(host);
+  });
+  it("distinguishes saved, unset, and session policies in one multi-harness diagnostic", () => {
+    const cursor = "every agent uses your Cursor session's model and effort";
+    const observed = `Models: no recorded policy for Claude Code; ${cursor}`;
+    expect(translateDoctorText(observed, "label")).toBe(
+      "Claude Code のポリシーは保存されていません。すべてのエージェントが Cursor のセッションと同じモデルと推論の強度を使用します",
+    );
+    const combined =
+      "Models: recorded policy is expressible on Codex CLI, opencode; no recorded policy for Claude Code; " +
+      cursor + "; every agent uses your GitHub Copilot session's model and effort";
+    const translated = translateDoctorText(combined, "label");
+    expect(translated).toContain("Codex CLI、opencode では保存されたポリシーを適用できます");
+    expect(translated).toContain("Claude Code のポリシーは保存されていません");
+    expect(translated).toContain("Cursor のセッション");
+    expect(translated).toContain("GitHub Copilot のセッション");
+    expect(translateDoctorText(combined.replace("opencode", "Unknown"), "label")).toBeNull();
+    expect(translateDoctorText(observed + "; a new rule", "label")).toBeNull();
+    expect(translateDoctorText("Models: no recorded policy for Claude Code", "label")).toBeNull();
+    expect(translateDoctorText(observed + "; no recorded policy for Codex CLI", "label")).toBeNull();
+    expect(translateDoctorText(observed, "fix")).toBeNull();
+  });
+  it("keeps the distinction between recorded and effective settings for session-based tools", () => {
+    const cursor = "Models: every agent uses your Cursor session's model and effort";
+    const kiro = "Models: every agent uses your Kiro session's model and effort unless a model or effort is set for that agent";
+    expect(translateDoctorText(cursor + "; the recorded balanced preset does not apply here", "label"))
+      .toContain("balanced プリセットは適用されません");
+    expect(translateDoctorText(cursor + "; the recorded policy does not apply here", "label"))
+      .toContain("保存されたポリシーは適用されません");
+    expect(translateDoctorText(kiro + "; the recorded group efforts do not apply here", "label"))
+      .toContain("グループごとの推論の強度は適用されません");
+    expect(translateDoctorText(cursor + "; the recorded future preset does not apply here", "label")).toBeNull();
+  });
+  it("distinguishes Kiro individual settings and the Copilot request cap", () => {
+    expect(translateDoctorText("Models: every agent uses your Kiro session's model and effort unless a model or effort is set for that agent", "label")).toContain("個別の設定");
+    expect(translateDoctorText("Install or upgrade Kiro CLI to 2.6.0 or later.", "fix")).toContain("2.6.0");
+    expect(translateDoctorText("cli.json present (AI-DLC command permission pre-approval)", "label")).toContain("cli.json");
+    expect(translateDoctorText("VS Code agent request cap: chat.agent.maxRequests is 200 in .vscode/settings.json", "label")).toContain("200");
+    expect(translateDoctorText("Models: every agent uses your Unknown session's model and effort", "label")).toBeNull();
+  });
+});

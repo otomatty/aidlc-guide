@@ -130,7 +130,7 @@ First post-init stage: intent-capture (IDEATION)
 - `.claude/`、`.kiro/`、`.codex/`、`.opencode/`、`.aidlc/`、`.cursor/`、`node_modules/`、`.git/`、`dist/`、`build/`、`.next/`、`target/`、`vendor/` の中のファイルは決して数えない。`aidlc/` ツリーも数えない（トップレベルの集計はプロジェクトフォルダ自身のファイルだけを読み、コンテナの探索は `aidlc/` を飛ばす）
 - `devDependencies` だけの `package.json` はツール / 足場として扱い、それだけではブラウンフィールド分類にしない
 - パースできる `.gitmodules` にサブモジュールパス項目が少なくとも 1 つあることはブラウンフィールド信号です（サブモジュールディレクトリが未初期化でも、リポジトリメタデータがコードを宣言する）。サブモジュールパスが未初期化のとき、スキャンは警告し `git submodule update --init --recursive` を指名します。`WORKSPACE_SCANNED` イベント（`Submodules` フィールド + `Details` の手当て）と作成 stdout に提示するので、コンダクターが中継できます。言語はスキャンどおりです
-- スキャンより本人の言葉が優先される: `intent-create --project-type <greenfield|brownfield>` は `Project Type` を設定し、`Project Type Source: you` を書く（指定がなければ `workspace scan`）。あとから `workspace reclassify --project-type <t>` は再スキャンし、その種別を本人のものとして記録する。また、スキャンがグリーンフィールドとして設定した作業に Construction より前にコードが加わると、`next` が一度だけ尋ねる（[CLI ガイド](../../guide/12-cli-commands.md) の `/aidlc --project-type` を参照）
+- スキャンより本人の言葉が優先される: `intent-create --project-type <greenfield|brownfield>` は `Project Type` を設定し、`Project Type Source: you` を書く（指定がなければ `workspace scan`）。あとから `workspace reclassify --project-type <t>` は再スキャンし、その種別を本人のものとして記録する。また、スキャンがグリーンフィールドとして設定した作業に Construction より前にコードが加わると、`next` が一度だけ尋ねる（[CLI ガイド](../../guide/12-cli-commands.md) の `/aidlc --project-type` を参照）。ただし、チームで分担することを決めた親プロジェクト（`Home Location`）では、コードは各チームの Unit をマージしたものなので尋ねない。Unit のビルド（`Project Type Source: the home`）でも尋ねない
 
 ---
 

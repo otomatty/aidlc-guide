@@ -4,6 +4,8 @@
 
 この章はルーティングの詳細です。どんなワークフローを実行するかを選ぶなら、先に [Workflow Profiles](workflow-profiles.md) を見てください。同じスコープを、利用者向けの言い方で説明しています。
 
+フラグを手で組み合わせずに `/aidlc` コマンドを作るには、[Interactive Composer](05-1-interactive-composer.md) でスコープを選び、設定とステージを調整して、コマンドをコピーしてください。
+
 ---
 
 ## The 11 Core Scopes
@@ -90,7 +92,7 @@
 - **Default test strategy:** Standard
 - **飛ばす:** Ideation 全体（1.1–1.7）、CI Pipeline（3.7）、Operation 全体（4.1–4.7）
 - **Keywords:** なし。明示的な選択、または暗黙の既定値として使います。
-- **手続き:** Walking Skeleton とサマリー確認は無効。センサーと学びの手順は有効です。レビューは各ステージで助言を一度行い、所見を承認ゲートへ出します。自律実行を明示的に選んだ場合の、マージ前の一度のレビューは維持します。
+- **手続き:** Walking Skeleton とサマリー確認は無効。センサーと学びの手順は有効です。レビューは各ステージで助言を一度行い、所見を承認ゲートへ出します。スウォームが構築する Unit のレビューには各ステージ本来のクラスが適用されます。
 
 インテント単位の変更には `/aidlc --sensors on|off`、`/aidlc --learnings on|off`、`/aidlc --summary-confirmation on|off`、`/aidlc --plan-approval on|off`、`/aidlc --collaborators on|off` を使います。`AIDLC_DISABLE_SENSORS=1`、`AIDLC_DISABLE_LEARNINGS=1`、`AIDLC_DISABLE_SUMMARY_CONFIRMATION=1`、`AIDLC_DISABLE_PLAN_APPROVAL_GUARD=1`、`AIDLC_DISABLE_COLLABORATORS=1` は全体に優先して無効化します。あなただけがオフにできる plan approval を除き、承認ゲート、人間のターンの権限、監査、チームの書き込み保護は維持します。[手続きの切り替え](13-customization.md#手続きの切り替え)も参照してください。
 
@@ -500,6 +502,7 @@ frontmatter、`name`、生成されたグリッド領域のどれかが欠けた
 
 ## Next Steps
 
+- [Interactive Composer](05-1-interactive-composer.md) — スコープ、設定、ステージを選んで `/aidlc` コマンドを生成する
 - [Phases and Stages](04-phases-and-stages.md) — 各ステージの中身
 - [Agents](06-agents.md) — どのエージェントがどのスコープに入るか
 - [Skills and Runner Commands](17-skills.md) — bugfix、express、feature、mvp、security-patch 向けの一語 `/aidlc-<scope>` ランナー

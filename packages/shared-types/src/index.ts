@@ -30,6 +30,7 @@ export type {
 export {
   harnessArgFor,
   harnessIdFromArg,
+  isWorkflows212OrLater,
   VERSION_GATE_ACTIONS,
   type VersionGate,
   type VersionGateAction,
@@ -107,8 +108,10 @@ export {
   scanAnswerLines,
 } from "./answers.ts";
 
+// v2.12.0 still creates ordinary records at 8. Recording Home Location or
+// approving a Unit plan with an explicit repos list raises that record to 9.
 export const CURRENT_STATE_VERSION = 8;
-export const SUPPORTED_STATE_VERSIONS = [8] as const;
+export const SUPPORTED_STATE_VERSIONS = [8, 9] as const;
 export type SupportedStateVersion = (typeof SUPPORTED_STATE_VERSIONS)[number];
 
 export function isSupportedStateVersion(n: number): n is SupportedStateVersion {
@@ -256,6 +259,12 @@ export interface WorkflowModel {
    * reads as every flag `false` — the plain one-gate-per-stage flow.
    */
   constructionPolicy?: ConstructionGatePolicy;
+  /**
+   * Explicit team ownership, a shared plan's Home Location or a Unit Build.
+   * Never expose the location itself. A solo plan with repos can also use
+   * State Version 9, so its version alone does not set this flag.
+   */
+  hasTeamUnits?: true;
   /**
    * The Unit the engine is working on, from the state file's `Active Unit`
    * cache. Absent between Units and outside per-Unit Construction.
@@ -826,10 +835,10 @@ export interface IntentList {
   selected: string | null;
 }
 
-/** watch() notification — the record or its review inputs changed. */
+/** watch() notification — the record, review inputs or workspace usage ledger changed. */
 export interface ChangeEvent {
   type: "change";
-  scope: "state" | `matrix:${string}` | "audit" | "review-inputs";
+  scope: "state" | `matrix:${string}` | "audit" | "review-inputs" | "usage";
   path: string;
 }
 
@@ -1171,6 +1180,7 @@ export type WsMessage =
   | { type: "live-status"; degraded: boolean; reason?: string }
   | { type: "intent-selected"; intent: string | null }
   | { type: "space-selected"; space: string; intent: string | null }
+  | { type: "usage-changed" }
   | { type: "customization-changed" };
 
 /**
