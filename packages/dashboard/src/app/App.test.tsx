@@ -133,14 +133,13 @@ describe("App bootstrap (P-UI-2)", () => {
     stubApi();
     render(<App bootstrap={Promise.resolve({ ok: true as const, value: payload() })} />);
 
-    await waitFor(() => {
-      expect(screen.getByRole("banner")).toBeDefined();
-    });
+    // The shell renders before the bootstrap payload populates the stage rail.
+    const current = await screen.findByTestId("stage-rail-item-code-generation");
+    expect(screen.getByRole("banner")).toBeDefined();
     expect(screen.getByRole("navigation", { name: "ステージ一覧" })).toBeDefined();
     expect(screen.getByRole("main")).toBeDefined();
     expect(screen.getByRole("region", { name: "現在のステージ" })).toBeDefined();
 
-    const current = screen.getByTestId("stage-rail-item-code-generation");
     expect(current.getAttribute("aria-current")).toBe("step");
 
     // The lazily loaded matrix chunk resolves and fills its area.
