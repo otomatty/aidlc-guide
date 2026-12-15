@@ -170,9 +170,14 @@ Linux 版 VS Code 1.100.3 の隔離したプロファイルに検証用 VSIX を
 
 ## Doctor 契約の確認と登録
 
+[レビューの指摘](https://github.com/otomatty/andon-for-aidlc/pull/20#discussion_r4926289775)を実採取で再現した。未登録の 2.12.0 を指定してアプリの `parseDoctorOutput` を呼び出すと、全 27 ケースで `outcome` は `unavailable`、診断は 0 件、集計は `null` になる。形式を指定して検査する `parseDoctorFormat` では 1,767 件すべてを解析できた。対応版の判定は引き続きレジストリに従う。オフライン検査は未登録を明示し、登録済みの版については引き続き SHA と証跡を照合する。
+
+- [PR の再採取](https://github.com/otomatty/andon-for-aidlc/actions/runs/49497029701)の [Linux](https://github.com/otomatty/andon-for-aidlc/actions/runs/49497029701/artifacts/16858306654)、[macOS](https://github.com/otomatty/andon-for-aidlc/actions/runs/49497029701/artifacts/16859080369)、[Windows](https://github.com/otomatty/andon-for-aidlc/actions/runs/49497029701/artifacts/16858875493) は各 ZIP の SHA-256 を照合した。定期実行と比べて標準出力・標準エラー・期待値の 81 ファイルと `candidate.json` 3 件はバイト単位で一致した。変わったのは各 OS の検査レポートだけだった。
+- [登録済みリポジトリの診断](https://github.com/awslabs/aidlc-workflows/blob/a278ff752ef08068e491adaebd191767e4e203d9/core/tools/aidlc-utility.ts#L4224-L4269) と [個人用設定の診断](https://github.com/awslabs/aidlc-workflows/blob/a278ff752ef08068e491adaebd191767e4e203d9/core/tools/aidlc-workspace-doctor.ts#L380-L397) を 11 通りの設定で実行した。診断・対処文 18 種類のうち未訳だった 16 種類を翻訳した。他の PC のパスにクローンする案内を追加しないこと、個人設定に未知の説明が混ざる場合は原文を残すことを[回帰テスト](../../packages/vscode-extension/tests/doctor-messages-ja.test.ts)で確認する。
+
 1. [保守手順](../maintenance/workflows-compatibility-design.md#出力に現れない変更も検出する)に従い、保守担当者が依存差分と上表の OS 別の採取物（標準出力、標準エラー、期待値）を確認する。比較元は 2.11.5。上流の 2 コミットの直接差分は下の手順で取得できる。`core/tools` 全体の変更 83 件と、版定数の値だけを除外した指紋の変更 82 件を区別する。
 2. 確認後に [3 OS 分をまとめて登録する手順](../maintenance/release-and-sync.md#手元での採取と更新候補)に従い、`record-doctor-candidate.ts` の `--all-platforms --accept-dependency-review` で契約と証跡を登録する。人の承認を要するため、PR 作成段階では未実行。
-3. `bun run check:workflows-compatibility`、drift 0、`bun run check`、VSIX の再作成、導入後の Doctor の結果と修復待ちの解消を確認する。Draft を解除して通常の PR 検査と 3 OS の Doctor 再採取を確認する。Draft の間は通常の検査がスキップされ、Doctor ワークフローも採取を行わない。
+3. `bun run check:workflows-compatibility`、drift 0、`bun run check`、VSIX の再作成、導入後の Doctor の結果と修復待ちの解消を確認する。PR はレビュー可能な状態なので、登録後のコミットで通常の PR 検査と 3 OS の Doctor 再採取の成功を確認する。
 
 ## 次のリファクタリングの優先順位
 

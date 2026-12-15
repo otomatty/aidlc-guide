@@ -143,18 +143,25 @@ describe("Doctor release evidence", () => {
       const expected = JSON.parse(evidenceText(root, capture.expected));
       for (const version of [target.version, `v${target.version}`]) {
         const parsed = parseDoctorOutput({ code: capture.code, stdout, stderr }, version);
+        expect(parsed.outcome).toBe(
+          expected.counts.failed ? "failed" : expected.counts.warnings ? "warning" : "ok",
+        );
         expect(parsed.counts).toEqual(expected.counts);
         expect(parsed.checks).toHaveLength(expected.checks.length);
         expect(parsed.unparsedOutput).toEqual([]);
       }
     },
   );
-  it("rejects a new target without captures, a wrong SHA, and fabricated legacy evidence", () => {
+  it("reports an unregistered target without claiming its SHA or evidence kind is wrong", () => {
     expect(
       broken((r) => {
         delete r.releases[target.version];
-      }).join("\n"),
-    ).toContain("real process captures");
+      }),
+    ).toEqual([
+      expect.stringContaining(`Doctor ${target.version} has no reviewed dependency contract`),
+    ]);
+  });
+  it("rejects a wrong SHA and fabricated legacy evidence", () => {
     expect(
       broken((r) => {
         targetRelease(r).release.upstreamSha = "0".repeat(40);
