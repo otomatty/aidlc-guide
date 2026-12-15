@@ -52,6 +52,18 @@ describe("AI-DLC space and record registry entries", () => {
     expect(listedIntents("<<<<<<< ours\nbad\n=======\ninvalid\n>>>>>>> theirs")).toBeNull();
   });
 
+  it("keeps literal quotes, comment markers and commas in strings while reading JSONC", () => {
+    const first = { uuid, note: 'a" // /* x */ ,] ,} \\', url: "https://example.org/a" };
+    const text = "/* start */ [" + JSON.stringify(first)
+      + ', // comment\r\n {"uuid":"b", "names": [1, /* gap */ 2,],}, /* end */ ] // note';
+    expect(listedIntents(text)).toEqual([first, { uuid: "b", names: [1, 2] }]);
+  });
+
+  it.each(["[,]", "[{},,]", "[{,}]", "[1/**/2]", "[],", "[] /*", "[] /* ok */ {}", '["abc]'])(
+    "does not repair invalid JSONC %s",
+    (text) => expect(listedIntents(text)).toBeNull(),
+  );
+
   it("uses the actual folder, ignoring a path in the entry, and orders the picker by UUIDv7", async () => {
     await record("z", JSON.stringify({ ...entry, dirName: "../../other" }));
     await record("a", JSON.stringify({ ...entry, uuid: "019f7ffe-9dd4-7d44-ae3d-de8e2f5f16c4" }));

@@ -1,7 +1,6 @@
 import { lstat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { guardPath, mapBounded, readBounded } from "@andon/core-utils";
-import { getNodeValue, parseTree, type ParseError } from "jsonc-parser";
 import { isSpaceName } from "./spaces.ts";
 
 /** 2.12 Unit builds keep their own row to avoid conflicts in the shared list. */
@@ -14,19 +13,59 @@ function object(value: unknown): value is Row {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+// The Node extension host has no Bun.JSONC. Keep JSON.parse as the full
+// document validator, stripping only comments and trailing commas outside
+// strings. A space in place of a comment prevents joining e.g. 1/**/2.
+function normalizeJsonc(source: string): string | null {
+  let result = "";
+  let start = 0;
+  let previous = "";
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i]!;
+    if (" \t\r\n".includes(ch)) continue;
+    if (ch === "/" && (source[i + 1] === "/" || source[i + 1] === "*")) {
+      result += source.slice(start, i) + " ";
+      if (source[i + 1] === "/") {
+        while (i < source.length && source[i] !== "\n" && source[i] !== "\r") i++;
+      } else {
+        const end = source.indexOf("*/", i + 2);
+        if (end < 0) return null;
+        i = end + 1;
+      }
+      start = i + 1;
+      continue;
+    }
+    // Defer a comma until the next token. Never repair an empty element.
+    if (ch === ",") {
+      if (!previous || "[{,:".includes(previous)) return null;
+      result += source.slice(start, i);
+      start = i + 1;
+    } else if (previous === "," && ch !== "]" && ch !== "}") {
+      result += ",";
+    }
+    if (ch === '"') {
+      while (++i < source.length && source[i] !== '"') {
+        if (source[i] === "\\") i++;
+      }
+    }
+    previous = ch;
+  }
+  return previous === "," ? null : result + source.slice(start);
+}
+
 function list(text: string): Row[] | null {
   const source = text.replace(/^\uFEFF/, "");
   try {
     const value: unknown = JSON.parse(source);
     return Array.isArray(value) ? value.filter(object) : null;
   } catch {
-    // Only hand-edited lists need JSONC. Never use the parser's partial result.
+    // Only hand-edited lists need JSONC.
   }
   try {
-    const errors: ParseError[] = [];
-    const tree = parseTree(source, errors, { allowTrailingComma: true });
-    if (errors.length || tree?.type !== "array") return null;
-    return (tree.children ?? []).map(getNodeValue).filter(object);
+    const normalized = normalizeJsonc(source);
+    if (normalized === null) return null;
+    const value: unknown = JSON.parse(normalized);
+    return Array.isArray(value) ? value.filter(object) : null;
   } catch {
     return null;
   }

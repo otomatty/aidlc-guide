@@ -117,7 +117,6 @@
         "@andon/core-utils": "workspace:*",
         "@andon/shared-types": "workspace:*",
         "chokidar": "^6.0.0",
-        "jsonc-parser": "^3.3.1",
       },
     },
     "packages/shared-types": {
