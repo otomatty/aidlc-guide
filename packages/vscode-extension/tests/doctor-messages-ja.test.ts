@@ -1119,6 +1119,94 @@ describe("translateDoctorText", () => {
 
 describe("2.12.0 Doctor messages", () => {
   const invoke = "bun --config=.claude/tools/aidlc-bunfig.toml --no-env-file .claude/tools/aidlc.ts";
+  it.each(["repos.json", "repos.local.json"])("keeps a missing checkout's path and its source %s", (source) => {
+    const label = translateDoctorText(
+      `Registered repo "web" has no folder at D:/作業/web ui, where ${source} puts it: Reverse Engineering would analyse the whole workspace under its name`,
+      "label",
+    );
+    for (const text of ["web", "D:/作業/web ui", source, "ワークスペース全体"]) {
+      expect(label).toContain(text);
+    }
+  });
+
+  it.each(["aidlc", invoke])("keeps both repository commands from %s without inventing a clone step", (launch) => {
+    const add = `${launch} engine intent add-repo web`;
+    const remove = `${launch} engine intent remove-repo web`;
+    const remedy = (start: string) => translateDoctorText(
+      `${start} its path in aidlc/repos.local.json; if this work no longer covers it, \`${remove}\``,
+      "fix",
+    );
+    for (const verb of ["give", "change"]) {
+      const withCommand = remedy(`clone it there with \`${add}\`, or ${verb}`);
+      expect(withCommand).toContain(add);
+      expect(withCommand).toContain(remove);
+      expect(withCommand).toContain("aidlc/repos.local.json");
+      expect(withCommand).toContain(verb === "change" ? "変更" : "指定");
+      expect(remedy(`clone it there, or ${verb}`)).toContain("クローン");
+    }
+    const otherMachine = remedy("give");
+    expect(otherMachine).toContain(remove);
+    expect(otherMachine).not.toContain("クローン");
+    expect(remedy("move")).toBeNull();
+  });
+
+  it("distinguishes an unreadable local manifest from a single invalid shared path", () => {
+    const unreadable = (cause: string) => translateDoctorText(
+      `Your repos.local.json: ${cause} Your own paths in it are not used until it reads. (advisory)`,
+      "label",
+    );
+    expect(unreadable('repos.local.json must have an array "repos".')).toContain("配列");
+    const detail = "JSON Parse error: Unexpected comma at the end of array expression.";
+    const invalid = unreadable(`repos.local.json is not valid JSON: ${detail}`);
+    expect(invalid).toContain(detail);
+    expect(invalid).toContain("パスは使われません");
+    expect(unreadable("Future reason.")).toBeNull();
+    expect(translateDoctorText(
+      'Workspace repos: repos.json present but unparseable or invalid (advisory) - repos.json entry "web": "path" must be a string.',
+      "label",
+    )).toContain("web");
+  });
+
+  it("translates a group of ignored overrides only when every reason is known", () => {
+    const notes = [
+      'repos.local.json sets "org", which only repos.json can set, so it is ignored.',
+      'repos.local.json sets "owner" for web; only path, url and branch are read there, so it is ignored.',
+      'An entry in repos.local.json has no "name", so it is ignored.',
+      "repos.local.json names api v2.1, which repos.json does not list, so it is ignored.",
+    ];
+    const translate = (parts: string[]) => translateDoctorText(
+      `Your repos.local.json: ${parts.join(" ")} (advisory)`, "label",
+    );
+    const translated = translate(notes);
+    for (const text of ["repos.local.json", "org", "owner", "web", "path", "url", "branch", "name", "api v2.1"]) {
+      expect(translated).toContain(text);
+    }
+    expect(translate([...notes, "New setting, so it is ignored."])).toBeNull();
+    expect(translate(["Unknown reason.", ...notes])).toBeNull();
+  });
+
+  it("keeps native hook and permission states distinct and reads the Kiro folder before refreshing", () => {
+    const label = translateDoctorText(
+      "Native command trust is incomplete: 1 Bun-shaped entry, native hooks present, native permission/trust missing", "label",
+    );
+    expect(label).toContain("1 件");
+    expect(label).toContain("フックは設定済み");
+    expect(label).toContain("実行許可は未設定");
+    const missing = translateDoctorText(
+      "Native command trust is incomplete: 0 Bun-shaped entries, native hooks missing, native permission/trust present", "label",
+    );
+    expect(missing).toContain("フックは未設定");
+    expect(missing).toContain("実行許可は設定済み");
+    const prefix = "make .kiro/aidlc-plugins readable for your user first and run doctor again; if this row still fails, ";
+    const fix = translateDoctorText(prefix +
+      "refresh the project with `aidlc config --harness kiro`; the Bun-shaped entry is in .kiro/hooks/x.json, and if it is still there after the refresh, keep it if you added it on purpose (this row then stays incomplete), or change or remove it there", "fix",
+    );
+    expect(fix).toContain(".kiro/aidlc-plugins");
+    expect(fix).toContain("aidlc config --harness kiro");
+    expect(fix).toContain(".kiro/hooks/x.json");
+    expect(translateDoctorText(prefix + "unknown repair", "fix")).toBeNull();
+  });
+
   it.each(["aidlc/active-memory/", "aidlc/.aidlc-engine/active-memory/"])(
     "keeps the exact active method location %s", (folder) => {
       const label = translateDoctorText(`active space method copy current (${folder} holds aidlc/spaces/team-a/memory/)`, "label");

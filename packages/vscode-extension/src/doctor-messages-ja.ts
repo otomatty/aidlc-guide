@@ -383,6 +383,22 @@ const fixes: Readonly<Record<string, string>> = {
 const labelPatterns: readonly TranslationPattern[] = [
   // 2.12.0
   [
+    /^Registered repo "([^"]+)" has no folder at (.+), where (repos(?:\.local)?\.json) puts it: Reverse Engineering would analyse the whole workspace under its name$/,
+    "登録済みリポジトリ `$1` のフォルダーが `$3` で指定した `$2` にありません。リバースエンジニアリングを行うと、この名前でワークスペース全体が分析されます",
+  ],
+  [
+    /^Workspace repos: repos\.json present but unparseable or invalid \(advisory\) - repos\.json entry "([^"]+)": "path" must be a string\.$/,
+    "`repos.json` を読み取れません。`$1` の `path` には文字列を指定してください（参考）",
+  ],
+  [
+    /^Your repos\.local\.json: repos\.local\.json must have an array "repos"\. Your own paths in it are not used until it reads\. \(advisory\)$/,
+    "`repos.local.json` には `repos` 配列が必要です。読み取れるようになるまで、個人用のパスは使われません（参考）",
+  ],
+  [
+    /^Your repos\.local\.json: repos\.local\.json is not valid JSON: (.+) Your own paths in it are not used until it reads\. \(advisory\)$/,
+    "`repos.local.json` の JSON が不正です。読み取れるようになるまで、個人用のパスは使われません（エラーの原文は $1）",
+  ],
+  [
     /^Models: every agent uses your (Cursor|GitHub Copilot|Kiro|Kiro CLI|Codex CLI|Claude Code|opencode) session's model and effort$/,
     "すべてのエージェントが $1 のセッションと同じモデルと推論の強度を使用します",
   ],
@@ -1181,6 +1197,14 @@ const labelPatterns: readonly TranslationPattern[] = [
 
 const fixPatterns: readonly TranslationPattern[] = [
   [
+    /^make \.kiro\/aidlc-plugins readable for your user first and run doctor again$/,
+    "まず `.kiro/aidlc-plugins` を自分のアカウントで読み取れるようにして、Doctor をもう一度実行してください",
+  ],
+  [
+    /^if this row still fails, refresh the project with `([^`]+ config(?: --harness [\w-]+)?)`$/,
+    "この項目が引き続き失敗する場合は、`$1` でプロジェクトの設定を更新してください",
+  ],
+  [
     /^([a-z][a-z0-9-]*) is not composed: it needs AI-DLC ([0-9.xX <>=~^|*-]+), and this project runs AI-DLC (\d+\.\d+\.\d+)\. Move the project to an AI-DLC release in that range, or install a version of \1 made for AI-DLC \3; then \1 composes at the next session start\.$/,
     "$1 の組み込みには AI-DLC $2 が必要です。プロジェクトは $3 を使っています。AI-DLC を対応範囲内の版にするか、$3 に対応した $1 を導入すると、次のセッションの開始時に組み込まれます",
   ],
@@ -1802,6 +1826,48 @@ function translateInstructionOverride(value: string): string | null {
   return `指示ファイル: ${summary ? `${summary}。` : ""}${detail}`;
 }
 
+// 2.12 reports all ignored overrides in one advisory. A repo name can contain periods.
+const ignoredRepoSettings: readonly TranslationPattern[] = [
+  [
+    /^repos\.local\.json sets "([^"]+)", which only repos\.json can set$/,
+    "`$1` は `repos.json` でのみ設定できるため無視されます",
+  ],
+  [/^An entry in repos\.local\.json has no "name"$/, "`name` のない項目は無視されます"],
+  [
+    /^repos\.local\.json names (.+), which repos\.json does not list$/,
+    "`$1` は `repos.json` に登録されていないため無視されます",
+  ],
+  [
+    /^repos\.local\.json sets "([^"]+)" for (.+); only path, url and branch are read there$/,
+    "`$2` の `$1` は無視されます。指定できるのは `path`、`url`、`branch` だけです",
+  ],
+];
+
+function translateIgnoredRepoSettings(value: string): string | null {
+  const row = /^Your repos\.local\.json: (.+), so it is ignored\. \(advisory\)$/.exec(value);
+  if (!row?.[1]) return null;
+  const notes: string[] = [];
+  for (const part of row[1].split(", so it is ignored. ")) {
+    const rule = ignoredRepoSettings.find(([pattern]) => pattern.test(part));
+    if (!rule) return null;
+    notes.push(part.replace(rule[0], rule[1]));
+  }
+  return `\`repos.local.json\` の個人設定（参考）。${notes.join("。")}`;
+}
+
+function translateMappedRepoFix(value: string): string | null {
+  const fix =
+    /^(clone it there(?: with `([^`]+ engine intent add-repo [^`]+)`)?, or )?(give|change) its path in aidlc\/repos\.local\.json; if this work no longer covers it, `([^`]+ engine intent remove-repo [^`]+)`$/.exec(
+      value,
+    );
+  if (!fix) return null;
+  const [, clone, add, verb, remove] = fix;
+  // For a path on another computer the CLI deliberately offers no clone.
+  const prefix = clone ? `${add ? `\`${add}\` で` : ""}その場所にクローンするか、` : "";
+  const action = verb === "change" ? "変更" : "指定";
+  return `${prefix}\`aidlc/repos.local.json\` でパスを${action}してください。この作業の対象から外れた場合は \`${remove}\` を実行してください`;
+}
+
 // 2.11.5: a drift row can report either or both differences.
 function translateWorkspaceRepoDrift(value: string): string | null {
   const row = /^Workspace repos: (\d+) manifest\/disk drift \(advisory - (.+)\)$/.exec(value);
@@ -2043,6 +2109,7 @@ function translateOne(value: string, kind: MessageKind): string | null {
   }
   if (kind === "fix") {
     const translated =
+      translateMappedRepoFix(value) ??
       translateStateUpgrade(value) ??
       translateOrphanWorktreeFix(value) ??
       translatePluginCompositionGaps(value);
@@ -2071,8 +2138,17 @@ function translateOne(value: string, kind: MessageKind): string | null {
     }
   }
   if (kind === "label") {
-    const workspace = translateWorkspaceRepoDrift(value);
+    const workspace = translateWorkspaceRepoDrift(value) ?? translateIgnoredRepoSettings(value);
     if (workspace !== null) return workspace;
+    const trust =
+      /^Native command trust is incomplete: (\d+) Bun-shaped entr(?:y|ies), native hooks (present|missing), native permission\/trust (present|missing)$/.exec(
+        value,
+      );
+    if (trust) {
+      const hooks = trust[2] === "present" ? "設定済み" : "未設定";
+      const permission = trust[3] === "present" ? "設定済み" : "未設定";
+      return `ネイティブコマンドの信頼設定が不完全です。Bun を呼び出す設定は ${trust[1]} 件、ネイティブのフックは${hooks}、実行許可は${permission}です`;
+    }
     const documents = translateUnreadDocuments(value);
     if (documents !== null) return documents;
     const note = translateOpenCodeNote(value);
