@@ -1,15 +1,9 @@
-import path from "node:path";
+import { readHarnessInventory } from "@andon/reader-core";
 import { WORKFLOWS_TARGET_VERSION, type WorkflowsManagementState } from "@andon/shared-types";
 import { findHarnessConflict } from "./harness-conflicts.ts";
-import { detectHarnesses } from "./harness-detect.ts";
-import { readNativeProjections } from "./native-projection.ts";
 import { inspectProjectPin } from "./native-setup.ts";
 import { compareSemver, parseSemver } from "./update-release.ts";
-import {
-  canInitializeWorkflowsPin,
-  harnessVersionRel,
-  readAllWorkspaceAidlcVersions,
-} from "./workflows-version.ts";
+import { canInitializeWorkflowsPin } from "./workflows-version.ts";
 
 /** Version-update button: leftover repair markers must not re-enable a no-op bump. */
 export function workflowsEngineCanApply(state: WorkflowsManagementState): boolean {
@@ -21,18 +15,8 @@ export function inspectWorkflowsManagement(
   root: string,
   needsRepair = false,
 ): WorkflowsManagementState {
-  const detected = detectHarnesses(root).harnesses;
-  const projections = readNativeProjections(root);
-  const records = readAllWorkspaceAidlcVersions(root);
+  const { tools, records } = readHarnessInventory(root);
   const pin = inspectProjectPin(root);
-  const tools = detected.map((tool) => ({
-    ...tool,
-    version:
-      projections.find((entry) => entry.harness === tool.id)?.version ??
-      records.find((entry) => entry.sourcePath === path.join(root, harnessVersionRel(tool.id)))
-        ?.version ??
-      null,
-  }));
   const state: WorkflowsManagementState = {
     root,
     target: WORKFLOWS_TARGET_VERSION,
@@ -52,7 +36,7 @@ export function inspectWorkflowsManagement(
     message,
     canInstall: false,
   });
-  const conflict = findHarnessConflict(detected.map((tool) => tool.id));
+  const conflict = findHarnessConflict(tools.map((tool) => tool.id));
   if (conflict) return blocked(conflict.message);
   if (pin.exists && pin.version === null)
     return blocked(

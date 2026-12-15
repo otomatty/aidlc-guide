@@ -1,6 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { isReleaseId } from "@andon/shared-types";
+import { MAX_READ_BYTES } from "@andon/core-utils";
+import { isReleaseId, isWorkflows212OrLater } from "@andon/shared-types";
 
 /**
  * Which aidlc-workflows harness trees a workspace carries, and the version
@@ -45,15 +46,15 @@ const PROJECTIONS = {
   ".aidlc": ["copilot", "opencode"],
 } as const;
 
-export type NativeProjection = {
+export type HarnessProjection = {
   harness: string;
   version: string;
   sourcePath: string;
   raw: string;
 };
 
-/** Native installs stamp each harness tree with the release that wrote it. */
-function readStamp(sourcePath: string, allowed: readonly string[]): NativeProjection | null {
+/** Both copy and native installs stamp the release that wrote each harness tree. */
+function readStamp(sourcePath: string, allowed: readonly string[]): HarnessProjection | null {
   try {
     const raw = readFileSync(sourcePath, "utf8");
     const stamp = JSON.parse(raw);
@@ -70,8 +71,8 @@ function readStamp(sourcePath: string, allowed: readonly string[]): NativeProjec
   }
 }
 
-export function readNativeProjections(root: string): NativeProjection[] {
-  const found: NativeProjection[] = [];
+export function readHarnessProjections(root: string): HarnessProjection[] {
+  const found: HarnessProjection[] = [];
   for (const [dir, allowed] of Object.entries(PROJECTIONS)) {
     const sourcePath = path.join(root, dir, "tools", "data", "aidlc-stamp.json");
     if (!existsSync(sourcePath)) continue;
@@ -80,6 +81,50 @@ export function readNativeProjections(root: string): NativeProjection[] {
     if (stamp) found.push(stamp);
   }
   return found;
+}
+
+/**
+ * Upstream stamps both channels identically. Its packaged runtime embeds the
+ * selected launch command in PROJECTED_INVOKE. Match only the exact shipped
+ * Bun forms, never execute the text or use it to build a command. A missing
+ * native binary or the presence of a .ts file is never evidence of a copy.
+ */
+export function isCopyProjection(projection: HarnessProjection): boolean {
+  const data = path.dirname(projection.sourcePath);
+  const tools = path.dirname(data);
+  const harness = path.dirname(tools);
+  const dir = path.basename(harness);
+  try {
+    if (JSON.parse(projection.raw).harnessDir !== dir) return false;
+    if (![harness, tools, data].every((p) => lstatSync(p).isDirectory())) return false;
+    if (!lstatSync(projection.sourcePath).isFile()) return false;
+    const readTool = (name: string): string => {
+      const file = path.join(tools, name);
+      const info = lstatSync(file);
+      if (!info.isFile() || info.size > MAX_READ_BYTES) return "";
+      return readFileSync(file, "utf8");
+    };
+    const isolated = isWorkflows212OrLater(projection.version);
+    const flags = isolated ? `--config=${dir}/tools/aidlc-bunfig.toml --no-env-file ` : "";
+    const expected = `const PROJECTED_INVOKE = "bun ${flags}${dir}/tools/aidlc.ts";`;
+    const declarations = readTool("aidlc-runtime-paths.ts").match(
+      /^const PROJECTED_INVOKE = .*$/gm,
+    );
+    if (declarations?.length !== 1 || declarations[0] !== expected) return false;
+    if (isolated && !lstatSync(path.join(tools, "aidlc-bunfig.toml")).isFile()) return false;
+    return (
+      lstatSync(path.join(tools, "aidlc.ts")).isFile() &&
+      parseAidlcVersionSource(readTool("aidlc-version.ts")) === projection.version
+    );
+  } catch {
+    return false;
+  }
+}
+
+export type NativeProjection = HarnessProjection;
+
+export function readNativeProjections(root: string): NativeProjection[] {
+  return readHarnessProjections(root).filter((projection) => !isCopyProjection(projection));
 }
 
 /** Stamps that exist but cannot be read: a half-written release the gate must not pass. */
@@ -153,11 +198,18 @@ const DETECTORS: Record<HarnessId, (root: string) => boolean> = {
 };
 
 export function detectHarnesses(workspaceRoot: string): HarnessDetectResult {
+  return detectFromProjections(workspaceRoot, readHarnessProjections(workspaceRoot));
+}
+
+function detectFromProjections(
+  workspaceRoot: string,
+  projections: HarnessProjection[],
+): HarnessDetectResult {
   const harnesses: DetectedHarness[] = [];
-  const native = new Set(readNativeProjections(workspaceRoot).map((p) => p.harness));
+  const stamped = new Set(projections.map((p) => p.harness));
   for (const id of DETECT_ORDER) {
     const detector = DETECTORS[id];
-    if (!native.has(id) && !detector(workspaceRoot)) continue;
+    if (!stamped.has(id) && !detector(workspaceRoot)) continue;
     harnesses.push({ id, label: HARNESS_LABELS[id] });
   }
   const ids = new Set(harnesses.map((h) => h.id));
@@ -239,19 +291,25 @@ export function parseAidlcVersionSource(source: string): string | null {
   return SEMVER_RE.test(value.replace(/^[vV]/, "")) ? value : null;
 }
 
-/** Every recorded version: native stamps first, then copy-channel version files. */
+/** Use each stamp once, then version files for older trees without stamps. */
 export function readAllWorkspaceAidlcVersions(workspaceRoot: string): WorkspaceAidlcVersion[] {
-  const projections = readNativeProjections(workspaceRoot);
+  return versionsFromProjections(workspaceRoot, readHarnessProjections(workspaceRoot));
+}
+
+function versionsFromProjections(
+  workspaceRoot: string,
+  projections: HarnessProjection[],
+): WorkspaceAidlcVersion[] {
   const found: WorkspaceAidlcVersion[] = projections.map(({ version, sourcePath, raw }) => ({
     version,
     sourcePath,
     raw,
   }));
-  const nativeDirs = new Set(projections.map((p) => path.dirname(path.dirname(p.sourcePath))));
+  const stampedDirs = new Set(projections.map((p) => path.dirname(path.dirname(p.sourcePath))));
   const seen = new Set<string>();
   for (const rel of VERSION_FILE_REL) {
     const file = path.join(workspaceRoot, rel);
-    if (nativeDirs.has(path.dirname(file))) continue;
+    if (stampedDirs.has(path.dirname(file))) continue;
     if (seen.has(file) || !existsSync(file)) continue;
     seen.add(file);
     let raw: string;
@@ -270,4 +328,26 @@ export function readAllWorkspaceAidlcVersions(workspaceRoot: string): WorkspaceA
     });
   }
   return found;
+}
+
+/**
+ * The gate and installer need the same view of a workspace. Keep orphaned
+ * records and tools with missing metadata visible, even in mixed installs.
+ * Reuse one set of stamps for detection, version lookup and channel selection.
+ */
+export function readHarnessInventory(root: string, ids?: readonly HarnessId[]) {
+  const projections = readHarnessProjections(root);
+  const records = versionsFromProjections(root, projections);
+  const detected =
+    ids?.map((id) => ({ id, label: HARNESS_LABELS[id] })) ??
+    detectFromProjections(root, projections).harnesses;
+  const versions = records.map((entry) => entry.version);
+  const tools = detected.map((tool) => {
+    const record =
+      projections.find((entry) => entry.harness === tool.id) ??
+      records.find((entry) => entry.sourcePath === path.join(root, harnessVersionRel(tool.id)));
+    if (!record) versions.push(null);
+    return { ...tool, version: record?.version ?? null };
+  });
+  return { projections, records, tools, versions };
 }

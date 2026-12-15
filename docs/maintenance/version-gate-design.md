@@ -19,7 +19,8 @@
 純関数 `inspectVersionGate(root, target)` を reader-core に置き、拡張・ブラウザ版・MCP の3経路が同じ判定を使う。reader-core は3経路すべてが依存しているパッケージである。これまでの判定は拡張の `inspectWorkflowsManagement`（プロジェクト側）と `inspectCliManagement`（エンジン側）に分かれ、Doctor の `workflowsVersionCheck` は docs manifest のバージョンと比べて新しいバージョンを正常とみなすなど、基準がばらばらだった。これを1つにまとめる。
 
 - **プロジェクトのバージョン:** 各ハーネスの `tools/data/aidlc-stamp.json` の `frameworkVersion`、`tools/aidlc-version.ts`、`.aidlc-version`（pin）。
-- **エンジンのバージョン:** native 導入のプロジェクト（stamp がある）では、この PC で pin を解決した実行ファイルのバージョン。pin がなければ既定の実行ファイルのバージョン。copy 版（stamp がない）ではハーネスのファイルがエンジンそのものなので、プロジェクトのバージョンと同じ。
+- **エンジンのバージョン:** native 導入のプロジェクトでは、この PC で pin を解決した実行ファイルのバージョン。pin がなければ既定の実行ファイルのバージョン。copy 版ではハーネスのファイルがエンジンそのものなので、プロジェクトのバージョンと同じ。
+- **導入方式の識別**　公式配布物の stamp は native と copy の両方に入る。stamp がある場合、配布先のディレクトリ、`aidlc-version.ts` と版が一致し、`aidlc-runtime-paths.ts` の `PROJECTED_INVOKE` がそのツールの公式 Bun 起動形式と一致するものだけを copy と扱う。2.12 以降は `aidlc-bunfig.toml` と起動オプションも確認する。ファイルに書かれたコマンド自体は実行しない。判別できない場合は本体がないことを理由にプロジェクトのスクリプトを起動しない。
 - **版の書式:** 上流の `aidlc-channel.ts` と同じく、安定版 `x.y.z` とプレビュー版 `<x.y.(z+1)>-preview.<YYYYMMDD>.<N>` を版として読み、上流と同じ順序で比べる（同じ基底では安定版がプレビュー版より新しい）。それ以外の文字列は読めない版として扱う（`packages/reader-core/src/version/release-id.ts`）。
 - **費用:** 判定は同期の fs 読み取りだけで行う。実行ファイル全体の sha256 は判定に含めず、更新・修復のときだけ計算する。
 

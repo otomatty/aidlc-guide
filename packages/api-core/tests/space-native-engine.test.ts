@@ -90,6 +90,30 @@ it("does not fall back to Bun when the native engine is missing", async () => {
   expect(execFile).not.toHaveBeenCalled();
 });
 
+it("uses the stamped copy launcher and product even with a native engine installed", async () => {
+  await stamp("kiro-ide", ".kiro");
+  const tools = path.join(root, ".kiro/tools");
+  await writeFile(path.join(tools, "data/harness.json"), JSON.stringify({ harnessDir: ".kiro", distribution: "kiro" }));
+  await writeFile(path.join(tools, "aidlc-version.ts"), `export const AIDLC_VERSION = "${version}";`);
+  await writeFile(path.join(tools, "aidlc-runtime-paths.ts"), 'const PROJECTED_INVOKE = "bun --config=.kiro/tools/aidlc-bunfig.toml --no-env-file .kiro/tools/aidlc.ts";');
+  await writeFile(path.join(tools, "aidlc-bunfig.toml"), "# empty");
+  await writeFile(path.join(tools, "aidlc.ts"), "// entry");
+  await writeFile(path.join(tools, "aidlc-utility.ts"), "// tool");
+  const engine = createSpaceEngine(root);
+  expect(await engine.harnesses()).toEqual([{ id: ".kiro", label: "Kiro" }]);
+  await engine.switch("team-b", ".kiro");
+  const actualTools = await realpath(tools);
+  const [file, args] = vi.mocked(execFile).mock.calls[0]!;
+  expect(file).toBe("bun");
+  expect(args?.slice(0, 3)).toEqual([
+    `--config=${path.join(actualTools, "aidlc-bunfig.toml")}`, "--no-env-file", path.join(actualTools, "aidlc-utility.ts"),
+  ]);
+  await rm(executable);
+  await rm(path.join(tools, "aidlc-bunfig.toml"));
+  expect(await engine.harnesses()).toEqual([]);
+  expect(execFile).toHaveBeenCalledTimes(1);
+});
+
 it("uses the projection stamp when mutable harness metadata names another product", async () => {
   await stamp();
   await writeFile(path.join(root, ".aidlc/tools/data/harness.json"), JSON.stringify({ distribution: "opencode", harnessDir: ".aidlc" }));

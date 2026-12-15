@@ -45,6 +45,52 @@ function copyClaude(version: string) {
 const engine = (version: string | null) => vi.fn(() => version);
 
 describe("inspectVersionGate", () => {
+  function stampedCopy(version = "2.12.0", command?: string) {
+    copyClaude(version);
+    const tools = ".claude/tools";
+    write(`${tools}/data/aidlc-stamp.json`, JSON.stringify({
+      schemaVersion: 1, distribution: "claude", frameworkVersion: version, harnessDir: ".claude",
+    }));
+    write(`${tools}/aidlc.ts`, "// entry");
+    write(`${tools}/aidlc-bunfig.toml`, "# intentionally empty");
+    const launch = command ?? "bun --config=.claude/tools/aidlc-bunfig.toml --no-env-file .claude/tools/aidlc.ts";
+    write(`${tools}/aidlc-runtime-paths.ts`, `// header\r\nconst PROJECTED_INVOKE = "${launch}";\r\n`);
+  }
+
+  it.each([
+    ["2.12.0", undefined],
+    ["2.11.5", "bun .claude/tools/aidlc.ts"],
+  ] as const)("recognizes a stamped Bun projection of %s without consulting this machine", (version, command) => {
+    stampedCopy(version, command);
+    const readEngine = engine(null);
+    expect(inspectVersionGate(root, version, { readEngine })).toMatchObject({
+      status: "ok", native: false, projectVersion: version,
+      tools: [{ id: "claude", version }],
+    });
+    expect(readEngine).not.toHaveBeenCalled();
+  });
+
+  it("retains the machine check when a native projection sits beside a copy", () => {
+    stampedCopy();
+    nativeTool(".cursor", "cursor", "2.12.0");
+    expect(inspectVersionGate(root, "2.12.0", { readEngine: engine(null) })).toMatchObject({
+      status: "engine-mismatch", native: true,
+    });
+  });
+
+  it.each([
+    ["native", "aidlc-runtime-paths.ts", 'const PROJECTED_INVOKE = "aidlc";'],
+    ["ambiguous", "aidlc-runtime-paths.ts", 'const PROJECTED_INVOKE = "aidlc";\nconst PROJECTED_INVOKE = "bun --config=.claude/tools/aidlc-bunfig.toml --no-env-file .claude/tools/aidlc.ts";'],
+    ["wrong harness", "aidlc-runtime-paths.ts", 'const PROJECTED_INVOKE = "bun --config=.cursor/tools/aidlc-bunfig.toml --no-env-file .cursor/tools/aidlc.ts";'],
+    ["mismatched version", "aidlc-version.ts", 'export const AIDLC_VERSION = "2.11.5";'],
+  ])("does not classify a %s stamped workspace as a copy", (_, name, contents) => {
+    stampedCopy();
+    write(`.claude/tools/${name}`, contents);
+    expect(inspectVersionGate(root, "2.12.0", { readEngine: engine(null) })).toMatchObject({
+      status: "engine-mismatch", native: true,
+    });
+  });
+
   it("reports not-installed when no harness is present, even with a pin", () => {
     write(".aidlc-version", `${TARGET}\n`);
     const gate = inspectVersionGate(root, TARGET, { readEngine: engine(TARGET) });

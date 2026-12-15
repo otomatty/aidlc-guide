@@ -14,11 +14,9 @@ import {
 } from "@andon/shared-types";
 import { readStateVersion, STATE_FILENAME } from "../parse/state.ts";
 import {
-  detectHarnesses,
   findHarnessConflict,
-  harnessVersionRel,
-  readAllWorkspaceAidlcVersions,
-  readNativeProjections,
+  isCopyProjection,
+  readHarnessInventory,
   unreadableNativeStamps,
 } from "./harness.ts";
 import { inspectProjectPin, readNativeInstall } from "./native-install.ts";
@@ -85,19 +83,9 @@ export function inspectVersionGate(
   target: string,
   deps: VersionGateDeps = {},
 ): VersionGate {
-  const detected = detectHarnesses(root).harnesses;
-  const projections = readNativeProjections(root);
-  const records = readAllWorkspaceAidlcVersions(root);
+  const { projections, tools, records } = readHarnessInventory(root);
   const pin = inspectProjectPin(root);
-  const tools = detected.map((tool) => ({
-    ...tool,
-    version:
-      projections.find((entry) => entry.harness === tool.id)?.version ??
-      records.find((entry) => entry.sourcePath === path.join(root, harnessVersionRel(tool.id)))
-        ?.version ??
-      null,
-  }));
-  const native = projections.length > 0;
+  const native = projections.some((projection) => !isCopyProjection(projection));
   // A native project's screen always names this machine's engine, whichever
   // status it shows; null then means "not installed", never "not checked".
   const engine = native ? (deps.readEngine ?? defaultEngine)(root) : null;
@@ -187,7 +175,7 @@ export function inspectVersionGate(
         "このプロジェクトには aidlc-workflows が設定されていません。セットアップしてください。",
     };
   }
-  const conflict = findHarnessConflict(detected.map((tool) => tool.id));
+  const conflict = findHarnessConflict(tools.map((tool) => tool.id));
   if (conflict) return unknown(conflict.message);
   const versions = [
     ...tools.map((tool) => tool.version),

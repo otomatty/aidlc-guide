@@ -67,6 +67,22 @@ async function fixture(native: boolean): Promise<string> {
   return root;
 }
 describe("first-run setup state", () => {
+  it("opens a configured stamped copy without a machine install", async () => {
+    const root = await fixture(true);
+    const tools = path.join(root, ".codex", "tools");
+    await writeFile(path.join(tools, "data/aidlc-stamp.json"), JSON.stringify({
+      schemaVersion: 1, frameworkVersion: "2.12.0", distribution: "codex", harnessDir: ".codex",
+    }));
+    await writeFile(path.join(tools, "aidlc-version.ts"), 'export const AIDLC_VERSION = "2.12.0";');
+    await writeFile(path.join(tools, "aidlc-runtime-paths.ts"), 'const PROJECTED_INVOKE = "bun --config=.codex/tools/aidlc-bunfig.toml --no-env-file .codex/tools/aidlc.ts";');
+    await writeFile(path.join(tools, "aidlc-bunfig.toml"), "# empty");
+    await writeFile(path.join(tools, "aidlc.ts"), "");
+    const state = await inspectSetup(context, root);
+    expect(state).toMatchObject({ configured: true, native: null, version: "2.12.0" });
+    expect(state.runtimeIssue).toBeUndefined();
+    expect(needsSetup(state)).toBe(false);
+  });
+
   it("asks for workspace trust without probing Git or suggesting git init", async () => {
     const root = await fixture(true);
     mocks.native.mockReturnValue({ executable: "/user/aidlc", version: "2.8.1", binDir: "/bin" });
