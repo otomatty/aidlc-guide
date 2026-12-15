@@ -618,6 +618,20 @@ describe("current source identity", () => {
     expect(await (await createReviewFreshnessReader(record))(receipt)).toBe(expected);
   });
 
+  it("does not certify a Unit build from a single workspace if its local row names another repo", async () => {
+    const receipt = await sourceFixture();
+    const local = recordPath("aidlc-intent.json");
+    await write(local, JSON.stringify({ uuid: "build", dirName: "elsewhere", repos: ["app"] }));
+    expect(await (await createReviewFreshnessReader(record))(receipt)).toBe(false);
+    await write(local, "invalid");
+    expect(await (await createReviewFreshnessReader(record))(receipt)).toBe(false);
+    await write(local, JSON.stringify({ uuid: "build", repos: [] }));
+    expect(await (await createReviewFreshnessReader(record))(receipt)).toBe(true);
+    await write(local, JSON.stringify({ uuid: "build", repos: ["app"] }));
+    await write(recordPath("../intents.json"), JSON.stringify([{ dirName: "example", repos: [] }]));
+    expect(await (await createReviewFreshnessReader(record))(receipt)).toBe(true);
+  });
+
   it("fails closed for a mapped repository and an invalid manifest path", async () => {
     const receipt = await sourceFixture();
     await write(

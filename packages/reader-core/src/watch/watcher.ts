@@ -13,6 +13,7 @@ import { watch as chokidarWatch, type FSWatcher } from "chokidar";
 import { AUDIT_DIRNAME } from "../audit/events.ts";
 import { LOCAL_AUDIT_DIRNAME } from "../audit/local-record.ts";
 import { USAGE_LEDGER_FILES } from "../effectiveness/usage-ledger.ts";
+import { RECORD_ENTRY_FILE } from "../intents/registry.ts";
 import { STATE_FILENAME } from "../parse/state.ts";
 import { CONSTRUCTION_DIRNAME } from "../tree/matrix.ts";
 import { REVIEW_DIRNAMES } from "../tree/review-records.ts";
@@ -87,6 +88,7 @@ const SOURCE_CHECKOUTS_RECORD = ".aidlc-engine/source-checkouts.json";
 function recordReviewInput(relative: string): boolean {
   return (
     relative === "runtime-graph.json" ||
+    relative === RECORD_ENTRY_FILE ||
     relative === "inception/units-generation/unit-of-work-dependency.md" ||
     relative === SOURCE_CHECKOUTS_RECORD
   );
@@ -151,13 +153,17 @@ function sourceWatchPolicy(recordDir: string) {
   const recordTrees = [CONSTRUCTION_DIRNAME, AUDIT_DIRNAME, ...REVIEW_DIRNAMES].map(
     (name) => `${layout.record}/${name}`,
   );
+  const registryFiles = [
+    `${layout.space}/intents/intents.json`,
+    `${layout.record}/${RECORD_ENTRY_FILE}`,
+  ];
   const selectedFiles = [
+    ...registryFiles,
     ...USAGE_LEDGER_FILES,
     `${layout.record}/${STATE_FILENAME}`,
     `${layout.record}/runtime-graph.json`,
     `${layout.record}/inception/units-generation/unit-of-work-dependency.md`,
     ...["org", "team", "project"].map((name) => `${layout.space}/memory/${name}.md`),
-    `${layout.space}/intents/intents.json`,
     ".aidlc/worktree-meta.json",
   ];
   const permits = (rel: string, files: readonly string[], trees: readonly string[] = []): boolean =>
@@ -211,6 +217,10 @@ function sourceWatchPolicy(recordDir: string) {
   return {
     root: layout.root,
     ignored,
+    isRegistry(changed: string): boolean {
+      const rel = relativeInside(layout.root, changed);
+      return rel !== null && registryFiles.includes(rel);
+    },
     classify(changed: string, directory: boolean): Scope | null {
       const relative = relativeInside(layout.root, changed);
       if (
@@ -380,6 +390,8 @@ export function watch(
           ? policy.classify(changed, event === "addDir" || event === "unlinkDir")
           : classifyScope(recordDir, changed);
         if (scope !== null) queue.push(scope, changed);
+        // A changed UUID selects another ledger bucket even if no tokens accrued.
+        if (scope === "review-inputs" && policy?.isRegistry(changed)) queue.push("usage", changed);
         if (policy?.stampChanged(changed)) {
           void next.close().catch(() => {});
           watcher = null;

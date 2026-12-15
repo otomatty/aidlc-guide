@@ -458,4 +458,13 @@ describe("legacy registry model lookup", () => {
     ]);
     expect((await read()).observed).toEqual({});
   });
+
+  it("selects the Unit build's UUID bucket without a space registry", async () => {
+    const dir = "aidlc/spaces/default/intents/example-deadbeef";
+    await file(`${dir}/aidlc-state.md`, "state");
+    await file(`${dir}/aidlc-intent.json`, { uuid, dirName: "old" });
+    expect((await read()).observed).toEqual({ "code-generation": ["legacy-model"] });
+    await file("aidlc/spaces/default/intents/intents.json", [{ dirName: "other", uuid }]);
+    expect((await read()).observed).toEqual({});
+  });
 });

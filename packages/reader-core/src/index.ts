@@ -46,6 +46,7 @@ export {
 export { readAllAuditEvents, readAuditEvents } from "./audit/events.ts";
 export { getEffectiveness } from "./effectiveness/read.ts";
 export { recordDirMatches } from "./intents/order.ts";
+export { readIntentRegistry } from "./intents/registry.ts";
 export {
   isSpaceName,
   isSwitchableSpaceName,

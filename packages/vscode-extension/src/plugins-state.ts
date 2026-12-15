@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import { guardPath, readIntentRegistry } from "@andon/reader-core";
 import type {
   BundledPlugin,
   PluginInstallState,
@@ -149,16 +150,18 @@ export async function unfinishedWorkflows(root: string): Promise<string[]> {
   }
   const found: string[] = [];
   for (const space of names) {
-    let rows: unknown;
+    const intents = await guardPath(root, `aidlc/spaces/${space}/intents`);
+    if (!("ok" in intents)) continue;
+    let records: string[];
     try {
-      rows = await readJson(path.join(spaces, space, "intents", "intents.json"));
+      records = (await readdir(intents.value, { withFileTypes: true }))
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort();
     } catch {
       continue;
     }
-    if (!Array.isArray(rows)) continue;
-    for (const row of rows) {
-      if (row === null || typeof row !== "object") continue;
-      const { dirName, status } = row as { dirName?: unknown; status?: unknown };
+    for (const { dirName, status } of await readIntentRegistry(root, space, records)) {
       if (typeof dirName !== "string" || typeof status !== "string") continue;
       if (!FINISHED.has(status.trim().toLowerCase())) found.push(`${space}/${dirName}`);
     }

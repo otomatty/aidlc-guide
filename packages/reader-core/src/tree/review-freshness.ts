@@ -4,6 +4,7 @@ import { lstat, open, opendir } from "node:fs/promises";
 import path from "node:path";
 import { canonicalPath } from "@andon/core-utils";
 import { recordDirMatches } from "../intents/order.ts";
+import { RECORD_ENTRY_FILE } from "../intents/registry.ts";
 import { UNIT_DAG_PATH, UNIT_KINDS, parseUnitDag } from "../parse/unit-dag.ts";
 
 /**
@@ -986,15 +987,33 @@ async function workspaceSource(
   record: string,
 ): Promise<SourceState | null> {
   const registry = await json(snapshot, `${space}/intents/intents.json`);
+  const listedIds = new Set<string>();
+  let listedByName = false;
   if (registry !== undefined) {
     if (!Array.isArray(registry)) return null;
     // Any repo mapping needs the multi-repository roof rules, not a single-root walk.
     for (const row of registry) {
       if (!object(row)) return null;
+      if (row.dirName === intent) listedByName = true;
+      if (typeof row.uuid === "string") listedIds.add(row.uuid);
       if (
         recordDirMatches(row, intent) &&
         row.repos !== undefined &&
         (!Array.isArray(row.repos) || row.repos.length > 0)
+      )
+        return null;
+    }
+  }
+  // 2.12 team builds can live entirely outside the space's list. Keep the
+  // per-record check in this snapshot so an intervening edit invalidates it.
+  if (!listedByName) {
+    const local = await json(snapshot, `${record}/${RECORD_ENTRY_FILE}`);
+    if (local !== undefined) {
+      if (!object(local) || typeof local.uuid !== "string") return null;
+      if (
+        !listedIds.has(local.uuid) &&
+        local.repos !== undefined &&
+        (!Array.isArray(local.repos) || local.repos.length > 0)
       )
         return null;
     }

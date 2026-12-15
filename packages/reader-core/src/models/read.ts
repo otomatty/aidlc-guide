@@ -5,6 +5,7 @@ import { usageTrackingDisabled } from "../effectiveness/settings.ts";
 import { readUsageLedger } from "../effectiveness/usage-ledger.ts";
 import { objectOf } from "../effectiveness/usage.ts";
 import { recordDirMatches } from "../intents/order.ts";
+import { readIntentRegistry } from "../intents/registry.ts";
 
 const ID = /^[a-z][a-z0-9-]{0,100}$/;
 const LIMIT = 1024 * 1024;
@@ -192,7 +193,7 @@ async function observedModels(
   const [, space, dirName] = match;
   if (!space || !dirName) return {};
   const [catalog, rawLedger] = await Promise.all([
-    json(root, `aidlc/spaces/${space}/intents/intents.json`, warnings),
+    readIntentRegistry(root, space, [dirName], { warnings, listLimit: LIMIT }),
     readUsageLedger(root, warnings, (relative) => json(root, relative, warnings, 10 * LIMIT)),
   ]);
   const ledger = objectOf(rawLedger);
@@ -201,9 +202,7 @@ async function observedModels(
     warnings.push("usage ledger schema unsupported");
     return {};
   }
-  const entries = Array.isArray(catalog)
-    ? catalog.map(objectOf).filter((row) => recordDirMatches(row, dirName))
-    : [];
+  const entries = catalog.filter((row) => recordDirMatches(row, dirName));
   // Ambiguous catalog ownership must never fall back to workspace totals.
   if (entries.length > 1) return {};
   const uuid = entries[0]?.uuid;

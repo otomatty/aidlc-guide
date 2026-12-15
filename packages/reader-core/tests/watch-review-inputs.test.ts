@@ -104,6 +104,14 @@ describe("watch — review inputs outside the record", () => {
     await expectChange(`${memoryRel}/team.md`, () => rm(path.join(root, memoryRel, "team.md")));
   });
 
+  it("invalidates source checks and usage when a Unit's own registry entry appears or disappears", async () => {
+    const relative = `${recordRel}/aidlc-intent.json`;
+    await expectChange(relative, () => write(relative, '{"uuid":"a","repos":["billing"]}'));
+    expect(events).toContainEqual(expect.objectContaining({ type: "change", scope: "usage" }));
+    await expectChange(relative, () => rm(path.join(root, relative)));
+    expect(events).toContainEqual(expect.objectContaining({ type: "change", scope: "usage" }));
+  });
+
   it("watches graph, intent registry and unit definitions", async () => {
     await expectChange(".claude/tools/data/stage-graph.json", () =>
       write(".claude/tools/data/stage-graph.json", '[{"slug":"changed"}]'),

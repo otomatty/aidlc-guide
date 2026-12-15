@@ -4,6 +4,7 @@ import { guardPath, mapBounded, readBounded, withResult } from "@andon/core-util
 import type { EffectivenessPayload, IntentEffectiveness, ReadResult } from "@andon/shared-types";
 import { LOCAL_AUDIT_DIRNAME, withoutLocalRecordCopies } from "../audit/local-record.ts";
 import { indexIntentRecords, intentRecord, sortIntentNames } from "../intents/order.ts";
+import { readIntentRegistry } from "../intents/registry.ts";
 import { readActiveSpace } from "../intents/spaces.ts";
 import { parseState } from "../parse/state.ts";
 import { deriveEffectiveness } from "./derive.ts";
@@ -36,11 +37,15 @@ async function readFile(
 ) {
   const guarded = await guardPath(root, relative);
   if (!("ok" in guarded)) return { ok: false as const, reason: "outside-record" };
+  return readWithinBudget(guarded.value, budget, limit);
+}
+
+async function readWithinBudget(file: string, budget: ScanBudget, limit: number) {
   if (budget.remaining <= 0) return { ok: false as const, reason: "scan-budget-exceeded" };
   // Reserve before awaiting to keep parallel reads within one request budget.
   const reserved = Math.min(limit, budget.remaining);
   budget.remaining -= reserved;
-  const read = await readBounded(guarded.value, reserved);
+  const read = await readBounded(file, reserved);
   if (read.ok) budget.remaining += reserved - Buffer.byteLength(read.value);
   else budget.remaining += reserved;
   return read;
@@ -190,8 +195,10 @@ export function getEffectiveness(
     const names = (await directory(rootPath, intentRoot, warnings, true)).filter(
       (name) => SAFE_SEGMENT.test(name) && name !== "." && name !== "..",
     );
-    const catalog = await jsonFile(rootPath, `${intentRoot}/intents.json`, budget, warnings);
-    const records = Array.isArray(catalog) ? catalog.map(objectOf).filter((r) => r !== null) : [];
+    const records = await readIntentRegistry(rootPath, space, names, {
+      warnings,
+      read: (file, max) => readWithinBudget(file, budget, max),
+    });
     const registryIndex = indexIntentRecords(records, names);
     const orderedNames = sortIntentNames(names, registryIndex);
     const usageDisabled = await usageTrackingDisabled(rootPath, warnings);

@@ -3,14 +3,20 @@ import path from "node:path";
 import { guardPath, readBounded } from "@andon/core-utils";
 import type { IntentList, ReadResult } from "@andon/shared-types";
 import { mainCheckoutOfWorktree } from "../git-worktree.ts";
-import { indexIntentRecords, sortIntentNames } from "./order.ts";
+import {
+  indexIntentRecords,
+  intentRecord,
+  type IntentRegistryIndex,
+  sortIntentNames,
+} from "./order.ts";
+import { readIntentRegistry } from "./registry.ts";
 import { isSpaceName, readActiveSpace } from "./spaces.ts";
 
 /**
  * L4 — cursor resolution and enumeration.
  *
  * Active resolution mirrors aidlc-lib `activeIntent()`:
- *   cursor (if it names a listed record) > lone-intent > null.
+ *   cursor (if it names a listed record) > lone non-archived intent > null.
  * Enumeration of `all` stays independent of the cursor (failure mode 2).
  */
 
@@ -19,7 +25,6 @@ const WORKSPACE_DIRNAME = "aidlc";
 
 /** Cursors are one short line; the bound guards against a garbage file. */
 const CURSOR_MAX_BYTES = 4096;
-const REGISTRY_MAX_BYTES = 4 * 1024 * 1024;
 
 async function readCursor(root: string, space: string): Promise<string | null> {
   const file = await guardPath(root, `aidlc/spaces/${space}/intents/active-intent`);
@@ -51,13 +56,22 @@ export function intentsDirOf(rootPath: string, space: string): string {
 }
 
 /**
- * Precedence matches `.claude/tools/aidlc-lib.ts` `activeIntent()`:
- * named cursor, else the single record when exactly one exists, else null.
+ * An explicit cursor may name an archived record, but a fresh clone must not
+ * resume it implicitly (aidlc-record-core.activeIntent).
  */
-export function electActive(all: readonly string[], cursor: string | null): string | null {
+export function electActive(
+  all: readonly string[],
+  cursor: string | null,
+  registry?: IntentRegistryIndex,
+): string | null {
   if (cursor !== null && all.includes(cursor)) return cursor;
-  if (all.length === 1) return all[0] ?? null;
-  return null;
+  const candidates = registry
+    ? all.filter((name) => {
+        const status = intentRecord(registry, name)?.status;
+        return typeof status !== "string" || status.trim().toLowerCase() !== "archived";
+      })
+    : all;
+  return candidates.length === 1 ? (candidates[0] ?? null) : null;
 }
 
 export async function resolveIntents(
@@ -84,24 +98,9 @@ export async function resolveIntents(
     return { ok: true, value: { space, active: null, all: [], selected: null } };
   }
 
-  const registryPath = await guardPath(rootPath, `aidlc/spaces/${space}/intents/intents.json`);
-  const registry =
-    "ok" in registryPath ? await readBounded(registryPath.value, REGISTRY_MAX_BYTES) : null;
-  let records: Record<string, unknown>[] = [];
-  if (registry?.ok) {
-    try {
-      const parsed: unknown = JSON.parse(registry.value);
-      if (Array.isArray(parsed)) {
-        records = parsed.filter(
-          (row): row is Record<string, unknown> =>
-            row !== null && typeof row === "object" && !Array.isArray(row),
-        );
-      }
-    } catch {
-      // Directory dates still provide an order when the registry is unavailable.
-    }
-  }
-  all = sortIntentNames(all, indexIntentRecords(records, all));
+  const records = await readIntentRegistry(rootPath, space, all);
+  const registry = indexIntentRecords(records, all);
+  all = sortIntentNames(all, registry);
 
   // CI / fresh clones have no committed active-intent cursor (gitignored).
   // With two or more records, lone-intent cannot elect — allow an explicit
@@ -114,7 +113,7 @@ export async function resolveIntents(
       : localCursor.split(/\r?\n/)[0]?.trim() || null;
   const envCursor = process.env.AIDLC_ACTIVE_INTENT?.trim() || null;
   const cursor = fileCursor ?? envCursor;
-  const active = electActive(all, cursor);
+  const active = electActive(all, cursor, registry);
   return { ok: true, value: { space, active, all, selected: null } };
 }
 

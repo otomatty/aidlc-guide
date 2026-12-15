@@ -94,6 +94,14 @@ afterEach(async () => {
 });
 
 describe("open workflows", () => {
+  it("honours a finished Unit build in its record-local registry", async () => {
+    const root = await fixture();
+    const record = "aidlc/spaces/pay/intents/billing";
+    await write(root, `${record}/aidlc-state.md`, "- **Status**: Paused\n");
+    await write(root, `${record}/aidlc-intent.json`, JSON.stringify({ uuid: "a", status: "complete" }));
+    await expect(listOpenWorkflows(root)).resolves.toEqual([]);
+  });
+
   it("names an active record in an inactive space even without a registry", async () => {
     const root = await fixture();
     await write(

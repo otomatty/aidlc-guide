@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { lstat, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { recordDirMatches } from "@andon/reader-core";
+import { readIntentRegistry, recordDirMatches } from "@andon/reader-core";
 import { CODEX_GIT_REQUIRED, isGitRepository } from "./git-prerequisite.ts";
 import { detectHarnesses, type HarnessId } from "./harness-detect.ts";
 import {
@@ -24,8 +24,6 @@ import {
   type SetupRunner,
 } from "./native-setup.ts";
 import { harnessVersionRel } from "./workflows-version.ts";
-
-type RegistryEntry = { dirName?: string; uuid?: string; slug?: string; status?: string };
 
 async function entryStat(file: string) {
   try {
@@ -62,22 +60,10 @@ export async function listOpenWorkflows(root: string): Promise<string[]> {
     const intents = path.join(spaces, space, "intents");
     const records = await directories(intents);
     const registryPath = path.join(intents, "intents.json");
-    let registry: RegistryEntry[] = [];
     const registryStat = await entryStat(registryPath);
-    if (registryStat !== null) {
-      if (!registryStat.isFile()) throw new Error(`記録一覧を確認できません: ${registryPath}`);
-      try {
-        const parsed: unknown = JSON.parse(await readFile(registryPath, "utf8"));
-        if (Array.isArray(parsed)) {
-          registry = parsed.filter(
-            (item): item is RegistryEntry => item !== null && typeof item === "object",
-          );
-        }
-      } catch (error) {
-        // Like the engine, a malformed registry cannot hide an on-disk active record.
-        if (!(error instanceof SyntaxError)) throw error;
-      }
-    }
+    if (registryStat !== null && !registryStat.isFile())
+      throw new Error(`記録一覧を確認できません: ${registryPath}`);
+    const registry = await readIntentRegistry(root, space, records);
     for (const record of records) {
       const state = path.join(intents, record, "aidlc-state.md");
       const stateStat = await entryStat(state);

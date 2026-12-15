@@ -1134,6 +1134,22 @@ async function workspace(dirName = "work.one") {
   return { root, record };
 }
 describe("effectiveness reader boundaries", () => {
+  it("joins a 2.12 Unit build to its recorded UUID and migrated usage ledger", async () => {
+    const { root, record } = await workspace("reporting");
+    vi.stubEnv("AIDLC_DISABLE_USAGE_TRACKING", "0");
+    const uuid = "019f7ffe-9dd5-7d44-ae3d-de8e2f5f16c4";
+    await writeFile(path.join(record, "aidlc-intent.json"), JSON.stringify({ uuid, slug: "other" }));
+    const sessions = path.join(root, "aidlc/.aidlc-engine/sessions");
+    await mkdir(sessions, { recursive: true });
+    await writeFile(path.join(sessions, "usage-ledger.json"), JSON.stringify({
+      ...ledger(), workflows: { [`intent:${uuid}`]: ledger().workflows["intent:abc"] },
+    }));
+    const result = await getEffectiveness(root);
+    expect("ok" in result && result.value.intents[0]).toMatchObject({
+      id: uuid, dirName: "reporting", usage: { source: "claude-ledger", inputTokens: 50 },
+    });
+  });
+
   it("returns intent cards in creation order using the same registry rule as the picker", async () => {
     const { root, record } = await workspace("260101-a");
     const intentsDir = path.dirname(record);
