@@ -171,7 +171,7 @@ Test strategy will be minimal for the piece of work you start now (set by you).
 
 コンポーザーは compose ゲートで、これら 5 つとスコープの `review_cap` を提案し、承認前にどれでも変えられます。コンポーザーが自分から off にしないのは plan approval だけです。ゲートで「skip plan approval for this work」と言えば、作業は plan approval が off、設定元 set by you の状態で作られます。これらの値が適用されるのは、ストックの計画でもカスタムの計画でも、この作業だけです。スコープとして保存した計画は値を frontmatter に保存するため、そのスコープの新しいインテントはすべてその値で始まります。それでも無効化の環境変数は優先します。ゲートはそれが強制的に off にする `on` の値に印を付け、ワークフローの途中では、エージェントがどこで設定されているかを探さずに、そのスイッチはワークフローの外で外す必要があると 1 行で伝えます。
 
-自らが名指す承認である plan approval を除き、これらのスイッチは承認ゲート、人間のターンによる権限、監査、チームの Unit 間書込み保護を省きません。Classic は walking-skeleton の手続きを off にし、ゲート付きの流れのレビューを advisory に抑えます。明示的な自律実行では、マージ前の 1 回のレビューが残ります。
+自らが名指す承認である plan approval を除き、これらのスイッチは承認ゲート、人間のターンによる権限、監査、チームの Unit 間書込み保護を省きません。Classic は walking-skeleton の手続きを off にし、ゲート付きの流れのレビューを advisory に抑えます。スウォームが構築する Unit のレビューはステージ本来のクラスを維持します。
 
 隔離された `--single` の試行は、主インテントの手続きの上書きではなく、選択したスコープの方針を使います。そのスコープは合成のステージ開始イベントに記録され、完了まで固定されます。別のスコープでの再開は拒否します。スコープが記録されていない旧形式の隔離開始は、要約確認を維持し、このスコープ比較を行いません。
 
@@ -219,9 +219,13 @@ Guard Policy は `strict`、`relaxed`、`off` の 3 つの値を持つ 1 つの�
 - `strict` は承認を開き直します。変わったものを示す平易な一文とともに実行が止まり、もう一度あなたに尋ねます。あなたの確認が最新で、エージェントがその前に保存したドキュメントがまだ保存し直されていないだけで、まだ何もそれをレビューしていない場合は、エージェントがまずそれを保存し直し、それで解消しない場合にだけあなたに尋ねます。
 - `relaxed` と `off` はそのまま進みます。変更は監査証跡に `CHANGE_ACCEPTED` 行として 1 回記録され、それについて 1 行が伝えられ、実行は続きます。何も削除されません。承認とその証拠は元のまま残ります。
 
-コード計画を承認した後にほかのコードが動いた場合（`git pull`、別の Unit の着地など）は、後述の 1 つの例外を除き、どの値でも再び尋ねません。計画の承認は、計画とそのテスト指示についてのものだからです。ビルドは続き、どのファイルが動いたかが伝えられ（例: `2 files changed since this plan was approved: src/api.ts, src/db.ts. Building auth now.`）、`CHANGE_ACCEPTED` 行が記録されます。あなたが取り込んだ AI-DLC の更新はあなたの変更ではありません。そのファイルが示されることはなく、動いたのがそれだけなら、何も伝えられず記録もされず、Unit の並行ビルドもそれらのコミットを求めずに始まります。
+コード計画を承認した後にほかのコードが動いた場合（`git pull`、別の Unit の着地など）は、後述の 1 つの例外を除き、どの値でも再び尋ねません。計画の承認は、計画とそのテスト指示についてのものだからです。ビルドは続き、どのファイルが動いたかが伝えられ（例: `2 files changed since this plan was approved: src/api.ts, src/db.ts. Building auth now.`）、`CHANGE_ACCEPTED` 行が記録されます。あなたが取り込んだ AI-DLC の更新はあなたの変更ではありません。そのファイルが示されることはなく、動いたのがそれだけなら、何も伝えられず記録もされず、Unit の並行ビルドもそれらのコミットを求めずに始まります。並行ビルドでは、Git が無視し追跡していないファイル（`.env` など）も除きます。そうしたファイルと AI-DLC 自身のファイルだけが変わったと分かる場合は何も通知しません。
 
 例外は、`strict` のもとでの Unit の並行ビルドです。コード生成の開始後にプロジェクトで起きた変更のうち、Unit 自身の着地でも、AI-DLC の更新でも、Git が無視していて追跡していないファイルでもないもの（あなたの編集やコミット、`git pull`）は、次の Unit の着地を止めます。`relaxed` と `off` では、変更を保ったまま Unit が着地し、1 行でそう伝えられます。変更が計画の承認後に起きた場合、`strict` は Unit を準備する前に計画の再承認も求め、再承認しても着地での停止は解除されません。先に進むには、変更を元に戻してエージェントに続けるよう伝えるか、この作業について Guard Policy を `relaxed` にします（`/aidlc --guard-policy relaxed`）。そうすると変更を保ったまま Unit が着地します。チームが memory で `strict` をロックしている場合、そのスイッチはファイルを示す 1 行とともに拒否されるため、そこでは変更を元に戻すのが先へ進む方法です。
+
+別のメンバーのマシンや新しいクローンでは、AI-DLC がプロジェクトのスナップショットを持っていないため、ほかにも変更があるか分からないことがあります。スナップショットは Code Generation の開始前と各 Unit の取り込み時に作成し、作成したマシンに保存します。どの Guard Policy でも、この情報がないために Unit の取り込みや Code Generation の承認が止まることはありません。検査せずに続行した場合は 1 行で通知します。計画の再承認も、直近の Unit の取り込みコミットからその時点の状態を読み、以後に自分のファイルが変わった場合だけ求めます。最初のバッチや、そのコミットがないクローンなど判別できない場合は、並行実行しない場合と同じ方法で構築します。
+
+**共有計画の責任者が入力を修正した場合**。契約の要約や要件などの共有入力にチームが提案した変更をリードが承認すると、どの設定でも既存の承認は有効です。リードのプロジェクトでは、その入力を使ったステージが最新であることを `SHARED_INPUT_AMENDED` 行で記録します。`strict`、`relaxed`、`off` のいずれでも、その入力を使っている各チームには修正内容を 1 行で伝え、該当ステージのやり直しを提案します。誰にも再承認を求めません。
 
 **ガードがどれだけ強く守るか。** `strict` は 5 つのガードをすべて維持します。`relaxed` は計画の再承認と review freeze を下げます。`off` はその 2 つに加えて state transition と reviewer read scope を下げます。どの値も human presence と、クレーム済みチェックアウトの Unit 書込み所有権は下げません。下げたガードは、何かを通すたびに監査行を書きます。チームのブロッキング検査には、どの値も影響しません。`blocking` に設定した検査は `strict`、`relaxed`、`off` のいずれでも、該当するゲートまたは Unit チェックポイントで作業を止めます。続けるには、そこで **Override** を選ぶか、その作業について検査をオフにします。
 
@@ -297,7 +301,7 @@ CLI の設定コマンドが弱化するのは、直前の判断以降にあな�
 
 チャットからの直接の `intent create --guard-policy relaxed|off` は、値が選択したスコープの既定値より低い場合に拒否されます（`off` のスコープでの `relaxed` は引き上げなので適用されます）。作業を作成し、低い値を頼んだときにエージェントが設定コマンドを実行します。作業が存在する前、または新しい作業と一緒に入力した値は、頼んだ作業について `set by you` として記録されます。直接の `scope change --guard-policy relaxed|off` は `config-change` と同じ弱化の規則に従います。より低いスコープ既定値は、その人がスコープ変更を頼んだときに適用されます。それ以外のスコープ変更は実行中のワークフローのより厳しい値を保ち、1 行でそう伝えます。`AIDLC_UNATTENDED=1` はプロンプト時の適用を止め、CLI の弱化を拒否します。memory の strict と無人実行の検査の後、CLI の設定コマンドがその人のプロンプトなしに弱化するのは、あなたが自分の端末で入力したとき（本人の操作）か、`fenceKeyBypassed` がフィクスチャやハーネス起動時の在席バイパスを認識したときだけで、インラインの環境変数の代入では弱化しません。session-start フックは、`AIDLC_SKIP_HUMAN_PRESENCE_GUARD=1` を付けて起動された有人のハーネスについて、`presence-bypass-<session>` スタンプを Plan Approval のランタイムディレクトリに保持します。
 
-モデルのツールはフックを起動できず、`aidlc/.aidlc-sessions/` やどの `.aidlc-plan-approval/`、`<record>/.aidlc-engine/gate-words/` ディレクトリにも書き込めません。これは [state-transition ガード](../reference/06-hooks-and-tools.md#pretooluse-aidlc-state-transition-guardts) が強制します。
+モデルのツールはフックを起動できず、`aidlc/.aidlc-engine/sessions/` やどの `.aidlc-plan-approval/`、`<record>/.aidlc-engine/gate-words/` ディレクトリにも書き込めません。これは [state-transition ガード](../reference/06-hooks-and-tools.md#pretooluse-aidlc-state-transition-guardts) が強制します。
 
 memory ファイルが Guard Policy の strict を保持している場合、`/aidlc config set guard.<fence> off` はそのファイルを示す一文とともに拒否されます。リポジトリの全員について変えるには、その `Mode: strict` の行を編集してください。ガードを `on` にする操作は引き続き可能です。
 
@@ -414,7 +418,7 @@ AI-DLC の値は次のとおりです。
 ```json
 "statusLine": {
   "type": "command",
-  "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/tools/aidlc.ts\" engine statusline"
+  "command": "bun \"--config=$CLAUDE_PROJECT_DIR/.claude/tools/aidlc-bunfig.toml\" --no-env-file \"$CLAUDE_PROJECT_DIR/.claude/tools/aidlc.ts\" engine statusline"
 }
 ```
 
@@ -445,7 +449,7 @@ fix: to keep your version, move .claude/hooks/aidlc-statusline.ts somewhere else
 
 ## ツール権限
 
-`.claude/settings.json` の `permissions.allow` は、Claude Code のツールを事前承認するので、呼び出しごとの許可プロンプトなしでワークフローが実行されます。ネイティブインストールでセットアップしたプロジェクトでは、次のように始まります（全部で 45 エントリ）。
+`.claude/settings.json` の `permissions.allow` は、Claude Code のツールを事前承認するので、呼び出しごとの許可プロンプトなしでワークフローが実行されます。ネイティブインストールでセットアップしたプロジェクトでは、次のように始まります（全部で 46 エントリ）。
 
 ```json
 "permissions": {
@@ -469,16 +473,16 @@ Claude Code 2.1.296 は、フォルダを信頼するかを最初に尋ねると
  Accessing workspace:
  /home/you/inventory-api
  ...
- ! This folder pre-approves 45 tool permissions in .claude/settings.json:
+ ! This folder pre-approves 46 tool permissions in .claude/settings.json:
    WebSearch, Edit(/**), Bash(aidlc engine *), Bash(aidlc doctor), Bash(aidlc doctor --verbose),
- Bash(aidlc version), Bash(aidlc --doctor), Bash(aidlc --doctor --verbose), and 37 more
+ Bash(aidlc version), Bash(aidlc --doctor), Bash(aidlc --doctor --verbose), and 38 more
  These will apply without asking. Only proceed if you trust this configuration.
  Security guide
  > No, exit
    Yes, I trust this folder
 ```
 
-`Edit(/**)` はプロジェクト内のどこでもファイルの作成と変更をカバーします。プロジェクト設定では、Claude Code は先頭の `/` をプロジェクトルートに固定します。プロジェクト外への書込みは、Claude Code の既定どおり確認を求めます。プロジェクト内の読取りと検索にはエントリは不要です。コピー経路が事前承認するのは AI-DLC 自身のワークフローコマンドだけで、それぞれ AI-DLC が実行するとおりの形で列挙されます。エンジンコマンド、`doctor`、`version`、`--doctor`、`status`、読み取り専用の `config <section> --show --json` と `--help` の形、そして `aidlc-*.ts` ツールです。ネイティブリリースではこれらを `Bash(aidlc engine *)` に書き換えます。`config` の変更、マシンの AI-DLC インストールを変えるコマンド（`use`、`update`、`rollback`、`uninstall`、`system`）、それらの背後のツールスクリプトはどのエントリにも一致しないため、Claude Code 自身のプロンプトで承認します。裸の `Bash` はありません。Claude Code は複合コマンドの各サブコマンドを個別に照合し、既知の安全な固定の環境変数だけを取り除くため、エンジンコマンドが事前承認のままでいられるのは、それ単体で実行したときだけです。`cd ... &&` の前置き、絶対パスの `$CLAUDE_PROJECT_DIR`、`VAR=1` の前置き、`jq` へのパイプ、`$(...)` による取り込みはすべて確認を求めます。プロジェクト固有のビルドやテストのコマンドはリストの外にあり、一度だけ確認を求めます。「Yes, and don't ask again」と答えると、そのルールが `.claude/settings.local.json` に保存されます。
+`Edit(/**)` はプロジェクト内のどこでもファイルの作成と変更をカバーします。プロジェクト設定では、Claude Code は先頭の `/` をプロジェクトルートに固定します。プロジェクト外への書込みは、Claude Code の既定どおり確認を求めます。プロジェクト内の読取りと検索にはエントリは不要です。コピー経路が事前承認するのは AI-DLC 自身のワークフローコマンドだけで、それぞれ AI-DLC が実行するとおりの形で列挙されます。エンジンコマンド、`doctor`、`version`、`--doctor`、`status`、チームボード（`team-board`）、読み取り専用の `config <section> --show --json` と `--help` の形、そして `aidlc-*.ts` ツールです。ネイティブ版は `aidlc` のコマンドを列挙します。`Bash(aidlc engine *)` がエンジンコマンドと AI-DLC が `aidlc engine` として実行するツールをカバーします。ほかはコマンドごとに登録し、チームボードの `Bash(aidlc team-board)` と `Bash(aidlc team-board *)` も含みます。`config` の変更、マシンの AI-DLC インストールを変えるコマンド（`use`、`update`、`rollback`、`uninstall`、`system`）、それらの背後のツールスクリプトはどのエントリにも一致しないため、Claude Code 自身のプロンプトで承認します。裸の `Bash` はありません。Claude Code は複合コマンドの各サブコマンドを個別に照合し、既知の安全な固定の環境変数だけを取り除くため、エンジンコマンドが事前承認のままでいられるのは、それ単体で実行したときだけです。`cd ... &&` の前置き、絶対パスの `$CLAUDE_PROJECT_DIR`、`VAR=1` の前置き、`jq` へのパイプ、`$(...)` による取り込みはすべて確認を求めます。プロジェクト固有のビルドやテストのコマンドはリストの外にあり、一度だけ確認を求めます。「Yes, and don't ask again」と答えると、そのルールが `.claude/settings.local.json` に保存されます。
 
 ### 権限の動き
 

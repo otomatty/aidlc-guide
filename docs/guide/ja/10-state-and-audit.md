@@ -129,26 +129,26 @@ stateDiagram-v2
 
 監査証跡は、後のステージと復旧のために、アクティブなインテントの判断とイベントを記録します。書き込むのは AIDLC のツールとフックで、読み取りはどんな方法でもかまいません。書き込みのガードはガードレールであって、セキュリティ境界ではありません。書き込みを担うコマンドと読み取り専用の照会の契約は [Audit Trail Rules](../reference/04-stage-protocol.md#監査証跡の規則) を参照してください。
 
-### 134 種のイベント分類
+### 145 種のイベント分類
 
 イベントは 27 カテゴリです。
 
 | カテゴリ | 件数 | イベント |
 |----------|------:|--------|
-| **Workflow Lifecycle** | 9 | `WORKFLOW_STARTED`, `WORKFLOW_COMPLETED`, `WORKFLOW_PARKED`, `WORKFLOW_UNPARKED`, `WORKFLOW_ARCHIVED`, `WORKFLOW_UNARCHIVED`, `STATE_UPGRADED`（古い AI-DLC が記録した作業を、エンジンの初回読み込み時に現行版へ更新）、`INTENT_REPOS_CHANGED`, `INTENT_CHECKOUTS_CHANGED` |
+| **Workflow Lifecycle** | 10 | `WORKFLOW_STARTED`, `WORKFLOW_COMPLETED`, `WORKFLOW_PARKED`, `WORKFLOW_UNPARKED`, `WORKFLOW_ARCHIVED`, `WORKFLOW_UNARCHIVED`, `STATE_UPGRADED`（古い AI-DLC が記録した作業を、エンジンの初回読み込み時に現行版へ更新）、`INTENT_REPOS_CHANGED`, `INTENT_CHECKOUTS_CHANGED`, `INTENT_DELETED` |
 | **Phase Lifecycle** | 4 | `PHASE_STARTED`, `PHASE_COMPLETED`, `PHASE_VERIFIED`, `PHASE_SKIPPED` |
-| **Stage Lifecycle** | 9 | `STAGE_STARTED`, `STAGE_AWAITING_APPROVAL`, `STAGE_REVISING`, `STAGE_COMPLETED`, `STAGE_SKIPPED`, `STAGE_JUMPED`, `STAGE_DEFINITION_CHANGED`, `STAGE_OUTPUT_AMENDED`（あなたが承認した後、次のメッセージより前に、ステージ自身のドキュメントが変わった）、`SOURCE_WORK_NOT_FOUND`（Code Generation が探した場所に新しいコードが見つからなかったことと、そのときに取った行動: エージェントに伝えた、あなたに質問した、Guard Policy off のもとで身を引いた） |
+| **Stage Lifecycle** | 10 | `STAGE_STARTED`, `STAGE_AWAITING_APPROVAL`, `STAGE_REVISING`, `STAGE_COMPLETED`, `STAGE_SKIPPED`, `STAGE_JUMPED`, `STAGE_DEFINITION_CHANGED`, `SHARED_INPUT_AMENDED`, `STAGE_OUTPUT_AMENDED`（あなたが承認した後、次のメッセージより前に、ステージ自身のドキュメントが変わった）、`SOURCE_WORK_NOT_FOUND`（Code Generation が探した場所に新しいコードが見つからなかったことと、そのときに取った行動: エージェントに伝えた、あなたに質問した、Guard Policy off のもとで身を引いた） |
 | **Session** | 6 | `SESSION_STARTED`, `SESSION_RESUMED`, `SESSION_COMPACTED`, `SESSION_ENDED`, `HUMAN_TURN`（フック発行）、`HOST_TURN`（ホストがエージェント向けに作ったプロンプト。人のターンにはならない。Claude Code で Message Id を指定したイベントは、定期起動など、当初は人のターンとして記録されたターンを取り消す） |
 | **Initialization** | 3 | `WORKSPACE_SCAFFOLDED`, `WORKSPACE_SCANNED`, `WORKSPACE_INITIALISED` |
 | **Navigation** | 9 | `SCOPE_CHANGED`, `SCOPE_DETECTED`, `DEPTH_CHANGED`, `TEST_STRATEGY_CHANGED`, `REVIEW_CLASS_CHANGED`, `RECOMPOSED`, `WORKSPACE_RECLASSIFIED`, `SCOPE_SAVED`, `PLUGIN_SELECTION_CHANGED` |
 | **Guard Policy** | 5 | `GUARD_POLICY_SET`、`CHANGE_CONTROL_SET`（旧記録）、`CHANGE_ACCEPTED`、`GUARD_RESTORED`、`GUARD_STOOD_ASIDE` |
 | **Ceremony** | 1 | `CEREMONY_SET`。`config-change` と `scope-change` の共通適用処理が記録する。`Key` は `sensors` / `learnings` / `summary_confirmation` / `plan_approval` / `collaborators`、`Old` は直前の保存値、`New` は新値、`Source` は `you` または `scope <name>`。旧値が不正なら原文、未保存ならスコープの既定値を使い、環境変数適用後の値とは区別する。保存値か設定元の実際の変更ごとに1行記録し、変更なしでは記録しない |
 | **Interaction** | 19 | `DECISION_RECORDED`, `GATE_APPROVED`, `GATE_REJECTED`, `QUESTION_ANSWERED`, `QUESTION_REPLIED`, `QUESTION_UNANSWERED`, `QUESTION_ASKED`, `QUESTION_SHOWN`, `REQUEST_ROUTED`, `SUMMARY_CONFIRMATION_RECORDED`, `VERIFICATION_COMMAND_RECORDED`, `CONSTRUCTION_POLICY_RECORDED`, `CHECKPOINT_VERIFICATION_RECORDED`, `PLAN_APPROVAL_RECORDED`, `PLAN_APPROVAL_SKIPPED`, `PLAN_APPROVAL_OVERRIDDEN`, `REVIEW_REQUESTED`, `REVIEW_COMPLETED`, `PIPELINE_LINK_COMPLETED` |
-| **Unit Configuration and Lifecycle** | 9 | `UNIT_OWNERSHIP_SET`, `UNIT_GATE_RHYTHM_SET`, `CONSTRUCTION_POLICY_SET`, `UNIT_STARTED`, `UNIT_PAUSED`, `UNIT_RESUMED`, `UNIT_COMPLETED`, `UNIT_SKIPPED`, `UNIT_MERGED` |
+| **Unit Configuration and Lifecycle** | 16 | `UNIT_OWNERSHIP_SET`, `UNITS_ASSIGNED`, `UNIT_TAKEN_IN`, `UNIT_PUSHED`, `UNIT_GATE_RHYTHM_SET`, `LEAD_SIGN_OFF_SET`, `LEAD_HERE_SET`, `CONSTRUCTION_POLICY_SET`, `UNIT_STARTED`, `UNIT_PAUSED`, `UNIT_RESUMED`, `UNIT_COMPLETED`, `UNIT_SKIPPED`, `UNIT_MERGED`, `UNIT_SENT_BACK`, `UNIT_MERGE_TAKEN_BACK` |
 | **Artifact** | 3 | `ARTIFACT_CREATED`, `ARTIFACT_UPDATED`（write-audit-log フック）、`ARTIFACT_REUSED` |
 | **Subagent** | 4 | `SUBAGENT_DISPATCHED`（deliver-stage-rules フック。Cursor と Kiro IDE では log-subagent）、`SUBAGENT_COMPLETED`（log-subagent フック）、`SUBAGENT_PROMPT_UNMATCHED`（Copilot アダプタ、助言）、`REVIEW_VERDICT_DICTATED`（もう書かれない。以前のリリースの plan-approval-guard フック。レビュアー自身の `**Verdict Dictated:**` 行は現在 `REVIEW_COMPLETED` に載る） |
 | **Reviewer Enforcement** | 2 | `REVIEWER_SCOPE_BLOCKED`（reviewer-scope フック）、`REVIEW_FREEZE_BLOCKED`（review-freeze フック） |
-| **Plan Approval** | 2 | `PLAN_APPROVAL_BLOCKED`, `GUARD_DISABLED`（plan-approval-guard フック、またはこの作業でオフにしたフェンス） |
+| **Plan Approval** | 4 | `PLAN_APPROVAL_BLOCKED`、`GUARD_DISABLED`（plan-approval-guard フック、またはこの作業でオフにしたフェンス）、`ASKED_CHANGE_ALLOWED`（このプロジェクトが各 Unit を待つ間など、ここで構築を行っていないときに本人が依頼して許可された変更。本人の文面も記録）、`UNIT_CHANGE_REQUESTED`（構築・承認済みの Unit の変更依頼。承認と変更依頼が同じメッセージにあり承認に使われたとき、エージェントがそのメッセージを明示） |
 | **Guard Refusals** | 2 | `STATE_TRANSITION_BLOCKED`（state-transition ガードが、委譲エージェントのライフサイクルまたはルーティングのコマンドを拒否した）、`STAGE_RULES_BLOCKED`（ステージのルールがサイズのため拒否された、または必要なルールファイルを読めなかった）。どちらも `Guard`、`Reason`、拒否した `Target`/`Session` を持ち、拒否 1 回につき 1 行 |
 | **System Install** | 3 | `SYSTEM_INSTALL_BLOCKED`（`sudo apt-get install` のようなシステムパッケージのインストールで、あなたが頼んでおらず、承認した計画も名指していないもの。あなたがそう言うまで保留される）、`SYSTEM_INSTALL_ALLOWED`（あなたのメッセージで通したもの。あなたの言葉付き）、`SYSTEM_INSTALL_REQUESTED`（インストールを頼んだメッセージ。同じメッセージ内の承認ですでに使われたときはエージェントがそのメッセージを指定する） |
 | **Documents** | 3 | `DOCUMENT_INDEXED`, `DOCUMENT_UPDATED`, `DOCUMENT_REMOVED` — インテント範囲でもスペース単位のシャード |
@@ -168,7 +168,7 @@ stateDiagram-v2
 - **ステージの開始と完了**は毎回 `STAGE_STARTED` と `STAGE_COMPLETED`
 - **エージェントがファイルツールで書く・編集するファイル**のうち、インテントのレコードディレクトリかスペースの `codekb/` にあるもの（`audit/` シャード自身を除く）は write-audit-log フックが残す。シェルコマンドで書いたファイルは残らない
 - **承認ゲートの判断**（承認、差し戻し、このまま進める）は毎回
-- **質問への回答**は毎回
+- **質問への回答**は毎回、そのステージの質問ファイルか監査ログに記録する
 - **サブエージェント完了**は log-subagent フックが残し、送り出したヘルパーはそれぞれ送り出したときに残す
 - **エラーと復旧**は毎回
 
@@ -203,7 +203,7 @@ stateDiagram-v2
 
 ### 入力したキーとパスワード
 
-状態ファイル、`project-description.json`、監査シャードは作業とともにコミットされるため、AI-DLC はそれらを書く前に、キー、トークン、パスワードの形をしたものをマスクします。対象は、ベンダーのトークン（GitHub、GitLab、Slack、Stripe、OpenAI、Anthropic、Google、npm、Hugging Face、AWS のアクセスキー）、秘密鍵のブロック、JWT や `Bearer` トークン、アドレス中のパスワード（`postgres://app:[masked]@db`）、そしてシークレットの名前の後に設定された値（`password=`、`DB_PASSWORD=`、`GITHUB_TOKEN:`）のうち、英字と、数字または記号を含むものです（パスワードの名前の後では、`-`、`.`、`_` でつないだ単語も対象になります）。`$DB_PASSWORD` のような参照や、`your-api-key-here` のようなプレースホルダーはそのまま残ります。それ以外の言葉は入力したとおりに残ります。例: `**Person Reply**: Approve, the deploy key is [masked]`。メッセージ全体が残るのは `aidlc/.aidlc-sessions/` だけで、AI-DLC の `.gitignore` ブロックがこれをコミットから外します。メッセージにそうしたものが含まれていた場合、AI-DLC はチャットで一度そのことを伝えます。チャット自体はそれを受け取っているので、本物のキーであれば、発行元でキーを変更してください。マスクは形だけで判断するため、別の書き方をしたシークレット（`my password is hunter2`）は入力したとおりに残ります。doctor のバンドルは、同じ形とそれ以上をマスクします。
+状態ファイル、`project-description.json`、監査シャードは作業とともにコミットされるため、AI-DLC はそれらを書く前に、キー、トークン、パスワードの形をしたものをマスクします。対象は、ベンダーのトークン（GitHub、GitLab、Slack、Stripe、OpenAI、Anthropic、Google、npm、Hugging Face、AWS のアクセスキー）、秘密鍵のブロック、JWT や `Bearer` トークン、アドレス中のパスワード（`postgres://app:[masked]@db`）、そしてシークレットの名前の後に設定された値（`password=`、`DB_PASSWORD=`、`GITHUB_TOKEN:`）のうち、英字と、数字または記号を含むものです（パスワードの名前の後では、`-`、`.`、`_` でつないだ単語も対象になります）。`$DB_PASSWORD` のような参照や、`your-api-key-here` のようなプレースホルダーはそのまま残ります。それ以外の言葉は入力したとおりに残ります。例: `**Person Reply**: Approve, the deploy key is [masked]`。メッセージ全体が残るのは `aidlc/.aidlc-engine/sessions/` だけで、そのフォルダー自身の `.gitignore` がこれをコミットから外します。メッセージにそうしたものが含まれていた場合、AI-DLC はチャットで一度そのことを伝えます。チャット自体はそれを受け取っているので、本物のキーであれば、発行元でキーを変更してください。マスクは形だけで判断するため、別の書き方をしたシークレット（`my password is hunter2`）は入力したとおりに残ります。doctor のバンドルは、同じ形とそれ以上をマスクします。
 
 ### 誰が判断したか
 

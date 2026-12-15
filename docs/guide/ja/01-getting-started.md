@@ -60,7 +60,9 @@ aidlc X.Y.Z (runtime X.Y.Z)
 `WARN GitHub CLI attestation verification is unavailable; continuing with SHA-256 release checksums.`
 も表示されます。SHA-256 の検査は常に実行され、GitHub CLI は署名付き来歴の検査を加えます（[リリースの認証](18-install-and-lifecycle.md#リリースの認証)）。Windows では、インストーラー自身の結果は `Installed AI-DLC X.Y.Z` で始まり、後の画面のパスは `.claude\` のように Windows の区切り文字を使います。プラグインマーケットプレイスの行は AI-DLC 自身のプラグイン向けです。そのパスを Claude Code か Codex で一度追加するか（[プラグイン](18-install-and-lifecycle.md#プラグイン)）、使わないなら飛ばしてください。
 
-プロジェクトのファイルを自分で管理したい場合や、ネイティブ実行ファイルをインストールできない場合はどうでしょうか。Bun が必要になるのは、この手動コピー方式だけです。[Bun](https://bun.sh/) を導入し、[リリース](https://github.com/awslabs/aidlc-workflows/releases/latest)から `aidlc-copy-runtime-X.Y.Z.tar.gz` を取得し、`runtime/<harness>/` ディレクトリ全体をプロジェクトへコピーして、[コピー経路](18-install-and-lifecycle.md#コピー経路)のとおり、その中のセットアップを一度実行してください。コピーで `.gitignore` や `AGENTS.md` が置き換えられることはなく、AI-DLC は自分の行を追記します。この手動コピー方式にネイティブの `aidlc` コマンドは不要です。
+プロジェクトのファイルを自分で管理したい場合や、ネイティブ実行ファイルをインストールできない場合はどうでしょうか。Bun が必要になるのは、この手動コピー方式だけです。[Bun](https://bun.sh/) を導入し、[リリース](https://github.com/awslabs/aidlc-workflows/releases/latest)から `aidlc-copy-runtime-X.Y.Z.tar.gz` を取得し、`runtime/<harness>/` ディレクトリ全体をプロジェクトへコピーして、[コピー経路](18-install-and-lifecycle.md#コピー経路)のとおり、その中のセットアップを一度実行してください。Kiro の場合は、各ガイドの手動コピー手順に従います。[Kiro](harnesses/kiro.md#版付きの手動コピー代替) は `runtime/kiro-ide/`、[Kiro CLI (V2)](harnesses/kiro.md#kiro-cli-v2-の版付きの手動コピー代替) は `runtime/kiro/` をコピーします。どちらにもプロジェクト独自の Kiro 設定を残す方法を示しています。コピーで `.gitignore`、`.gitattributes`、`AGENTS.md` が置き換えられることはなく、AI-DLC は自分の行を追記します。この手動コピー方式にネイティブの `aidlc` コマンドは不要です。
+
+コピー方式のプロジェクトは、[コピー経路](18-install-and-lifecycle.md#コピー経路) に従い、新しいリリースのコピー用ランタイムを指定してプロジェクトのセットアップコマンドを実行し、更新します。もう一度コピーすると、保存していたセットアップの回答とプラグインの選択が上書きされます。
 
 ## 2. プロジェクトを設定する
 
@@ -122,8 +124,8 @@ $ aidlc config
   Writing project files ... done  (.claude/ and aidlc/, 316 files)
   Recording model preset ... done  (aidlc.settings.json in this project)
   Note: git does not track AI-DLC's setup for Claude Code in this project yet: .claude/, aidlc/,
-        .gitignore, .mcp.json and aidlc.settings.json. Commit them so teammates who use Claude Code
-        get the same setup.
+        .gitattributes, .gitignore, .mcp.json and aidlc.settings.json. Commit them so teammates who
+        use Claude Code get the same setup.
 
   Setup complete. Start your first workflow:
 
@@ -228,7 +230,7 @@ $ aidlc config
 
 ```text
 $ aidlc config --harness claude --mcp defaults --yes
-  Note: git does not track AI-DLC's setup for Claude Code in this project yet: .claude/, aidlc/, .gitignore and .mcp.json. Commit them so teammates who use Claude Code get the same setup.
+  Note: git does not track AI-DLC's setup for Claude Code in this project yet: .claude/, aidlc/, .gitattributes, .gitignore and .mcp.json. Commit them so teammates who use Claude Code get the same setup.
 configured /home/you/ci-demo for Claude Code X.Y.Z; next: open Claude Code in this project (if it is already open in this folder, exit it and start it again) and run `/aidlc --doctor`
 ```
 
@@ -281,6 +283,7 @@ config plan for /home/you/ci-demo: create=330 update=0 merge=0 preserve=1 remove
 ```text
 $ git status --short
 ?? .claude/
+?? .gitattributes
 ?? .gitignore
 ?? .mcp.json
 ?? aidlc.settings.json
@@ -292,12 +295,13 @@ $ git status --short
 | `.claude/` | Claude Code 用の AI-DLC ファイル。`/aidlc` スキル、エージェント、ステージ、フック、ツール、`settings.json`（フック、権限、ウェルカムメッセージ） | する |
 | `aidlc/` | AI-DLC の記録。`aidlc/spaces/default/memory/` にルール（フレームワークの既定値と、チームやプロジェクト独自のもの）があり、作業ごとの記録もここに作られます | する |
 | `.gitignore` | AI-DLC 専用の印付きブロック。既存のファイルがあればそこに追加されます | する |
+| `.gitattributes` | 既存ファイルの先頭に AI-DLC の印付きブロックを追加。`aidlc/spaces/*/intents/` 内の作業記録を生成物として扱い、プルリクエストやマージリクエストでは記録を折りたたみ、コードを開いて表示する。下に自分で書いた行が優先される | する |
 | `.mcp.json` | MCP サーバー（選んだ場合） | する |
 | `aidlc.settings.json` | モデルプリセット | する |
 | `aidlc.settings.local.json`、`.claude/settings.local.json` | あなた自身の選択（ここではステータスライン） | しない。git 管理外 |
 
-チームが同じセットアップを得られるよう、最初の 5 つをコミットします。Git リポジトリでは、そのハーネスで初めて `aidlc config` を実行したときに、対象が `Note:` の行に表示されます。
-`git add .claude aidlc .gitignore .mcp.json aidlc.settings.json && git commit -m "Set up AI-DLC"`。
+チームが同じセットアップを得られるよう、最初の 6 つをコミットします。Git リポジトリでは、そのハーネスで初めて `aidlc config` を実行したときに、対象が `Note:` の行に表示されます。
+`git add .claude aidlc .gitattributes .gitignore .mcp.json aidlc.settings.json && git commit -m "Set up AI-DLC"`。
 インストール済みのリリースからファイルを更新するには、いつでも `aidlc config` をもう一度実行します。あなたが編集したものは保たれます（[プロジェクトの設定と更新](18-install-and-lifecycle.md#プロジェクトの設定と更新)）。
 
 ## 4. 確認する
@@ -318,7 +322,7 @@ Project (.claude, Claude Code)
         fix: This is expected before your first Claude Code chat in this folder. ...
   warn  Workspace records: 8 uncommitted change(s) under aidlc/ (advisory - the shared records travel by git; commit & push so teammates get them)
         fix: add --verbose to see the details, correct the named condition, then run doctor again
-  warn  git does not track AI-DLC's setup for Claude Code in this project yet: .claude/, aidlc/, .gitignore, .mcp.json and aidlc.settings.json. Commit them so teammates who use Claude Code get the same setup.
+  warn  git does not track AI-DLC's setup for Claude Code in this project yet: .claude/, aidlc/, .gitattributes, .gitignore, .mcp.json and aidlc.settings.json. Commit them so teammates who use Claude Code get the same setup.
         fix: add --verbose to see the details, correct the named condition, then run doctor again
   ok    49 checks passed
 
@@ -353,9 +357,9 @@ $ claude
 
  Claude Code'll be able to read, edit, and execute files here.
 
- ! This folder pre-approves 45 tool permissions in .claude/settings.json:
+ ! This folder pre-approves 46 tool permissions in .claude/settings.json:
    WebSearch, Edit(/**), Bash(aidlc engine *), Bash(aidlc doctor), Bash(aidlc doctor --verbose),
- Bash(aidlc version), Bash(aidlc --doctor), Bash(aidlc --doctor --verbose), and 37 more
+ Bash(aidlc version), Bash(aidlc --doctor), Bash(aidlc --doctor --verbose), and 38 more
  These will apply without asking. Only proceed if you trust this configuration.
 
  > No, exit
@@ -488,10 +492,6 @@ Review outcome: Concerns remain for your decision.
   metric is sufficient, or ask a follow-up to add a data-accuracy or reliability metric before
   inception begins.
 
-Decision options:
-- Approve - continue.
-- Request Changes - return to the listed artifacts so the required actions can be addressed.
-
 Review: aidlc/spaces/default/intents/261013-inventory-rest-api/ideation/intent-capture/
 
 The two wording points (R-01, R-02) are things I added that you didn't confirm, and they're easy
@@ -614,14 +614,13 @@ Claude セッションの各エージェントは利用可能な MCP サーバ�
 
 ## 更新
 
-`aidlc update` はマシン側のランタイムを更新します。設定済みプロジェクトは書き換えません。各プロジェクトを更新してください。開いている作業はそのまま続けられます。
+`aidlc update` はマシン側のランタイムを更新します。各プロジェクトには次に開いたときに更新が反映され、進行中の作業はそのまま続けられます。
 
 ```bash
 aidlc update
-cd /path/to/your-project
-aidlc doctor
-aidlc config
 ```
+
+プロジェクトで `aidlc doctor` を実行すると、実行中のリリースと版がそろっているか確認できます。コピー方式のプロジェクトは新しいリリースのファイルを使って config を実行すると更新されます。
 
 `config` はプロジェクト所有の内容を保持します。ワークフローが開いている間の更新も実行され、その作業がそのまま続けられるかどうかを表示します。プラグインを使うプロジェクトは、エンジンの更新後に `/aidlc plugin sync` を実行してください。
 

@@ -8,12 +8,12 @@
 AI-DLC 2.11.3 以前と 2026-11-04、2026-11-05 の 2.11.4 プレビューでは、Kiro は `--harness kiro-ide`、Kiro CLI (V2) は `--harness kiro` で、`kiro-v2` は認識されません。これらのリリースでも今回のリリースでも、`--harness kiro-ide` は Kiro を指します（[ルート統合と所有](../18-install-and-lifecycle.md#ルート統合と所有)）。
 
 > [!IMPORTANT]
-> **Kiro では Claude Opus 4.8 で AI-DLC を動かしてください。** コンダクターはステージごとに、質問、成果物の生成、レビュアーの通過、ラーニングの手順、承認ゲート、という複数段の手順を回します。Opus 4.8 はこの手順を最後まで追い、どのゲートでも正しく止まります。弱いモデルは任意の段（レビュアーの通過とラーニングの手順）を飛ばし、ゲートを急ぐことがあります。ワークフローを始める前に、チャットモデルを **Claude Opus 4.8** にしてください。
+> **Kiro では Claude Opus 5.5 で AI-DLC を動かしてください。** コンダクターはステージごとに、質問、成果物の生成、レビュアーの通過、ラーニングの手順、承認ゲート、という複数段の手順を回します。Opus 5.5 はこの手順を最後まで追い、どのゲートでも正しく止まります。弱いモデルは任意の段（レビュアーの通過とラーニングの手順）を飛ばし、ゲートを急ぐことがあります。ワークフローを始める前に、チャットモデルを **Claude Opus 5.5** にしてください。
 
 ## 前提条件
 
 - **Kiro IDE 1.1.70 以降**（サインイン済み）、または **Kiro CLI 2.24.1 以降**（`kiro-cli --version`、サインイン済み）。この配布を確認した最も古いビルドです。PATH 上の `kiro-cli` がそれより古いと `/aidlc --doctor` が警告します。Kiro IDE の版は読めません。
-- チャットモデルに **Claude Opus 4.8** を選ぶ（上の注を見てください）
+- チャットモデルに **Claude Opus 5.5** を選ぶ（上の注を見てください）
 - **bun** は、ソース／開発用の `dist/` 投影を生成または実行する場合、または版付きの手動コピーのランタイムを使う場合にだけ必要です。ネイティブ導入は自己完結です。
 
 > [!TIP]
@@ -85,11 +85,11 @@ bun .kiro/tools/aidlc.ts config --from "$RUNTIME_ROOT"
 
 `aidlc/` ディレクトリはワークスペースシェルです。エンジンが読む、あらかじめ組んである `aidlc/spaces/default/memory/` の方法論ツリーを同梱します。`.kiro/` の **兄弟** なので、別途コピーします。ないと `/aidlc --doctor` の "workspace shell ready" 検査が落ちます。
 
-コピーしたプロジェクトでは、`aidlc` エージェントは AI-DLC のエンジンコマンド（`bun .kiro/tools/aidlc.ts engine ...`）、そのツールスクリプト、読み取り専用のコマンド（`--verbose` の有無を問わない `doctor` と `--doctor`、`version`、`--version`、`status`、`--status`、`config --help`、`config --show` と `--json` の有無を問わない `config <section> --show`、`config <section> --help`）、検査の再有効化（`config flags --clear-bypass <switch> --yes`）を、カードなしで実行します。ネイティブ導入も、同じコマンドを `aidlc ...` としてカードなしで実行します。ほかの `config` の変更（素の `config` やガイド付きセットアップも含む）、マシンの AI-DLC 導入を変えるコマンド（`use`、`update`、`rollback`、`uninstall`、`system`）、そして `$`、バッククォート、`>`、`<`、`&`、`@(`、`@{`、改行を含む AI-DLC コマンドは、先に Kiro のカードを表示します。作業の開始依頼や計画の変更依頼にこうした文字が含まれる場合、エージェントは `aidlc/.aidlc-request-text/` にファイルを書いて、入力された文を渡します。その文のためにカードが表示されることはありません。
+コピーしたプロジェクトでは、`aidlc` エージェントは AI-DLC のエンジンコマンド（`bun .kiro/tools/aidlc.ts engine ...`）、そのツールスクリプト、読み取り専用のコマンド（`--verbose` の有無を問わない `doctor` と `--doctor`、`version`、`--version`、`status`、`--status`、`config --help`、`config --show` と `--json` の有無を問わない `config <section> --show`、`config <section> --help`）、検査の再有効化（`config flags --clear-bypass <switch> --yes`）を、カードなしで実行します。ネイティブ導入も、同じコマンドを `aidlc ...` としてカードなしで実行します。ほかの `config` の変更（素の `config` やガイド付きセットアップも含む）、マシンの AI-DLC 導入を変えるコマンド（`use`、`update`、`rollback`、`uninstall`、`system`）、そして `$`、バッククォート、`>`、`<`、`&`、`@(`、`@{`、改行を含む AI-DLC コマンドは、先に Kiro のカードを表示します。作業の開始依頼や計画の変更依頼にこうした文字が含まれる場合、エージェントは `aidlc/.aidlc-engine/request-text/` にファイルを書いて、入力された文を渡します。その文のためにカードが表示されることはありません。
 
 Bun 形のソース投影が要るフレームワーク開発者は、リポジトリを clone し、`bun install --frozen-lockfile` と `bun scripts/package.ts` を実行し、無視されるローカル `dist/kiro-ide/` 出力を代わりに使えます。
 
-出荷の `.gitignore` は、ワークスペースのコミット／無視の分け方を持ちます。ユーザーごとのカーソル（`aidlc/active-space`、`aidlc/spaces/*/intents/active-intent`）とマシンローカルのランタイム（`aidlc/.aidlc-clone-id`、`runtime-graph.json`、センサーキャッシュ、`spaces/*/knowledge/.sources.local.json`）は未追跡のまま、共有の記録 — 方法論メモリ、状態、監査シャード、成果物 — は git に乗ります。最後の行、つまりコピーのセットアップが、それらの行と `AGENTS.md` の AI-DLC 部分を、ファイルの既存の内容のあとへ足します（プロジェクトにファイルがなければ作ります）。これで最初のワークフローの前に AI-DLC 規則が入ります。
+出荷の `.gitignore` は、ワークスペースのコミット／無視の分け方を持ちます。ユーザーごとのカーソル（`aidlc/active-space`、`aidlc/spaces/*/intents/active-intent`）とマシンローカルのランタイム（`aidlc/.aidlc-engine/clone-id`、`runtime-graph.json`、センサーキャッシュ、`spaces/*/knowledge/.sources.local.json`）は未追跡のまま、共有の記録 — 方法論メモリ、状態、監査シャード、成果物 — は git に乗ります。最後の行、つまりコピーのセットアップが、それらの行と `AGENTS.md` の AI-DLC 部分を、ファイルの既存の内容のあとへ足します（プロジェクトにファイルがなければ作ります）。これで最初のワークフローの前に AI-DLC 規則が入ります。
 
 導入が出荷するものは次です:
 
@@ -260,7 +260,7 @@ aidlc config trust --kiro-cli-workflows off --yes   # or: on
 
 ### Windows で Kiro のターミナルが Command Prompt のとき
 
-Kiro IDE は、エージェントのコマンドを既定のターミナルプロファイルで実行します。それが **Command Prompt** のとき、Kiro がコマンドの返答を AI-DLC に渡すのは、そのコマンドが 1 秒以内に終わったときだけです（Command Prompt にはシェル統合がないので、Kiro はコマンドを送ってから 1 秒後に結果を読み、どの実行にも終了コード -1 を表示します）。AI-DLC の手順の多くはもっと時間がかかります。そのため Command Prompt では、AI-DLC のどのコマンドもまず `AI-DLC reply: aidlc/.aidlc-sessions/replies/<id>.txt` という 1 行を出力し、返答をターミナルとそのファイルの両方に書きます。Kiro がその行か返答の途中で結果を切ったときは、エージェントはコマンドを再実行するのではなく、ファイルから返答を読みます（最新の 20 件の返答が、git が無視するフォルダに保たれます）。時間のかかるコマンドがまだ終わっていない場合は、エージェントが未完了であることと、Kiro のターミナルパネルで返答を待っている可能性を伝えます。次のターンでも結果が届かなければ、そのことを伝え、コマンドが変更するはずだった箇所を確認します。エージェントが PowerShell の流儀で単一引用符に入れて書いた値は、Command Prompt からは引用符が付いたままの複数の語として届きます。AI-DLC はそれらを一つの値につなぎ直します。それでも手順には余分なターンがかかるので、Kiro 自身も PowerShell を勧めています。
+Kiro IDE は、エージェントのコマンドを既定のターミナルプロファイルで実行します。それが **Command Prompt** のとき、Kiro がコマンドの返答を AI-DLC に渡すのは、そのコマンドが 1 秒以内に終わったときだけです（Command Prompt にはシェル統合がないので、Kiro はコマンドを送ってから 1 秒後に結果を読み、どの実行にも終了コード -1 を表示します）。AI-DLC の手順の多くはもっと時間がかかります。そのため Command Prompt では、AI-DLC のどのコマンドもまず `AI-DLC reply: aidlc/.aidlc-engine/sessions/replies/<id>.txt` という 1 行を出力し、返答をターミナルとそのファイルの両方に書きます。Kiro がその行か返答の途中で結果を切ったときは、エージェントはコマンドを再実行するのではなく、ファイルから返答を読みます（最新の 20 件の返答が、git が無視するフォルダに保たれます）。時間のかかるコマンドがまだ終わっていない場合は、エージェントが未完了であることと、Kiro のターミナルパネルで返答を待っている可能性を伝えます。次のターンでも結果が届かなければ、そのことを伝え、コマンドが変更するはずだった箇所を確認します。エージェントが PowerShell の流儀で単一引用符に入れて書いた値は、Command Prompt からは引用符が付いたままの複数の語として届きます。AI-DLC はそれらを一つの値につなぎ直します。それでも手順には余分なターンがかかるので、Kiro 自身も PowerShell を勧めています。
 
 Kiro のターミナルが Command Prompt で、このコンピューターでまだ答えていないときは、AI-DLC は PowerShell に設定するかを一度だけ尋ねます。`aidlc config` の間か、最初の Kiro IDE チャットでです。`aidlc config --yes` は推奨の答えを取り、設定します。はいと答えると、AI-DLC はその一つの Kiro の設定（`terminal.integrated.defaultProfile.windows`。すべてのプロジェクトに対するもの）だけを変えます。そのあと、チャットがそれを使うように Kiro を再起動してください。いいえと答えるとそのままで、AI-DLC は二度と尋ねません。
 
@@ -320,7 +320,7 @@ Kiro IDE はメモリをプロジェクトの外、ホームフォルダの下�
 ## Kiro CLI (V2)
 
 > [!NOTE]
-> Kiro CLI では **Claude Opus 4.8** がいちばん安定します。**有料の Kiro プラン** が必要です。弱いモデルでは、コンダクターがレビュアーによる確認やラーニングの手順など、任意のステージ手順を飛ばしたり、承認ゲートを急いだりすることがあります。Kiro の配布については [このページの前半](#kiro-で-ai-dlc-を動かす) を見てください。
+> Kiro CLI では **Claude Opus 5.5** がいちばん安定します。**有料の Kiro プラン** が必要です。弱いモデルでは、コンダクターがレビュアーによる確認やラーニングの手順など、任意のステージ手順を飛ばしたり、承認ゲートを急いだりすることがあります。Kiro の配布については [このページの前半](#kiro-で-ai-dlc-を動かす) を見てください。
 
 > [!IMPORTANT]
 > この節では、Kiro のエンジンを固定しない Kiro CLI (V2) ハーネス（`aidlc config --harness kiro-v2`）を扱います。`kiro-cli --v2` で起動してください（Kiro CLI 2.21.4 以降。それより古い場合は [Kiro CLI (V2) の前提条件](#kiro-cli-v2-の前提条件) を参照）。対話型の `aidlc config` では Kiro CLI (V2) と表示されます。Kiro CLI 2.24.1 以降が検出されると Kiro が既定になり、Kiro CLI (V2) を使うには一覧でその番号を選びます。Kiro CLI 2.24.1 以降で v3 エンジンを使うには、Kiro と表示されるハーネス（`--harness kiro`）を使います。これは Kiro CLI（`kiro-cli --v3` で起動）と Kiro IDE の両方で動きます。既存の Kiro CLI (V2) プロジェクトで `aidlc config --harness kiro` を実行すると、その場で `.kiro/` を切り替え、`aidlc/` を引き継ぎます。ターミナルでは先に確認し、`--yes` を付けると切り替えます。ターミナルがない場合や `--quiet` または `--json` を指定した場合は、変更せず `--yes` 付きのコマンドを表示します。引数なしの `aidlc config` や `--harness kiro-v2` で更新すると、Kiro CLI (V2) のままです。
@@ -400,7 +400,7 @@ bun .kiro/tools/aidlc.ts config --from "$RUNTIME_ROOT"
 
 Bun 形のソース投影が要るフレームワーク開発者は、リポジトリを clone し、`bun install --frozen-lockfile` と `bun scripts/package.ts` を実行し、無視されるローカル `dist/kiro/` 出力を代わりに使えます。
 
-出荷の `.gitignore` は、ワークスペースのコミット／無視の分け方を持ちます。ユーザーごとのカーソル（`aidlc/active-space`、`aidlc/spaces/*/intents/active-intent`）とマシンローカルのランタイム（`aidlc/.aidlc-clone-id`、`runtime-graph.json`、センサーキャッシュ、`spaces/*/knowledge/.sources.local.json`）は未追跡のまま、共有の記録 — 方法論メモリ、状態、監査シャード、成果物 — は git に乗ります。最後の行、つまりコピーのセットアップが、それらの行と `AGENTS.md` の AI-DLC 部分を、ファイルの既存の内容のあとへ足します（プロジェクトにファイルがなければ作ります）。これで最初のワークフローの前に AI-DLC 規則が入ります。
+出荷の `.gitignore` は、ワークスペースのコミット／無視の分け方を持ちます。ユーザーごとのカーソル（`aidlc/active-space`、`aidlc/spaces/*/intents/active-intent`）とマシンローカルのランタイム（`aidlc/.aidlc-engine/clone-id`、`runtime-graph.json`、センサーキャッシュ、`spaces/*/knowledge/.sources.local.json`）は未追跡のまま、共有の記録 — 方法論メモリ、状態、監査シャード、成果物 — は git に乗ります。最後の行、つまりコピーのセットアップが、それらの行と `AGENTS.md` の AI-DLC 部分を、ファイルの既存の内容のあとへ足します（プロジェクトにファイルがなければ作ります）。これで最初のワークフローの前に AI-DLC 規則が入ります。
 
 そのあと、プロジェクトでセッションを始めます:
 
@@ -455,7 +455,7 @@ status、doctor、help、version、ワークスペース移動のコマンドは
 
 **どの Kiro CLI エンジンでフックが動くか。** この配布ではフックを `.kiro/agents/aidlc.json` に登録します。`aidlc` エージェントが有効な間、Kiro CLI の v2 エンジンはこのブロックを実行します。ACP 経由でも同じです。`kiro-cli acp` は `kiro-cli --v2` と同じく `chat.defaultAgent` からエージェントを選びます。v3 エンジンで動くのは、Kiro が v3 用に更新したファイルです。更新済みのファイルは v2 エンジンでも引き続き動きます。
 
-Kiro CLI 2.37 以降では、自分の Kiro CLI 設定の `chat.enableAutoAgentUpgrade` が `false` でなければ、v3 で起動すると自動で更新されます（`kiro-cli --v3`、または V3 を選んだあとの引数なしの `kiro-cli`）。`.kiro/agents/` のすべてのエージェント JSON が書き換えられ、隣の `.md` プロンプトはそのままです。元のファイルは `<name>.json.bak` として同じ場所に保存されます。すでにあれば `.json.bak.1` 以降の名前が使われます。`git status` では各エージェント JSON の変更と新しいバックアップが表示されます。これらは Kiro が書いたファイルです。Kiro CLI 3.1.0 ではフォルダを信頼するか確認している間にすでにファイルが変わっており、信頼しないと答えても変更は残り、画面に案内は出ませんでした。更新後は v3 でもフックが動きます。`aidlc doctor --verbose` はこれらのエージェント JSON を利用者の変更とは区別し、Kiro が更新したものとして数えます。更新時は [更新の安全](../18-install-and-lifecycle.md#更新の安全) の例外を除き、Kiro が残した状態を引き継ぎます。元に戻すには、まず `kiro-cli settings chat.enableAutoAgentUpgrade false` を実行します。これで次回の v3 起動時にファイルが再更新されなくなります。各エージェント JSON の最新バックアップ（最大番号の `.json.bak.N`、ほかにない場合は `.json.bak`）の名前を `.json` に戻し、`kiro-cli --v2` で起動します。Kiro が更新していないファイルのフックは v3 では動きません。
+Kiro CLI 2.37 以降では、自分の Kiro CLI 設定の `chat.enableAutoAgentUpgrade` が `false` でなければ、v3 で起動すると自動で更新されます（`kiro-cli --v3`、または V3 を選んだあとの引数なしの `kiro-cli`）。`.kiro/agents/` のすべてのエージェント JSON が書き換えられ、隣の `.md` プロンプトはそのままです。元のファイルは `<name>.json.bak` として同じ場所に保存されます。すでにあれば `.json.bak.1` 以降の名前が使われます。`git status` では各エージェント JSON の変更と新しいバックアップが表示されます。これらは Kiro が書いたファイルです。Kiro CLI 3.1.0 ではフォルダを信頼するか確認している間にすでにファイルが変わっており、信頼しないと答えても変更は残り、画面に案内は出ませんでした。更新後は v3 でもフックが動きます。`aidlc doctor --verbose` はこれらのエージェント JSON を利用者の変更とは区別し、Kiro が更新したものとして数えます。更新時は [更新の安全](../18-install-and-lifecycle.md#更新の安全) の例外を除き、Kiro が残した状態を引き継ぎます。AI-DLC は、エージェントファイルの隣にあるバックアップを見て、Kiro による更新か自分で編集したかを区別します。全クローンに行き渡るよう、バックアップを残し、更新されたエージェントファイルと一緒にコミットしてください。隣にバックアップがないと利用者の変更として扱われ、`aidlc config` はファイルを置き換えずに停止します。元に戻すには、まず `kiro-cli settings chat.enableAutoAgentUpgrade false` を実行します。これで次回の v3 起動時にファイルが再更新されなくなります。各エージェント JSON の最新バックアップ（最大番号の `.json.bak.N`、ほかにない場合は `.json.bak`）の名前を `.json` に戻し、`kiro-cli --v2` で起動します。Kiro が更新していないファイルのフックは v3 では動きません。
 
 この設定が `false` の間は Kiro はファイルを更新しません。Kiro CLI 3.1.0 の `kiro-cli acp --agent-engine v3` でも更新は行われませんでした。ファイルが未更新の v3 セッションや、別のエージェントに切り替えたセッションでは、この配布のフックは動きません。フックがなければ `HUMAN_TURN` の受領記録が残らず、すべての承認と確認が拒否されます。書き込みイベントも残らないため、レビューも拒否されます。
 

@@ -1,7 +1,7 @@
 # AI-DLC Workflows のロードマップ
 
-**2026年10月29日にレビューしました。** このレビュー時点の最新の安定版リリースは
-[v2.11.2](https://github.com/awslabs/aidlc-workflows/releases/tag/v2.11.2) です。
+**2026年11月25日にレビューしました。** このレビュー時点の最新の安定版リリースは
+[v2.11.5](https://github.com/awslabs/aidlc-workflows/releases/tag/v2.11.5) です。
 
 このロードマップは、提供済みの機能と、プロジェクトの北極星の方向を記録します。いまの実装状況は、Issue とプルリクエストが持っています。リリース内容の全体、互換性の注記、アップグレード手順は、[GitHub Releases](https://github.com/awslabs/aidlc-workflows/releases) にあります。
 
@@ -11,16 +11,19 @@
 - **プレビュー:** フィードバックのための候補ビルドです。試す前に、選んだプレビューのテスト報告と既知の制限を読んでください。
 - **`main` 上:** 統合済みの開発作業です。最新の安定版リリースより先に進んでいることがあります。マージされた PR は、プレビュー公開の対象になります。
 
-[開発とリリースのガイド](../DEVELOPERS.md) が、プレビューのテスト、安定版への昇格、リリースの判断を説明します。
+[開発とリリースのガイド](https://github.com/awslabs/aidlc-workflows/blob/a278ff752ef08068e491adaebd191767e4e203d9/DEVELOPERS.md) が、プレビューのテスト、安定版への昇格、リリースの判断を説明します。
 
 ## 最近出荷したもの
 
-これらは、前回のロードマップのレビュー以降のリリースから選んだ、利用者向けの改善です。範囲の全体とアップグレードの要件は、各リリースのリンクを参照してください。
+最近の安定版から利用者向けの改善を抜粋しました。変更の全体、互換性の注意点、アップグレード要件は各リリースのリンクを参照してください。
 
 <!-- markdownlint-disable MD013 -->
 
 | 安定版リリース | 公開日 | 提供した機能 |
 | --- | --- | --- |
+| [2.11.5](https://github.com/awslabs/aidlc-workflows/releases/tag/v2.11.5) | 2026年11月25日 | チャットをまたぐ計画への回答と承認の信頼性向上、設定時のダウングレード防止、モックアップ・ストーリー・Unit の追跡強化、承認前のチームのマージ競合検出、HTML ナレッジの取り込み。 |
+| [2.11.4](https://github.com/awslabs/aidlc-workflows/releases/tag/v2.11.4) | 2026年11月13日 | IDE と CLI v3 エンジン共通の Kiro ハーネス、チーム間の Unit 引き継ぎの簡素化、Inception でのチーム文書の読み取り、Word・Excel・PDF リーダーの内蔵、プラグインのコマンドと独自ルール、機密情報をマスクした問題報告。 |
+| [2.11.3](https://github.com/awslabs/aidlc-workflows/releases/tag/v2.11.3) | 2026年11月4日 | ネイティブランタイムのセキュリティ更新、チームの Unit の引き取り・公開・固定・取り込みの修正、依頼文と再レビューの信頼性向上、OpenCode 2 対応、Windows の引数処理と exFAT 対応。 |
 | [2.11.2](https://github.com/awslabs/aidlc-workflows/releases/tag/v2.11.2) | 2026年10月28日 | チャットをまたいだ返答とワークフロー制御の、より確実な扱い。既存の並行 Unit のビルドと着地の修正。複数リポジトリの Reverse Engineering と、作業中のリポジトリ追加。設定と Windows の修復。 |
 | [2.11.1](https://github.com/awslabs/aidlc-workflows/releases/tag/v2.11.1) | 2026年10月20日 | worktree、入れ子のチェックアウト、クローンにある作業に対する Code Generation の承認。プラグインの識別と構成の改善。より古いリリースからのプロジェクトの更新。 |
 | [2.11.0](https://github.com/awslabs/aidlc-workflows/releases/tag/v2.11.0) | 2026年10月8日 | 人間が指示するワークフローの変更と Plan Approval。計画が変わったときに、終わった Unit の作業を保つこと。開始時のワークフローを細くしたことと、チームのファイルを保つ設定。 |

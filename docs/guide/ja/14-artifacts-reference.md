@@ -239,6 +239,8 @@ flowchart LR
 | **ファイル編集（I'll edit the file）** | 質問ファイルを直接編集し、終わったことをエージェントに伝える |
 | **チャット（Chat）** | 自由形式で会話する。決定事項は抽出されてファイルへ書き込まれる |
 
+後続ステージの質問もエージェントに任せられます。自分の言葉でそう伝えると、以後はステージごとに推奨回答を選び、選んだ内容を知らせます。
+
 以後のステージは選んだ方式を引き継ぎ、ステージの途中で切り替えることもできます。質問ファイルが常に正本です。[対話モード](07-interaction-modes.md) を参照してください。
 
 ---
@@ -252,12 +254,14 @@ flowchart LR
 | `aidlc-state.md` | `aidlc/active-space`、`intents/active-intent`（利用者ごとの現在位置） |
 | `audit/*.md`（クローンごとのシャード） | `.aidlc-engine/`（フレームワークの状態） |
 | すべてのステージ成果物 | `runtime-graph.json`（監査シャードから再生成できる） |
-| `verification/` のフェーズ検査結果 | `aidlc/.aidlc-clone-id`（このクローンのシャード名を決めるため、端末固有である必要がある） |
-| スペース単位の `aidlc/spaces/<space>/knowledge/` チームナレッジファイル | `aidlc/.aidlc-sessions/`（セッションごとの UUID スタンプ、ワークフローの紐付け、PID 系譜の対応表） |
+| `verification/` のフェーズ検査結果 | `aidlc/.aidlc-engine/clone-id`（このクローンのシャード名を決めるため、端末固有である必要がある） |
+| スペース単位の `aidlc/spaces/<space>/knowledge/` チームナレッジファイル | `aidlc/.aidlc-engine/sessions/`（セッションごとの UUID スタンプ、ワークフローの紐付け、PID 系譜の対応表） |
 | ステージごとの `memory.md` 日誌、スペースの `memory/` 層 | `.aidlc-engine/hooks-health/`、`.aidlc-engine/sensors/`（生存確認、助言用の指摘） |
 | レビューされた各ステージの `reviews/` コピー | `.claude/settings.local.json`、`aidlc.settings.local.json`（自分の設定） |
-| | `aidlc/active-memory/`（アクティブなスペースの `memory/` をエンジンがコピーしたもので、各ハーネスの include が読む。セッション開始時とスペース切り替え時に書かれるので、切り替えで追跡対象のファイルは変わらない。コピーされた各ファイルは編集すべきファイルを示すコメントで始まり、コピー側で行った編集は次の更新で置き換えられる） |
-| | `aidlc/.aidlc-request-text/`（エンジンが読むためにエージェントがファイルへ書いた依頼。コマンドが進んだら削除され、進まなかった場合は残る） |
+| `repos.json`（ワークスペースのリポジトリとその場所） | `aidlc/repos.local.json`（自分のクローンの場所） |
+| Unit のビルドでは `approved-inputs.md`（リードが承認した入力）と `aidlc-intent.json`（Unit のフォルダー自身に保存する登録情報） | |
+| | `aidlc/.aidlc-engine/active-memory/`（アクティブなスペースの `memory/` をエンジンがコピーしたもので、各ハーネスの include が読む。セッション開始時とスペース切り替え時に書かれるので、切り替えで追跡対象のファイルは変わらない。コピーされた各ファイルは編集すべきファイルを示すコメントで始まり、コピー側で行った編集は次の更新で置き換えられる） |
+| | `aidlc/.aidlc-engine/request-text/`（エンジンが読むためにエージェントがファイルへ書いた依頼。コマンドが進んだら削除され、進まなかった場合は残る） |
 | | `.aidlc/worktree-meta.json`、`.aidlc/base-source-listing.tsv`（並列構築中の Unit のチェックアウト内にあるメタデータ。このマシンにだけ残り、Unit の取り込みでは持ち込まれない） |
 
 ---

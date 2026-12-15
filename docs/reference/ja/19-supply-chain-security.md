@@ -5,7 +5,7 @@ AI-DLC は、公開済み preview のソースを選ぶために `.github/workfl
 
 ## リリースの開始条件
 
-`main` 上で **Promote preview** を実行します。空のディスパッチは、公開済みのすべての preview を、そのソース、マニフェストの互換性、警告とともに一覧します。昇格では `preview`、`version`、レビュー済みのリリース `notes`、そして任意で、メンテナーのマシンで作成しスキャンした `contributors` の一覧を渡します。コマンドは [DEVELOPERS.md](../../DEVELOPERS.md#4-promote-a-preview-to-production) にあります。preview の公開は、テストが失敗していても成功している場合があります。どれを選ぶかはメンテナーの判断で、その失敗は引き続き記録されます。
+`main` 上で **Promote preview** を実行します。空のディスパッチは、公開済みのすべての preview を、そのソース、マニフェストの互換性、警告とともに一覧します。昇格では `preview`、`version`、レビュー済みのリリース `notes`、そして任意で、メンテナーのマシンで作成しスキャンした `contributors` の一覧を渡します。コマンドは [DEVELOPERS.md](https://github.com/awslabs/aidlc-workflows/blob/a278ff752ef08068e491adaebd191767e4e203d9/DEVELOPERS.md#4-promote-a-preview-to-production) にあります。preview の公開は、テストが失敗していても成功している場合があります。どれを選ぶかはメンテナーの判断で、その失敗は引き続き記録されます。
 
 `scripts/release-promotion.ts` は、選ばれたリリースが公開済みのプレリリースであること、その注釈付きタグの source トレーラーがそのコミットとリポジトリに一致すること、そしてそのコミットが `main` 上にあることを検査します。リリースコミットを作成したりタグを予約したりする前に、preview の `version.json` をダウンロードし、最終的な成果物の検証処理と同じマニフェスト契約を、その preview とソースに結び付けて適用します。互換性のない過去の preview は却下理由とともに一覧に残り、メンテナーは互換性のある preview を選ばなければなりません。続いて、次を含む子コミットを 1 つ準備します。
 
@@ -112,7 +112,7 @@ stable のビルドと検証のジョブの権限は `contents: read` のまま�
 
 ## リリースを作成する
 
-[Promote a preview to production](../../DEVELOPERS.md#4-promote-a-preview-to-production) を使います。
+[Promote a preview to production](https://github.com/awslabs/aidlc-workflows/blob/a278ff752ef08068e491adaebd191767e4e203d9/DEVELOPERS.md#4-promote-a-preview-to-production) を使います。
 公開済み preview のタグを選び、最終的な stable バージョンを決めて、そのリリースノートと、自分のマシンで作成した貢献者の一覧を渡します。ディスパッチされた stable のビルドを追い、生成されたメタデータだけの PR を開いて、`main` にバージョンを記録します。
 
 公開前にビルドが失敗した場合は、失敗したジョブを再実行するか、準備済みの同じタグで Release をディスパッチします。再試行が既存のタグを別のコミットへ動かすことはありません。

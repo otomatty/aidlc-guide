@@ -39,18 +39,18 @@ Windows では `install.ps1` をダウンロードし、その PowerShell ウィ
 | ハーネス | 起動 | 章 |
 |---------|--------|---------|
 | **Claude Code** | `/aidlc` | [User Guide](../00-introduction.md) 全体で扱います（例は Claude Code）。導入方法は [導入](../01-getting-started.md)。 |
-| **Kiro IDE**（≥ 1.1.70）と **Kiro CLI**（≥ 2.24.1、v3 エンジン）。セットアップでは Kiro（`--harness kiro`）と表示 | `/aidlc` | [Kiro で AI-DLC を動かす](kiro.md) — 両方で一つのディレクトリツリーを使用。前提条件（Opus 4.8）、インストール、フック、Kiro で違うところ。 |
+| **Kiro IDE**（≥ 1.1.70）と **Kiro CLI**（≥ 2.24.1、v3 エンジン）。セットアップでは Kiro（`--harness kiro`）と表示 | `/aidlc` | [Kiro で AI-DLC を動かす](kiro.md) — 両方で一つのディレクトリツリーを使用。前提条件（Opus 5.5）、インストール、フック、Kiro で違うところ。 |
 | **Kiro CLI**（≥ 2.6）。セットアップでは Kiro CLI (V2)（`--harness kiro-v2`）と表示 | `/aidlc` | 同じページの [Kiro CLI (V2)](kiro.md#kiro-cli-v2) — エンジンを固定しないハーネスの前提条件、インストール、Kiro で違うところ。Kiro CLI ≥ 2.24.1 で v3 エンジンを使う場合は、上の Kiro を使ってください。 |
 | **Codex CLI** (≥ 0.145.0) | `$aidlc` | [Codex CLI で AI-DLC を動かす](codex-cli.md) — 前提、信頼の事前シード、Bedrock 設定、git リポジトリ必須。 |
 | **Cursor** | `/aidlc` | [Cursor で AI-DLC を動かす](cursor.md) — Cursor IDE と CLI で同じディレクトリツリー、ネイティブのサブエージェントとスキル、hooks.json アダプタ、Cursor で違うところ。 |
 | **opencode**（1.18.29 以降、または OpenCode 2） | `/aidlc` | [opencode で AI-DLC を動かす](opencode.md) — `.aidlc/` と `.opencode/` の分割、アダプタプラグイン、opencode で違うところ。 |
 | **GitHub Copilot** (CLI ≥ 1.0.74 / VS Code ≥ 1.130) | `/aidlc` | [GitHub Copilot で AI-DLC を動かす](copilot.md) — 両面で 1 回の導入、`.github/` へのマージ、フォルダ信頼、Copilot で違うところ。 |
 
-Kiro（IDE でも CLI でも）では **Claude Opus 4.8** がいちばん安定します。**有料の Kiro プラン** が必要です。
+Kiro（IDE でも CLI でも）では **Claude Opus 5.5** がいちばん安定します。**有料の Kiro プラン** が必要です。
 
-手動コピーでは Bun を導入し、特定リリースの `aidlc-copy-runtime-X.Y.Z.tar.gz` をダウンロードして展開し、`runtime/<harness>/` ディレクトリを丸ごとコピーして、そのセットアップを一度実行します（[コピー経路](../18-install-and-lifecycle.md#コピー経路) を参照）。ネイティブの `aidlc` 実行ファイルは不要です。コピーが `.gitignore` や `AGENTS.md` を置き換えることはありません。AI-DLC は自分の行をそこへ足します。リポジトリのチェックアウトから生成済みディレクトリツリーはコピーしないでください。フレームワーク開発者は、代わりにソースチェックアウトで `bun scripts/package.ts` を実行し、無視されるローカルの `dist/` と `dist-release/` 出力を実体化できます。各ハーネス章は、手動コピーの手順を、見出し付きの代替として残しています。
+手動コピーでは Bun を導入し、特定リリースの `aidlc-copy-runtime-X.Y.Z.tar.gz` をダウンロードして展開し、`runtime/<harness>/` ディレクトリを丸ごとコピーして、そのセットアップを一度実行します（[コピー経路](../18-install-and-lifecycle.md#コピー経路) を参照）。ネイティブの `aidlc` 実行ファイルは不要です。Kiro は各ガイドの手動コピー手順に従ってください。[Kiro](kiro.md#版付きの手動コピー代替) は `runtime/kiro-ide/`、[Kiro CLI (V2)](kiro.md#kiro-cli-v2-の版付きの手動コピー代替) は `runtime/kiro/` をコピーします。どちらにもプロジェクト独自の Kiro 設定を残す方法を示しています。コピーが `.gitignore` や `AGENTS.md` を置き換えることはありません。AI-DLC は自分の行をそこへ足します。リポジトリのチェックアウトから生成済みディレクトリツリーはコピーしないでください。フレームワーク開発者は、代わりにソースチェックアウトで `bun scripts/package.ts` を実行し、無視されるローカルの `dist/` と `dist-release/` 出力を実体化できます。各ハーネス章は、手動コピーの手順を、見出し付きの代替として残しています。
 
-`aidlc update` のあと、`aidlc doctor` でプロジェクト／ランタイムの版のずれを見て、各プロジェクトを `aidlc config` で更新してください。ワークフローが開いている間の更新も行われます。その仕事が続けられるかどうかを伝え、前のリリースへ戻すコマンドを示します。
+`aidlc update` のあと、`aidlc doctor` でプロジェクト／ランタイムの版のずれを見て、各プロジェクトを `aidlc config` で更新してください。ワークフローが開いている間の更新も行われます。その仕事が続けられるかどうかを伝え、前のリリースへ戻すコマンドを示します。コピー方式のプロジェクトを更新するときは、新リリースのコピー用ランタイムを指定して、プロジェクト自身のセットアップコマンドを実行します（[コピー経路](../18-install-and-lifecycle.md#コピー経路)）。再コピーすると記録した回答とプラグインの選択が上書きされます。
 
 この一覧は開いています。新しいハーネスは同じ型で章が足されます。ハーネスそのものを *作る* とき（ソース契約 — マニフェスト、フックアダプタ、`emit.ts`）は、Harness Engineer Guide の [Porting to a New Harness](../../harness-engineering/09-porting-to-a-new-harness.md) です。
 

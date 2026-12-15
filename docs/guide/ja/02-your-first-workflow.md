@@ -163,10 +163,6 @@ Review outcome: Concerns remain for your decision.
 > R-03 Required action: Human should confirm at the gate that a single integration-adoption
   metric is sufficient, or ask a follow-up to add a data-accuracy or reliability metric ...
 
-Decision options:
-- Approve - continue.
-- Request Changes - return to the listed artifacts so the required actions can be addressed.
-
 Approve accepts the open review findings R-01 (...), R-02 (...) and R-03 (The table carries a
 single, binary success metric ("at least one real...) as risk; you can also approve and ask for
 one to be fixed, or reject one as not applying, saying why.
@@ -213,7 +209,7 @@ skeleton-onでは、DAGの最初のUnitを最小の動作する統合スライ�
 
 計画した作業をビルドから外すよう頼むと（「残りのストーリーは飛ばして」）、ビルドはそれなしで進み、その承認で何を外したかが示されます。例えば「Left out of this build: AC2.1.1, AC2.1.2 and AC2.2.1.」です。Unit の `traceability.json` は、外したそれぞれの項目をあなたの言葉とともに `Deferred` として保ちます。
 
-Code Generation には、作業を始める前からあったファイルが伝えられ、それらを保ちながらビルドします。変更するのは、あなたが頼んだ場合か、変更しないとビルドできない場合だけです。作業を始める前からあったファイル（README、LICENSE、ドキュメントや設定。既存のコードでは、削除するすべてのファイルと、AI-DLC が名前からコードやビルドファイルとして読まない変更ファイル。つまり README や `.env` は含まれますが、`package.json`、`Dockerfile`、YAML の設定は含まれません）をビルドが変更または削除すると、その承認で一度だけそのことが示されます。git にあなたのコピーがあれば、それぞれを元に戻すコマンドも示されます。例えば「The build changed README.md, a file you had before this work started. To put it back, run `git checkout HEAD -- README.md`.」です。そうでなければ、戻せるコミット済みのコピーがないことが示されます。Unit ごとにビルドする場合は、各 Unit の承認で、その Unit が変更したファイルと、その Unit が作業を始める前の状態に戻す方法が示されます。セットアップや後の `aidlc config` が書いたとおりの AI-DLC 自身のファイルは、これに含まれません。AGENTS.md や `.gitignore` のようにあなたと共有するファイルの中で AI-DLC の印が付いた部分も、git にあなたのコピーがあれば含まれません。そのファイルのあなたの部分は引き続き含まれます。`git pull` 後に取り込んだチームメイトのコミットのファイルで、追跡先のリモートブランチと同じ内容のものや、そのブランチにすでに push したビルドの変更も対象外です。このマシンにしかない変更は引き続き対象です。
+Code Generation には、作業を始める前からあったファイルが伝えられ、それらを保ちながらビルドします。変更するのは、あなたが頼んだ場合か、変更しないとビルドできない場合だけです。作業を始める前からあったファイル（README、LICENSE、ドキュメントや設定。既存のコードでは、削除するすべてのファイルと、AI-DLC が名前からコードやビルドファイルとして読まない変更ファイル。つまり README や `.env` は含まれますが、`package.json`、`Dockerfile`、YAML の設定は含まれません）をビルドが変更または削除すると、その承認で一度だけそのことが示されます。git にあなたのコピーがあれば、それぞれを元に戻すコマンドも示されます。例えば「The build changed README.md, a file you had before this work started. To put it back, run `git checkout HEAD -- README.md`.」です。そうでなければ、戻せるコミット済みのコピーがないことが示されます。Unit ごとにビルドする場合は、各 Unit の承認で、その Unit が変更したファイルと、その Unit が作業を始める前の状態に戻す方法が示されます。セットアップや後の `aidlc config` が書いたとおりの AI-DLC 自身のファイルは、これに含まれません。AGENTS.md や `.gitignore` のようにあなたと共有するファイルの中で AI-DLC の印が付いた部分も、git にあなたのコピーがあれば含まれません。そのファイルのあなたの部分は引き続き含まれます。`git pull` 後に取り込んだチームメイトのコミットのファイルで、追跡先のリモートブランチと同じ内容のもの（サブモジュールの場合は `git submodule update` でそのブランチが記録したコミットをチェックアウトした後）や、そのブランチにすでに push したビルドの変更も対象外です。このマシンにしかない変更は引き続き対象です。
 
 自律方針の選択がまだ記録されていなければ、ワークフローは次に、残りの作業をどうビルドし続けるかを尋ねます。**Continue automatically** か **Review each checkpoint** です。
 

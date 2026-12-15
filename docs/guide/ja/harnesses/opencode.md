@@ -38,11 +38,13 @@ opencode
 
 Windows では `install.ps1` をダウンロードし、その PowerShell ウィンドウで `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force` を実行してスクリプトの実行を許可してから、`& $installer` で実行します。アカウントの範囲、User PATH への自動登録、`-NoModifyPath` については [Windows でのインストール](../18-install-and-lifecycle.md#windows-powershell) を見てください。エアギャップのパッケージでは、Unix は `install.sh --from <release-directory> --offline`、Windows は同じ `Set-ExecutionPolicy` の行を実行してから `& $installer -From <release-directory> -Offline` を実行します。
 
-`aidlc config` は `.aidlc/`、`.opencode/`、ワークスペースシェル、`AGENTS.md`、管理対象の `.gitignore` ブロック、`opencode.json` 内の AI-DLC のエントリを投影します。それらのエントリはスキルと方法論ファイルを発見し、AI-DLC 自身の直接の `aidlc engine *` コマンドを確認なしで実行させ、`rm -r...` と `git push` の前には一度確認します。ほかのシェルコマンドはすべて、あなた自身の opencode 設定に従います。すでに `opencode.json` があるプロジェクトでは、そのモデル、プロバイダー、instructions、権限規則、コメントは残ります。AI-DLC は自分のエントリだけを足し、その 2 つの確認は `bash` マップの先頭に入るので、その後ろにあるあなた自身の規則が決めます。グローバルの opencode 設定では、シェル規則をマップとして書いてください（`"bash": {"*": "ask"}`）。opencode はグローバルの短縮形 `"bash": "ask"` を、このファイルを含むどのプロジェクトのマップででも置き換えてしまいます。グローバルの `"git *": "allow"` があっても、AI-DLC の `git push` の確認には一度出会います。「Allow always」で終わります。`aidlc config` と `aidlc doctor` は、グローバル設定に短縮形を見つけるとその旨を 1 行で伝えます。プロジェクトで opencode を始め、`/aidlc --doctor` を実行し、続けて `/aidlc` と作りたいものを。
+`aidlc config` は `.aidlc/`、`.opencode/`、ワークスペースシェル、`AGENTS.md`、管理対象の `.gitignore` と `.gitattributes` のブロック、`opencode.json` 内の AI-DLC のエントリを投影します。それらのエントリはスキルと方法論ファイルを発見し、AI-DLC 自身の直接の `aidlc engine *` コマンドを確認なしで実行させ、`rm -r...` と `git push` の前には一度確認します。ほかのシェルコマンドはすべて、あなた自身の opencode 設定に従います。すでに `opencode.json` があるプロジェクトでは、そのモデル、プロバイダー、instructions、権限規則、コメントは残ります。AI-DLC は自分のエントリだけを足し、その 2 つの確認は `bash` マップの先頭に入るので、その後ろにあるあなた自身の規則が決めます。グローバルの opencode 設定では、シェル規則をマップとして書いてください（`"bash": {"*": "ask"}`）。opencode はグローバルの短縮形 `"bash": "ask"` を、このファイルを含むどのプロジェクトのマップででも置き換えてしまいます。グローバルの `"git *": "allow"` があっても、AI-DLC の `git push` の確認には一度出会います。「Allow always」で終わります。`aidlc config` と `aidlc doctor` は、グローバル設定に短縮形を見つけるとその旨を 1 行で伝えます。プロジェクトで opencode を始め、`/aidlc --doctor` を実行し、続けて `/aidlc` と作りたいものを。
 
 ### 版付きの手動コピー（代替）
 
 特定リリースの `aidlc-copy-runtime-X.Y.Z.tar.gz` を、[Install and Lifecycle: コピー経路](../18-install-and-lifecycle.md#コピー経路) のとおりダウンロードして展開し、`RUNTIME_ROOT` を展開した `runtime/` ディレクトリにします。
+
+AI-DLC 2.11.1 以降で手順 2 を実行済みのプロジェクトを更新する場合は、手順 1 を省き、更新先のリリースを展開した `runtime/` を `RUNTIME_ROOT` に設定して手順 2 を実行します。手順 1 を繰り返すと、プロジェクトに記録したプラグインの選択とセットアップ時の回答が上書きされ、質問が再び表示されます。ほかのコピー方式のプロジェクトは[コピー経路](../18-install-and-lifecycle.md#コピー経路)に従ってください。
 
 1. 配布をプロジェクトへコピーします:
 
@@ -52,7 +54,7 @@ Windows では `install.ps1` をダウンロードし、その PowerShell ウィ
    cp -r "$RUNTIME_ROOT/opencode/aidlc/"     your-project/aidlc/      # the workspace shell — a sibling of .aidlc/, not inside it
    ```
 
-   コピー用ランタイムには `opencode.json` がないので、コピーがあなたのものを置き換えることはありません。手順 2 が、AI-DLC の欠かせない 3 つの部分をそこへ足します（ファイルがなければ書きます）。`skills.paths`（`.aidlc/skills` からのスキル発見）、`instructions`（`.aidlc/onboarding.md` のネイティブ導入案内と、方法論の glob `aidlc/active-memory/**/*.md` の両方。後者はアクティブなスペースの方法論をエンジンが git 無視でコピーしたもので、`/aidlc space <name>` が書き換えます）、AIDLC の bash エントリポイントと `.aidlc/tools/`・`.aidlc/hooks/` 下の編集に対する権限規則です。代わりに `opencode.jsonc` を使っているときは、手順 2 がそれらの部分をコメントを残したままそこへ足し、その横に `opencode.json` は作りません。アダプタが権限境界を強制します。対象は、パッケージから埋め込んだエントリポイントか、プラグイン同期が `.aidlc/tools/` にインストールした後に変更されていないプラグインツールです。連鎖・リダイレクト・展開・コマンド置換のない直接コマンド 1 つとして起動する必要があります。エンジンコードの編集は承認を聞きます。
+   コピー用ランタイムには `opencode.json` がないので、コピーがあなたのものを置き換えることはありません。手順 2 が、AI-DLC の欠かせない 3 つの部分をそこへ足します（ファイルがなければ書きます）。`skills.paths`（`.aidlc/skills` からのスキル発見）、`instructions`（`.aidlc/onboarding.md` のネイティブ導入案内と、方法論の glob `aidlc/.aidlc-engine/active-memory/**/*.md` の両方。後者はアクティブなスペースの方法論をエンジンが git 無視でコピーしたもので、`/aidlc space <name>` が書き換えます）、AIDLC の bash エントリポイントと `.aidlc/tools/`・`.aidlc/hooks/` 下の編集に対する権限規則です。代わりに `opencode.jsonc` を使っているときは、手順 2 がそれらの部分をコメントを残したままそこへ足し、その横に `opencode.json` は作りません。アダプタが権限境界を強制します。対象は、パッケージから埋め込んだエントリポイントか、プラグイン同期が `.aidlc/tools/` にインストールした後に変更されていないプラグインツールです。連鎖・リダイレクト・展開・コマンド置換のない直接コマンド 1 つとして起動する必要があります。エンジンコードの編集は承認を聞きます。
 
 2. プロジェクトから、コピーのセットアップを一度実行します:
 
@@ -60,7 +62,7 @@ Windows では `install.ps1` をダウンロードし、その PowerShell ウィ
    bun .aidlc/tools/aidlc.ts config --from "$RUNTIME_ROOT" --harness opencode
    ```
 
-   最初のワークフローの前に、`AGENTS.md` と `.gitignore` の既存の内容のあとへ AI-DLC の行を足し、`opencode.json` へ AI-DLC のエントリを足します（なければ作ります）（クローンごとの監査シャードは意図してコミットします。カーソルとマシンローカルのランタイムは無視したままです）。
+   最初のワークフローの前に、`AGENTS.md` と `.gitignore` の既存の内容のあとと、`.gitattributes` の先頭に AI-DLC の行を足し、`opencode.json` へ AI-DLC のエントリを足します（なければ作ります）（クローンごとの監査シャードは意図してコミットします。カーソルとマシンローカルのランタイムは無視したままです）。
 
 3. プロジェクトで opencode を始め、`/aidlc --doctor` を実行し、続けて `/aidlc` と作りたいものを。
 
