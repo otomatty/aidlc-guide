@@ -129,26 +129,23 @@ describe("watch — review inputs outside the record", () => {
 
   it("emits an audit change for a local record append and ignores other engine files", async () => {
     const relative = `${recordRel}/.aidlc-engine/audit/x.md`;
+    const shard = path.join(root, relative);
+    const allowed = [path.dirname(shard), shard].map((target) => ({
+      type: "change",
+      scope: "audit",
+      path: target,
+    }));
     events.length = 0;
     await write(relative, "log\n");
-    await vi.waitFor(
-      () =>
-        expect(
-          events.some(
-            (event) =>
-              event.type === "change" &&
-              event.scope === "audit" &&
-              path.relative(root, event.path).split(path.sep).join("/").includes(
-                `${recordRel}/.aidlc-engine/audit`,
-              ),
-          ),
-        ).toBe(true),
-      { timeout: 20_000, interval: 20 },
-    );
-    events.length = 0;
+    await vi.waitFor(() => expect(events.length).toBeGreaterThan(0), {
+      timeout: 20_000,
+      interval: 20,
+    });
+    // addDir and add may arrive in separate batches. Only the audit directory
+    // and its shard may be reported, even after the unrelated write.
     await write(`${recordRel}/.aidlc-engine/plan.json`, "{}");
     await pause(200);
-    expect(events).toEqual([]);
+    for (const event of events) expect(allowed).toContainEqual(event);
   });
 
   it("watches the recorded source checkouts but no other engine file", async () => {
