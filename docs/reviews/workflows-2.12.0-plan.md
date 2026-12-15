@@ -6,16 +6,16 @@
 
 **v2.12.0 では 1 つの計画を複数チームが複数リポジトリにまたがって実装できる。** 影響が大きいのは、State Version 8 と 9 の共存、Unit の `repos`、ローカルファイルの移動、セットアップが書くファイルと CLI の成功条件の変更。単純に版番号を上げると、更新スクリプトが停止し、Unit の進捗やプラグインの反映結果にも誤表示が残る。
 
-**PR では導入先と同梱物を 2.12.0 に更新済み。Doctor 契約の確認と登録が完了するまではマージ・配布できない。** [公式リリースの日本語版](../overview/ja/releases/2.12.0.md) と [チーム作業ガイド](../guide/ja/workshop-mode.md) を併せて参照。
+**導入先・同梱物・Doctor の対応版を 2.12.0 に揃えた。** 3 OS の実採取 27 ケースをアプリから解析し、判定と集計が期待値に一致した。 [公式リリースの日本語版](../overview/ja/releases/2.12.0.md) と [チーム作業ガイド](../guide/ja/workshop-mode.md) を併せて参照。
 
 | 項目 | 実装したこと | 検証または残件 |
 | --- | --- | --- |
 | 読み取り | State Version 8 と 9、Unit の対象リポジトリ、個別の作業記録、利用量台帳に対応 | 公式実装と Unit 計画・一覧・再開先を照合 |
 | 導入・同期 | 公式の両シェル、GUI の導入先、文書・索引、マップ、管理ブロック、プロジェクトの固定を 2.12.0 に更新 | コピー版とネイティブ版の起動判定を共通化。VSIX を生成して Linux の実拡張ホストで検証 |
 | チームの進捗 | ステージ一覧と MCP に、手元の記録に基づく進捗であることを表示 | 全員のマージ状況は `/aidlc team-board` で確認。Andon はリモートを取得しない |
-| 出荷判定 | 新しい診断と対処を翻訳し、3 OS の実採取を再検査 | [人による確認](#doctor-契約の確認と登録)が必要。依存差分 82 ファイルと採取結果 27 ケースの確認後、契約・証跡を登録して検査を再実行する |
+| Doctor | 依存差分 82 ファイルと採取結果の承認後に[契約と証跡を登録](#doctor-契約の確認と登録) | 診断 1,767 件を解析。未対応の判定、未訳、上流との差分はいずれも 0 件 |
 
-**利用中のチームへの注意**　新方式のチーム作業を開始する前に、記録を開く全員の PC と CI を 2.12 以上にそろえる。1 人で進める場合も、Unit に `repos` を明示した計画を承認すると 9 になり得る。固定ファイルを戻しても記録は 8 に戻らない。現行の Andon による導入・更新は 2.11.5 のままなので、今回の変更だけで 2.12.0 対応済みとは扱わない。
+**利用中のチームへの注意**　新方式のチーム作業を開始する前に、記録を開く全員の PC と CI を 2.12 以上にそろえる。1 人で進める場合も、Unit に `repos` を明示した計画を承認すると 9 になり得る。固定ファイルを戻しても記録は 8 に戻らない。Andon 0.5.11 の導入先は 2.11.5。今回の変更を含む版の導入後、プロジェクトの固定バージョンと各ツールの表示を確認する。
 
 ## 調査範囲と根拠
 
@@ -103,7 +103,7 @@ units:
 ### 上流更新と分けて確認したこと
 
 - 初回調査時の依存監査と VSIX 生成の問題は、比較元に取り込まれた [#15](https://github.com/otomatty/andon-for-aidlc/pull/15) と [#16](https://github.com/otomatty/andon-for-aidlc/pull/16) で解消済み。この PR は依存の追加や更新を含まない。拡張の最低対応版と開発用の型の整合を[回帰テスト](../../packages/vscode-extension/tests/bundle-load.test.ts)に残した。
-- [開始画面の非同期テスト](../../packages/dashboard/src/shell/now-strip/PreflightWizard.test.tsx) は API 呼び出し後の結果表示を待つように改めた。画面の実装やタイムアウト値は変更していない。
+- [開始画面](../../packages/dashboard/src/shell/now-strip/PreflightWizard.test.tsx) では API の結果表示を、[ダッシュボード起動時](../../packages/dashboard/src/app/App.test.tsx) にはステージ一覧の現在位置を待って検査する。画面の実装やタイムアウト値は変更していない。
 
 ## 検証と限界
 
@@ -111,7 +111,7 @@ units:
 
 ### 2.12.0 の互換性検証
 
-`bun run package:extension` が成功し、検証用 VSIX（0.5.11、728 ファイル、11.55 MB）を生成した。ZIP の CRC、起動ファイル、9 コマンド、拡張と MCP の個別記録読み取り、同梱した文書索引・マニフェストとリポジトリ上のバイト列の一致を確認した。索引は 513 項目。Doctor 契約が未登録のため配布しない。
+Doctor 契約の登録と復元案内の修正後に `bun run package:extension` で検証用 VSIX（0.5.11、728 ファイル、11.58 MB）を生成した。ZIP の CRC、起動ファイル、9 コマンド、拡張と MCP の個別記録読み取りを確認した。同梱した文書索引（513 項目）・マニフェスト・Doctor レジストリとリポジトリ上のファイルはバイト単位で一致した。
 
 | 確認 | 結果 |
 | --- | --- |
@@ -151,33 +151,41 @@ Linux 版 VS Code 1.100.3 の隔離したプロファイルに検証用 VSIX を
 | --- | ---: | ---: | --- |
 | 定数の抽出だけ直した段階 | 1 | 6 | State Version 9 が reader の許容範囲外 |
 | 同期前の互換性修正 | 0 | 5 | 導入先、Doctor、README、AGENTS、sourceVersion は 2.11.5 |
-| 2.12.0 に同期したこの PR | 0 | 1 | `doctor-version-unsupported` が残る。出荷用の `check:workflows-compatibility` は未登録の契約と証跡を検出して失敗する |
+| 2.12.0 への同期直後 | 0 | 1 | `doctor-version-unsupported`。契約の登録前に未対応と判定されることを確認 |
+| [契約登録後](https://github.com/otomatty/andon-for-aidlc/commit/e3fad444dc39cef7c3db03e5a51e967fceca24f3) | 0 | 0 | `drift=false`。オフライン互換性検査でも対象 SHA、版、証跡が一致 |
 
 ### 2.12.0 の全体検査
 
-`bun run check` は lint、整形、型、文書索引、プラグインの導入・再適用、カタログが通り、`check:workflows-compatibility` で停止した。登録済みの実採取と対象 SHA がないため。`plugins/focus` の compose フックをビルド時に補う既存の警告が 1 件ある。同期前にも同じ警告があり、2 回の組み込み結果は一致した。後続の監査ファイル検査と依存監査は個別に実行し、650 パッケージで指摘 0 件。
+[PR の全体検査](https://github.com/otomatty/andon-for-aidlc/actions/runs/49514698318)は Windows・macOS・Linux で成功した。`bun run check` は lint、整形、型、文書索引、プラグイン、互換性検査、カバレッジ付きテスト、監査ファイル検査、依存監査まで通過。依存監査は 650 パッケージで指摘 0 件。`plugins/focus` の compose フックをビルド時に補う既存の警告が 1 件あり、2 回の組み込み結果は一致した。
 
-**[dfc487f](https://github.com/otomatty/andon-for-aidlc/commit/dfc487f) の独立コピーで `bun run test:coverage` を実行した結果、277 ファイル成功・4 ファイル失敗。5,159 件成功、13 件失敗、Windows 専用 1 件対象外。** 下記の 1 ファイルは初期化時に停止するため、テスト件数が同期前と異なる。失敗は Doctor 契約を参照する 4 ファイルで、登録後の成功は未確認。
+登録前に失敗・停止したのは、Doctor 候補・証跡の検査と更新後の診断を検証する 4 ファイル。契約を登録した後はすべて通過した。CI ではさらに次の 2 点を修正した。
 
-| ファイル | 結果 | 原因と再確認箇所 |
-| --- | --- | --- |
-| [doctor-candidate.test.ts](../../scripts/doctor-candidate.test.ts) | 初期化で停止 | 対象版の登録済み実採取記録が必要 |
-| [doctor-evidence.test.ts](../../scripts/doctor-evidence.test.ts) | 6 件失敗 | 対象版の実採取証跡を使って、改変・不足などを検出するテスト |
-| [workflows-management.test.ts](../../packages/vscode-extension/tests/workflows-management.test.ts) | 2 件失敗 | 未登録版の最終診断を正常とみなせず、正常な側も修復待ちになる |
-| [workflows-native-update.test.ts](../../packages/vscode-extension/tests/workflows-native-update.test.ts) | 5 件失敗 | 未登録版の診断結果に対し、対応版と同じ診断別の表示を確認できない |
+- [Windows での台帳の読み取り](https://github.com/otomatty/andon-for-aidlc/commit/1e76180ad2fc60b0121f5bd6f900a4f9c2e8635f)では、`aidlc/.aidlc-engine` または `sessions` がファイルでも、その下の台帳を探すと `ENOENT` が返ることがある。両ディレクトリを確認し、アクセスできないときは警告を返して古い集計を表示しない。移行前で新しいディレクトリが空のケースも検証した。
+- [macOS での起動テスト](https://github.com/otomatty/andon-for-aidlc/commit/e0cff91ca6110854ebddaaa77f5c4e4e74b1cb03)は、ヘッダーが先に描画された場合でも、現在位置の表示を待って `aria-current` を確認する。
 
 検査対象の版の差し替え、テストの除外、仮の契約登録は行っていない。`git diff --check` では公式生成物の `.claude/tools/aidlc-workspace-doctor.ts` と `.cursor/tools/aidlc-workspace-doctor.ts` の最終空行のみ指摘される。公式配布物とバイト単位で照合するためそのままにした。
 
 ## Doctor 契約の確認と登録
 
-[レビューの指摘](https://github.com/otomatty/andon-for-aidlc/pull/20#discussion_r4926289775)を実採取で再現した。未登録の 2.12.0 を指定してアプリの `parseDoctorOutput` を呼び出すと、全 27 ケースで `outcome` は `unavailable`、診断は 0 件、集計は `null` になる。形式を指定して検査する `parseDoctorFormat` では 1,767 件すべてを解析できた。対応版の判定は引き続きレジストリに従う。オフライン検査は未登録を明示し、登録済みの版については引き続き SHA と証跡を照合する。
+[レビューの指摘](https://github.com/otomatty/andon-for-aidlc/pull/20#discussion_r4926289775)を、CI の標準出力・標準エラー・終了コードを使って再現した。形式を直接指定する `parseDoctorFormat` は登録前から解析できたが、アプリの `parseDoctorOutput` は 2.12.0 の契約がないため全 27 ケースで `unavailable` を返した。登録後は 27 ケースすべてで判定、件数、各診断が期待値と一致し、診断 1,767 件に未解析行も未訳もなかった。異常を含む試験では正しく失敗を返す。
 
 - [PR の再採取](https://github.com/otomatty/andon-for-aidlc/actions/runs/49497029701)の [Linux](https://github.com/otomatty/andon-for-aidlc/actions/runs/49497029701/artifacts/16858306654)、[macOS](https://github.com/otomatty/andon-for-aidlc/actions/runs/49497029701/artifacts/16859080369)、[Windows](https://github.com/otomatty/andon-for-aidlc/actions/runs/49497029701/artifacts/16858875493) は各 ZIP の SHA-256 を照合した。定期実行と比べて標準出力・標準エラー・期待値の 81 ファイルと `candidate.json` 3 件はバイト単位で一致した。変わったのは各 OS の検査レポートだけだった。
 - [登録済みリポジトリの診断](https://github.com/awslabs/aidlc-workflows/blob/a278ff752ef08068e491adaebd191767e4e203d9/core/tools/aidlc-utility.ts#L4224-L4269) と [個人用設定の診断](https://github.com/awslabs/aidlc-workflows/blob/a278ff752ef08068e491adaebd191767e4e203d9/core/tools/aidlc-workspace-doctor.ts#L380-L397) を 11 通りの設定で実行した。診断・対処文 18 種類のうち未訳だった 16 種類を翻訳した。他の PC のパスにクローンする案内を追加しないこと、個人設定に未知の説明が混ざる場合は原文を残すことを[回帰テスト](../../packages/vscode-extension/tests/doctor-messages-ja.test.ts)で確認する。
 
-1. [保守手順](../maintenance/workflows-compatibility-design.md#出力に現れない変更も検出する)に従い、保守担当者が依存差分と上表の OS 別の採取物（標準出力、標準エラー、期待値）を確認する。比較元は 2.11.5。上流の 2 コミットの直接差分は下の手順で取得できる。`core/tools` 全体の変更 83 件と、版定数の値だけを除外した指紋の変更 82 件を区別する。
-2. 確認後に [3 OS 分をまとめて登録する手順](../maintenance/release-and-sync.md#手元での採取と更新候補)に従い、`record-doctor-candidate.ts` の `--all-platforms --accept-dependency-review` で契約と証跡を登録する。人の承認を要するため、PR 作成段階では未実行。
-3. `bun run check:workflows-compatibility`、drift 0、`bun run check`、VSIX の再作成、導入後の Doctor の結果と修復待ちの解消を確認する。PR はレビュー可能な状態なので、登録後のコミットで通常の PR 検査と 3 OS の Doctor 再採取の成功を確認する。
+1. [保守手順](../maintenance/workflows-compatibility-design.md#出力に現れない変更も検出する)に従い、2.11.5 との差分と [PR で採取した 3 OS 分の記録](https://github.com/otomatty/andon-for-aidlc/actions/runs/49510913326)について承認を受けた。`core/tools` の差分 83 件のうち版定数の値だけの変更を除くと、指紋の変更は 82 件（変更 79、追加 3）。
+2. [登録手順](../maintenance/release-and-sync.md#手元での採取と更新候補)に沿って、`record-doctor-candidate.ts` に `--all-platforms --accept-dependency-review 2.11.5` を指定した。[e3fad44](https://github.com/otomatty/andon-for-aidlc/commit/e3fad444dc39cef7c3db03e5a51e967fceca24f3) で[契約](../../packages/vscode-extension/data/doctor-compatibility.json)に公式コミット、136 ファイルの指紋、比較元と差分件数を記録し、[実採取 27 ケース](../../packages/vscode-extension/tests/fixtures/doctor/captured/2.12.0)を登録した。
+3. [3 OS での再採取](https://github.com/otomatty/andon-for-aidlc/actions/runs/49514698319)とオフライン検査で一致を確認した。今後も登録済みの版だけを解析し、未登録の版には未対応であることを表示する。
+
+### 診断と修復後の確認
+
+Linux で公式チェックサムに一致する 2.12.0 の実行ファイルとランタイムを隔離環境に導入した。7 種のプロジェクトで [Andon の再診断処理](../../packages/vscode-extension/src/workflows-diagnose.ts) を実行し、計 472 件の診断、更新画面用 HTML の集計表示、修復待ちの解除を確認した。各ホストの CLI 未導入などによる警告を含み、未訳と未解析は 0 件だった。
+
+Claude Code と Cursor を併用する別の一時プロジェクトでは、両方の設定と固定版が 2.11.5 の状態から [Andon の更新処理](../../packages/vscode-extension/src/workflows-update.ts)を実行した。PC に 2.11.5 と 2.12.0 のランタイムを配置して検証した。
+
+- 両ツールと `.aidlc-version` が 2.12.0 に揃い、`.gitattributes` と `.gitignore` にあったチーム独自の規則がそれぞれ 1 回ずつ残った。更新中の修復待ちは最終診断後に解除された。
+- [モデル設定の診断](../../packages/vscode-extension/src/doctor-messages-ja.ts)は、保存済みのポリシー、未設定のツール、セッションから引き継ぐ設定を区別した。再試験では Cursor 71 件と Claude Code 73 件の診断に未解析・未訳がなかった。上流のツール名と `sessionModelsDetail` を組み合わせた 595 通りでも、名前が残り、未知の説明を含む行は翻訳対象外になることを確認した。
+
+Claude Code 用の一時プロジェクトで `.claude/settings.json` を空のオブジェクトにすると、ネイティブ版は 5 件の問題を検出して修復待ちを維持した。`aidlc config --harness claude --yes` でフックを復元し、再診断で問題が 0 件になり、修復待ちが解除された。コピー版でも Bun からコピー元を指定して復元し、問題が 4 件から 0 件になった。[復元コマンドと独自のフックを残す案内](https://github.com/otomatty/andon-for-aidlc/commit/d30e88b)を両方式で翻訳し、未知の説明は原文に戻す。
 
 ## 次のリファクタリングの優先順位
 
@@ -218,6 +226,7 @@ bun run check:docs-index
 bun scripts/check-workflows-drift.ts --upstream "$UPSTREAM"
 bun run package:extension
 bun run check:workflows-compatibility
+bun run check
 ```
 
-最後の検査は 2.12.0 の確認済み契約を登録するまで失敗する。公式の記録を人が確認したことを示すオプションは、この再現手順には含めていない。
+契約と採取物は PR に含まれる。再検査に承認オプションや再登録は不要。

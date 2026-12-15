@@ -25,7 +25,7 @@ AI は版上げの調査・実装前にこのファイルを読み、確認し�
 
 **v2.12.0 実装・検証（2026-12-15）**
 
-比較元は Andon 0.5.11 の manifest の v2.11.5 `30d674ed196c7051222130ce344bf513c82eff2b`、対象は公式 v2.12.0 `a278ff752ef08068e491adaebd191767e4e203d9`。[PR #20](https://github.com/otomatty/andon-for-aidlc/pull/20) で導入先・同梱物・文書を 2.12.0 に揃えた。**Doctor 契約が未登録のため出荷不可。** 詳細、証跡へのリンク、再現手順は [v2.12.0 の変更と Andon の実装・検証](../reviews/workflows-2.12.0-plan.md) を参照。
+比較元は Andon 0.5.11 の manifest の v2.11.5 `30d674ed196c7051222130ce344bf513c82eff2b`、対象は公式 v2.12.0 `a278ff752ef08068e491adaebd191767e4e203d9`。[PR #20](https://github.com/otomatty/andon-for-aidlc/pull/20) で導入先・同梱物・文書を 2.12.0 に揃えた。承認後に Doctor の契約と実採取記録を登録し、3 OS の CI で再検証した。 詳細、証跡へのリンク、再現手順は [v2.12.0 の変更と Andon の実装・検証](../reviews/workflows-2.12.0-plan.md) を参照。
 
 - [x] 公式タグを直接比較し、7 種の配布物を再生成して一致を確認。基本 33 ステージ・14 エージェントを維持。版定数の移動を新旧どちらでも検出し、両シェルと reader の整合を検査した。
 - [x] 通常の State Version 8 と、新しいチーム作業や `repos` を含む Unit 計画の承認で使う 9 を読み分けた。9 を含むプロジェクトに 2.11.x への復帰を案内しない。実行中の 2.12.0 と同じ版の固定も解決した。
@@ -38,11 +38,11 @@ AI は版上げの調査・実装前にこのファイルを読み、確認し�
 - [x] [定期同期の実採取](https://github.com/otomatty/andon-for-aidlc/actions/runs/49203555340)を 3 OS × 9 ケース再検査。公式ソースの指紋 136 件が一致。各 OS とも Blocking 0、未訳 0、依存差分の Review 82。Linux のコピー版 7 種の計 423 行も未訳・未解析 0。
 - [x] 2.11.5 と 2.12.0 の全 27 ケースを照合。診断 1,767 件中、同一 1,668 件、版番号だけ 69 件、保存先 27 件、更新確認方法と版番号 3 件。セクション・判定・件数・終了コードは全件一致。
 - [x] [PR の再採取](https://github.com/otomatty/andon-for-aidlc/actions/runs/49497029701)で 81 ファイルと OS 別の採取記録 3 件が定期同期と一致。候補の解析と登録版の診断を別々に検証し、[未登録時の挙動](../reviews/workflows-2.12.0-plan.md#doctor-契約の確認と登録)を再現した。標準ケース外のリポジトリ設定 11 通りも公式版で確認し、診断・対処文 18 種類の未訳を 16 件から 0 件にした。
-- [x] 同期前の 2.11.5 では `bun run check` が通過（5,187 件成功、Windows 専用 1 件対象外）。同期後は lint、整形、型、文書・プラグイン検査が成功。監査ファイル検査と依存監査は単独で実行し、650 パッケージで指摘 0 件。
-- [x] `bun run package:extension` で 2.12.0 同梱の検証用 VSIX（728 ファイル、11.55 MB）を生成。CRC、起動ファイル、同梱の版・索引を確認。Linux の VS Code 1.100.3 で Kiro 2 種を含む 7 ハーネス × コピー版・ネイティブ版の計 14 構成で 9 コマンドの登録と 5 操作のパネル起動を確認。Space の往復とメモリー更新は 7 種のコピー版で API から確認した。
-- [ ] 人が依存差分 82 ファイル（変更 79、追加 3）と実採取 27 ケースを確認後、Doctor の契約・証跡を登録する。現在の drift は blocking 0 / findings 1（`doctor-version-unsupported`）。互換性検査と `bun run check` はここで停止する。
-- [ ] 契約登録後、drift 0 と全体検査を確認する。登録前の `bun run test:coverage` の失敗・停止は Doctor 関連の 4 ファイル。Draft 解除後の [check](https://github.com/otomatty/andon-for-aidlc/actions/runs/49497029629) と 3 OS の doctor-contract は契約未登録で停止した。登録後に両方の成功を確認する。
-- [ ] 契約を含む VSIX を再生成し、実画面での新規導入・更新の完了、修復・復帰案内、Space 操作、プラグインの保留表示を確認する。今回の拡張ホスト試験はパネル起動まで。
+- [x] 2.11.5 との依存差分 82 ファイル（変更 79、追加 3）と [3 OS の実採取 27 ケース](https://github.com/otomatty/andon-for-aidlc/actions/runs/49510913326)の承認後、[契約と証跡を登録](https://github.com/otomatty/andon-for-aidlc/commit/e3fad444dc39cef7c3db03e5a51e967fceca24f3)。Andon で全 1,767 件を解析し、未対応の判定は 27 ケースから 0 ケースになった。
+- [x] 登録後の上流との差分は Blocking 0、Findings 0。Windows の台帳選択と macOS の画面起動テストを修正し、[全体検査](https://github.com/otomatty/andon-for-aidlc/actions/runs/49514698318)と [Doctor 再採取](https://github.com/otomatty/andon-for-aidlc/actions/runs/49514698319)が 3 OS で通過。依存監査は 650 パッケージで指摘 0 件。
+- [x] 契約を含む検証用 VSIX を再生成し、CRC、起動ファイル、同梱の版・索引・診断記録を照合した。Linux の VS Code 1.100.3 で 7 ハーネス × コピー版・ネイティブ版の 14 構成を確認。各構成で 9 コマンドが登録され、5 操作でパネルが開いた。Space の往復とメモリー更新はコピー版 7 種の API で検証した。
+- [x] Linux の実際の CLI で [2.11.5 からの更新、診断と復元後の動作](../reviews/workflows-2.12.0-plan.md#診断と修復後の確認)を確認した。Claude Code・Cursor 併用時の固定版と両ツールが 2.12.0 になり、個別の Git 設定も保持された。設定破損時に修復待ちを維持し、フック復元後に解除した。
+- [ ] 実画面でウィザードを最後まで操作し、新規導入・更新、修復・復帰案内、Space 操作、プラグインの保留表示を確認する。拡張ホスト試験はパネル起動まで。
 - [ ] 継続課題はリポジトリごとのマージ・差し戻し・再試行の集計、strict の無視対象と監視の差、接続断をまたぐ台帳の再取得、同期 CI の失敗表示。詳細は上記の実装・検証記録に記載。
 
 v2.11.5 対応作業（2026-11-29）:
