@@ -125,7 +125,7 @@
     },
     "packages/vscode-extension": {
       "name": "andon-for-aidlc",
-      "version": "0.5.8",
+      "version": "0.5.9",
       "dependencies": {
         "@andon/api-core": "workspace:*",
         "@andon/core-utils": "workspace:*",
