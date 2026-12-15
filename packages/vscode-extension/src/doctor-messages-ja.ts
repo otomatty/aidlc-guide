@@ -947,6 +947,10 @@ const labelPatterns: readonly TranslationPattern[] = [
   ],
   [/^Installed runtime: (\S+) \[([^\]]+)\]$/, "インストール済みランタイム: $1 [$2]"],
   [
+    /^Installed runtime (\S+) is incomplete: version\.json is missing or malformed$/,
+    "インストール済みランタイム $1 の `version.json` が見つからないか、形式が正しくありません",
+  ],
+  [
     /^Installed runtime (\S+) has no harness installed$/,
     "インストール済みランタイム $1 に実行環境がありません",
   ],
@@ -1196,6 +1200,10 @@ const labelPatterns: readonly TranslationPattern[] = [
 ];
 
 const fixPatterns: readonly TranslationPattern[] = [
+  [
+    /^run `((?:aidlc|bun [^`]+) config --harness [\w-]+(?: --from <the runtime\/[\w-]+ root you copied from>)?)` to put back AI-DLC's hooks \(your own hooks are kept\)$/,
+    "`$1` を実行して AI-DLC のフックを復元してください。独自のフックは保持されます。",
+  ],
   [
     /^make \.kiro\/aidlc-plugins readable for your user first and run doctor again$/,
     "まず `.kiro/aidlc-plugins` を自分のアカウントで読み取れるようにして、Doctor をもう一度実行してください",

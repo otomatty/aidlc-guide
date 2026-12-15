@@ -1119,6 +1119,26 @@ describe("translateDoctorText", () => {
 
 describe("2.12.0 Doctor messages", () => {
   const invoke = "bun --config=.claude/tools/aidlc-bunfig.toml --no-env-file .claude/tools/aidlc.ts";
+  it.each([
+    "aidlc config --harness claude",
+    `${invoke} config --harness claude --from <the runtime/claude root you copied from>`,
+  ])("retains the hook repair command and the user's own hooks for %s", (command) => {
+    const fix = `run \`${command}\` to put back AI-DLC's hooks (your own hooks are kept)`;
+    const translated = translateDoctorText(fix, "fix");
+    expect(translated).toContain(`\`${command}\``);
+    expect(translated).toContain("AI-DLC のフックを復元");
+    expect(translated).toContain("独自のフックは保持");
+    expect(translateDoctorText(fix.replace("kept", "removed"), "fix")).toBeNull();
+  });
+
+  it("identifies missing installation metadata without guessing an unknown runtime fault", () => {
+    const prefix = "Installed runtime 2.12.0 is incomplete: ";
+    const translated = translateDoctorText(prefix + "version.json is missing or malformed", "label");
+    expect(translated).toContain("2.12.0");
+    expect(translated).toContain("version.json");
+    expect(translateDoctorText(prefix + "future reason", "label")).toBeNull();
+  });
+
   it.each(["repos.json", "repos.local.json"])("keeps a missing checkout's path and its source %s", (source) => {
     const label = translateDoctorText(
       `Registered repo "web" has no folder at D:/作業/web ui, where ${source} puts it: Reverse Engineering would analyse the whole workspace under its name`,
