@@ -1281,10 +1281,41 @@ describe("2.12.0 Doctor messages", () => {
   });
 });
 
-describe("Doctor output from the 2.12.0 copy distributions", () => {
+describe("Doctor output from the 2.12.0 distributions", () => {
   it.each(["Cursor", "GitHub Copilot"])("keeps the %s model source", (host) => {
     expect(translateDoctorText(`Models: every agent uses your ${host} session's model and effort`, "label")).toContain(host);
     expect(translateDoctorText(`Providers: model access comes with your ${host} session; no answer needed`, "label")).toContain(host);
+  });
+  it("distinguishes saved, unset, and session policies in one multi-harness diagnostic", () => {
+    const cursor = "every agent uses your Cursor session's model and effort";
+    const observed = `Models: no recorded policy for Claude Code; ${cursor}`;
+    expect(translateDoctorText(observed, "label")).toBe(
+      "Claude Code のポリシーは保存されていません。すべてのエージェントが Cursor のセッションと同じモデルと推論の強度を使用します",
+    );
+    const combined =
+      "Models: recorded policy is expressible on Codex CLI, opencode; no recorded policy for Claude Code; " +
+      cursor + "; every agent uses your GitHub Copilot session's model and effort";
+    const translated = translateDoctorText(combined, "label");
+    expect(translated).toContain("Codex CLI、opencode では保存されたポリシーを適用できます");
+    expect(translated).toContain("Claude Code のポリシーは保存されていません");
+    expect(translated).toContain("Cursor のセッション");
+    expect(translated).toContain("GitHub Copilot のセッション");
+    expect(translateDoctorText(combined.replace("opencode", "Unknown"), "label")).toBeNull();
+    expect(translateDoctorText(observed + "; a new rule", "label")).toBeNull();
+    expect(translateDoctorText("Models: no recorded policy for Claude Code", "label")).toBeNull();
+    expect(translateDoctorText(observed + "; no recorded policy for Codex CLI", "label")).toBeNull();
+    expect(translateDoctorText(observed, "fix")).toBeNull();
+  });
+  it("keeps the distinction between recorded and effective settings for session-based tools", () => {
+    const cursor = "Models: every agent uses your Cursor session's model and effort";
+    const kiro = "Models: every agent uses your Kiro session's model and effort unless a model or effort is set for that agent";
+    expect(translateDoctorText(cursor + "; the recorded balanced preset does not apply here", "label"))
+      .toContain("balanced プリセットは適用されません");
+    expect(translateDoctorText(cursor + "; the recorded policy does not apply here", "label"))
+      .toContain("保存されたポリシーは適用されません");
+    expect(translateDoctorText(kiro + "; the recorded group efforts do not apply here", "label"))
+      .toContain("グループごとの推論の強度は適用されません");
+    expect(translateDoctorText(cursor + "; the recorded future preset does not apply here", "label")).toBeNull();
   });
   it("distinguishes Kiro individual settings and the Copilot request cap", () => {
     expect(translateDoctorText("Models: every agent uses your Kiro session's model and effort unless a model or effort is set for that agent", "label")).toContain("個別の設定");

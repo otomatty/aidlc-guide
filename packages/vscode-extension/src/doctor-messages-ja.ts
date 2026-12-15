@@ -399,14 +399,6 @@ const labelPatterns: readonly TranslationPattern[] = [
     "`repos.local.json` の JSON が不正です。読み取れるようになるまで、個人用のパスは使われません（エラーの原文は $1）",
   ],
   [
-    /^Models: every agent uses your (Cursor|GitHub Copilot|Kiro|Kiro CLI|Codex CLI|Claude Code|opencode) session's model and effort$/,
-    "すべてのエージェントが $1 のセッションと同じモデルと推論の強度を使用します",
-  ],
-  [
-    /^Models: every agent uses your (Cursor|GitHub Copilot|Kiro|Kiro CLI|Codex CLI|Claude Code|opencode) session's model and effort unless a model or effort is set for that agent$/,
-    "各エージェントは、個別の設定がない場合に $1 のセッションと同じモデルと推論の強度を使用します",
-  ],
-  [
     /^Providers: model access comes with your (Cursor|GitHub Copilot|Kiro|Kiro CLI|Codex CLI|Claude Code|opencode) session; no answer needed$/,
     "$1 のセッションからモデルを利用できるため、プロバイダーについての回答は不要です",
   ],
@@ -2105,6 +2097,52 @@ function translatePluginCompositionGaps(value: string): string | null {
   return `${parts.join("。")}。上に挙がった補助ファイルや適用先の問題を修正し、${sync}。フックがある実行環境では、次のセッション開始時に同期を再試行します。`;
 }
 
+// 2.12 combines saved-policy groups and one or more session descriptions in a
+// single row. An exception applies to the immediately preceding session only.
+function translateSessionModels(summary: string): string | null {
+  const parts: string[] = [];
+  let previous: "policies" | "session" | "exception" = "policies";
+  for (const part of summary.split("; ")) {
+    const group = /^(recorded policy is expressible on|no recorded policy for) (.+)$/.exec(part);
+    if (previous === "policies" && group?.[2]) {
+      const hosts = group[2].split(", ");
+      if (!hosts.every((host) => /^(Claude Code|Codex CLI|opencode|Kiro CLI)$/.test(host)))
+        return null;
+      const names = hosts.join("、");
+      parts.push(
+        group[1] === "no recorded policy for"
+          ? `${names} のポリシーは保存されていません`
+          : `${names} では保存されたポリシーを適用できます`,
+      );
+      continue;
+    }
+    const session =
+      /^every agent uses your (Cursor|GitHub Copilot|Kiro|Kiro CLI|Codex CLI|Claude Code|opencode) session's model and effort( unless a model or effort is set for that agent)?$/.exec(
+        part,
+      );
+    if (session) {
+      const agents = session[2]
+        ? "各エージェントは、個別の設定がない場合に"
+        : "すべてのエージェントが";
+      parts.push(`${agents} ${session[1]} のセッションと同じモデルと推論の強度を使用します`);
+      previous = "session";
+      continue;
+    }
+    if (previous !== "session") return null;
+    const preset = /^the recorded (minimal|balanced|thorough) preset does not apply here$/.exec(
+      part,
+    );
+    if (preset) parts.push(`保存された ${preset[1]} プリセットは適用されません`);
+    else if (part === "the recorded policy does not apply here")
+      parts.push("保存されたポリシーは適用されません");
+    else if (part === "the recorded group efforts do not apply here")
+      parts.push("保存されたグループごとの推論の強度は適用されません");
+    else return null;
+    previous = "exception";
+  }
+  return previous === "policies" ? null : parts.join("。");
+}
+
 function translateOne(value: string, kind: MessageKind): string | null {
   if (kind === "label") {
     const override = translateInstructionOverride(value);
@@ -2146,6 +2184,7 @@ function translateOne(value: string, kind: MessageKind): string | null {
     }
   }
   if (kind === "label") {
+    if (value.startsWith("Models: ")) return translateSessionModels(value.slice("Models: ".length));
     const workspace = translateWorkspaceRepoDrift(value) ?? translateIgnoredRepoSettings(value);
     if (workspace !== null) return workspace;
     const trust =
