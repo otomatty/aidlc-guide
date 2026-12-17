@@ -302,7 +302,7 @@ function Dashboard({ bootstrap }: AppProps): ReactNode {
       <Header />
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
         data-testid="app-scroll"
         onScroll={(event) => {
           if (!parked) homeScroll.current = event.currentTarget.scrollTop;

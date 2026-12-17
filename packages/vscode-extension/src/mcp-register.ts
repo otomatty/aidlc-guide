@@ -4,8 +4,6 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { canonicalPathSync, guardPath } from "@andon/core-utils";
 import type { ReadResult } from "@andon/shared-types";
-import { setDefaultOnNone } from "./release-lookup.ts";
-import { showPlainNotice } from "./user-notice.ts";
 
 interface McpJson {
   mcpServers?: Record<string, unknown>;
@@ -352,12 +350,3 @@ export function docsSkillPath(extensionPath: string): string {
     ? bundled
     : path.join(extensionPath, "..", "mcp-server", "skills", "andon-docs", "SKILL.md");
 }
-
-export {
-  registerApplyLatestCommand,
-  registerApplyLatestCommand as ensureHostCommands,
-} from "./write-global-vsix.ts";
-
-setDefaultOnNone(async () => {
-  showPlainNotice("Up to date.");
-});

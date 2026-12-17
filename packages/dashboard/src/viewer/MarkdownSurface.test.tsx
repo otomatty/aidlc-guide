@@ -320,6 +320,34 @@ describe("MarkdownSurface — tight lists keep inline markup (CommonMark text to
     expect(screen.getByText("太字").closest("p")).not.toBeNull();
   });
 
+  it("keeps every one-word AI-DLC answer visible without breaking Markdown references", () => {
+    const markdown = [
+      "## 優先順位",
+      "",
+      "[Answer]: A",
+      "",
+      "[Answer]: B（確認済み）",
+      "",
+      "[出典][source]",
+      "",
+      "[source]: https://example.com",
+    ].join("\r\n");
+    const { rerender } = render(
+      <MarkdownSurface
+        markdown={markdown}
+        editable={null}
+        documentPath="ideation/intent-capture-questions.md"
+      />,
+    );
+    expect(screen.getByText("[Answer]: A")).toBeDefined();
+    expect(screen.getByText("[Answer]: B（確認済み）")).toBeDefined();
+    expect(screen.getByRole("link", { name: "出典" }).getAttribute("href")).toContain(
+      "example.com",
+    );
+    rerender(<MarkdownSurface markdown={markdown} editable={null} documentPath="notes.md" />);
+    expect(screen.queryByText("[Answer]: A")).toBeNull();
+  });
+
   it("hides a reference definition and still resolves the link", () => {
     renderSurface("[See][ref]\n\n[ref]: https://example.com/docs\n");
     expect(screen.getByRole("link", { name: "See" }).getAttribute("href")).toBe(

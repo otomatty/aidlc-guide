@@ -2,7 +2,7 @@ import { readHarnessInventory } from "@andon/reader-core";
 import { WORKFLOWS_TARGET_VERSION, type WorkflowsManagementState } from "@andon/shared-types";
 import { findHarnessConflict } from "./harness-conflicts.ts";
 import { inspectProjectPin } from "./native-setup.ts";
-import { compareSemver, parseSemver } from "./update-release.ts";
+import { compareSemver, parseSemver } from "./semver.ts";
 import { canInitializeWorkflowsPin } from "./workflows-version.ts";
 
 /** Version-update button: leftover repair markers must not re-enable a no-op bump. */

@@ -72,7 +72,7 @@ describe("LiveStatus (M3 copy + a11y)", () => {
       "更新が止まっています（watcher-lost）",
       "degraded",
     ],
-    [live({ connected: true, everConnected: true }), "更新中", "live"],
+    [live({ connected: true, everConnected: true }), "自動更新オン", "live"],
   ])("announces %o politely", (slice, text, state) => {
     render(<LiveStatus live={slice} />);
     const status = screen.getByTestId("live-status");
@@ -86,7 +86,7 @@ describe("LiveStatus (M3 copy + a11y)", () => {
     const lastChangeAt = new Date(Date.now() - 120_000).toISOString();
     render(<LiveStatus live={live({ connected: true, everConnected: true, lastChangeAt })} />);
     const text = screen.getByTestId("live-status").textContent ?? "";
-    expect(text).toBe("更新中");
+    expect(text).toBe("自動更新オン");
     expect(text).not.toContain("最終更新");
   });
 

@@ -1,12 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <title>Andon for AI-DLC</title>
-  <rect width="256" height="256" rx="52" fill="#0A1B44"/>
-  <rect x="98" y="34" width="60" height="14" rx="7" fill="#C7CDD8"/>
-  <rect x="88" y="56" width="80" height="44" rx="11" fill="#14B8A6"/>
-  <rect x="88" y="106" width="80" height="44" rx="11" fill="#F5A524"/>
-  <line x1="184" y1="117" x2="206" y2="108" stroke="#F5A524" stroke-width="9" stroke-linecap="round"/>
-  <line x1="184" y1="139" x2="206" y2="148" stroke="#F5A524" stroke-width="9" stroke-linecap="round"/>
-  <rect x="92" y="160" width="72" height="36" rx="9" fill="none" stroke="#C7CDD8" stroke-width="8"/>
-  <rect x="121" y="200" width="14" height="16" fill="#C7CDD8"/>
-  <rect x="80" y="214" width="96" height="14" rx="7" fill="#C7CDD8"/>
+  <title>AI-DLC Guide</title>
+  <defs>
+    <linearGradient id="night" x1="0" y1="1" x2="0.8" y2="0">
+      <stop stop-color="#0B1630"/>
+      <stop offset="1" stop-color="#134464"/>
+    </linearGradient>
+    <linearGradient id="aqua" x1="1" y1="0" x2="0.2" y2="1">
+      <stop stop-color="#87FFDF"/>
+      <stop offset="1" stop-color="#22CDD8"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="252" height="252" rx="55" fill="url(#night)" stroke="#34627D" stroke-width="4"/>
+  <path d="M45 164A90 90 0 0 1 136 38M92 211A90 90 0 0 0 218 120" stroke="url(#aqua)" stroke-width="17" fill="none" stroke-linecap="round"/>
+  <circle cx="64" cy="192" r="15" fill="#FFBF60"/>
+  <path d="M195 44a10 10 0 0 1 13 13l-50 124a7 7 0 0 1-13 0l-23-50-51-24a7 7 0 0 1 0-13Z" fill="white"/>
+  <path d="M206 47q5 3 2 10l-50 124a7 7 0 0 1-13 0l-23-50Z" fill="url(#aqua)"/>
 </svg>

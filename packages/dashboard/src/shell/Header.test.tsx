@@ -30,7 +30,7 @@ async function openSettings() {
 }
 
 describe("Header (BLM step 7)", () => {
-  it("opens a 3-column destination grid from one menu trigger at any width", async () => {
+  it("lists each main destination once and keeps plugin management in settings", async () => {
     stubLinks([]);
     vi.stubGlobal("matchMedia", () => ({
       matches: true,
@@ -49,17 +49,19 @@ describe("Header (BLM step 7)", () => {
     const trigger = screen.getByRole("button", { name: "メニュー" });
     await userEvent.click(trigger);
     const menu = await screen.findByRole("menu", { name: "メニュー" });
-    const grid = within(menu).getByTestId("header-nav-grid");
-    expect(grid.className).toMatch(/grid-cols-3/);
+    const navigation = within(menu).getByTestId("header-nav");
+    expect(within(menu).queryByRole("menuitem", { name: "プラグイン" })).toBeNull();
     expect(
-      within(grid)
+      within(navigation)
         .getAllByRole("menuitem")
         .map((item) => item.textContent),
-    ).toEqual(["ステージ一覧", "効果測定", "ドキュメント", "プラグイン", "カスタマイズ", "設定"]);
+    ).toEqual(["ステージ一覧", "効果測定", "ドキュメント", "カスタマイズ", "設定"]);
     expect(
-      within(grid).getByRole("menuitem", { name: "ステージ一覧" }).getAttribute("aria-current"),
+      within(navigation)
+        .getByRole("menuitem", { name: "ステージ一覧" })
+        .getAttribute("aria-current"),
     ).toBe("page");
-    await userEvent.click(within(grid).getByRole("menuitem", { name: "設定" }));
+    await userEvent.click(within(navigation).getByRole("menuitem", { name: "設定" }));
     const settings = await screen.findByRole("main", { name: "設定" });
     expect(within(settings).queryByRole("button", { name: "ステージ一覧に戻る" })).toBeNull();
     await userEvent.click(trigger);
@@ -71,7 +73,7 @@ describe("Header (BLM step 7)", () => {
     await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 
-  it("keeps project links in a labelled list below the destination grid", async () => {
+  it("keeps project links in a labelled list below the destinations", async () => {
     stubLinks([{ label: "リポジトリ", target: "https://example.com/repo" }]);
     render(
       <StoreProvider>
@@ -88,7 +90,6 @@ describe("Header (BLM step 7)", () => {
       "ステージ一覧",
       "効果測定",
       "ドキュメント",
-      "プラグイン",
       "カスタマイズ",
       "設定",
       "はじめに",
@@ -97,7 +98,7 @@ describe("Header (BLM step 7)", () => {
     ]);
     expect(within(menu).getByText("プロジェクトリンク")).toBeDefined();
     expect(
-      within(screen.getByTestId("header-nav-grid")).queryByRole("menuitem", { name: "リポジトリ" }),
+      within(screen.getByTestId("header-nav")).queryByRole("menuitem", { name: "リポジトリ" }),
     ).toBeNull();
     expect(within(menu).getByRole("menuitem", { name: "リポジトリ" }).getAttribute("href")).toBe(
       "https://example.com/repo",
@@ -120,7 +121,7 @@ describe("Header (BLM step 7)", () => {
       expect(fetchMock).toHaveBeenCalledWith("/api/links", expect.anything());
     });
 
-    expect(screen.queryByText("Andon")).toBeNull();
+    expect(screen.queryByText("AI-DLC Guide")).toBeNull();
     expect(screen.queryByRole("menu")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "メニュー" }));
     const external = await screen.findByRole("menuitem", { name: "リポジトリ" });
@@ -166,6 +167,8 @@ describe("Header (BLM step 7)", () => {
       </StoreProvider>,
     );
     expect(screen.getByTestId("intent-picker").textContent).toContain("aidlc-guide");
+    expect(screen.getByRole("button", { name: "案件を選ぶ：aidlc-guide" })).toBeDefined();
+    expect(screen.getByTestId("header-menu-trigger").textContent).toContain("メニュー");
   });
 
   it("opens a labelled menu and dismisses it with Escape or an outside click", async () => {
@@ -190,7 +193,6 @@ describe("Header (BLM step 7)", () => {
       "ステージ一覧",
       "効果測定",
       "ドキュメント",
-      "プラグイン",
       "カスタマイズ",
       "設定",
       "はじめに",
@@ -270,9 +272,9 @@ describe("Header (BLM step 7)", () => {
       </StoreProvider>,
     );
     const page = await openSettings();
-    expect(page.textContent).toContain("IDEでAndonを開き");
+    expect(page.textContent).toContain("IDE で AI-DLC Guide を開き");
     expect(within(page).queryByTestId("check-update")).toBeNull();
-    expect(page.textContent).toContain("IDEで対象のプロジェクトを開き");
+    expect(page.textContent).toContain("IDE で対象のプロジェクトを開き");
     expect(within(page).queryByRole("button", { name: "セットアップを開く" })).toBeNull();
     expect(within(page).queryByRole("button", { name: "ツール追加を開く" })).toBeNull();
     expect(within(page).queryByRole("button", { name: "更新画面を開く" })).toBeNull();
@@ -281,7 +283,7 @@ describe("Header (BLM step 7)", () => {
     await waitFor(() => expect(screen.queryByRole("main", { name: "設定" })).toBeNull());
   });
 
-  it("routes setup, updates, and tool additions to separate screens without starting changes", async () => {
+  it("keeps tool additions in setup and plugin management in settings", async () => {
     stubLinks([]);
     const postMessage = vi.fn();
     vi.stubGlobal("acquireVsCodeApi", () => ({ postMessage }));
@@ -295,18 +297,18 @@ describe("Header (BLM step 7)", () => {
     const page = await openSettings();
     const setup = within(page).getByRole("region", { name: "セットアップ" });
     const updates = within(page).getByRole("region", { name: "更新・修復" });
-    const tools = within(page).getByRole("region", { name: "ツール追加" });
+    expect(within(page).queryByRole("region", { name: "ツール追加" })).toBeNull();
     expect(setup.textContent).toContain("既存プロジェクトに参加する方");
-    expect(updates.textContent).toContain("このPCとプロジェクトを、Andonの対応版にそろえます");
-    expect(tools.textContent).toContain("追加するツールは複数選べます");
+    expect(updates.textContent).toContain(
+      "この PC とプロジェクトを、AI-DLC Guide の対応版にそろえます",
+    );
+    expect(setup.textContent).toContain("ツールを追加");
+    expect(within(page).getByRole("button", { name: "プラグインを管理" })).toBeDefined();
     expect(within(page).queryByRole("button", { name: "更新を確認" })).toBeNull();
     expect(postMessage).toHaveBeenCalledWith({ type: "get-workflows-management" });
     postMessage.mockClear();
     await user.click(within(setup).getByRole("button", { name: "セットアップを開く" }));
     expect(postMessage).toHaveBeenCalledExactlyOnceWith({ type: "open-workflows-setup" });
-    postMessage.mockClear();
-    await user.click(within(tools).getByRole("button", { name: "ツール追加を開く" }));
-    expect(postMessage).toHaveBeenCalledExactlyOnceWith({ type: "open-workflows-install" });
     postMessage.mockClear();
     await user.click(within(updates).getByRole("button", { name: "更新画面を開く" }));
     expect(postMessage).toHaveBeenCalledExactlyOnceWith({ type: "open-workflows-update" });

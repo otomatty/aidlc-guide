@@ -168,6 +168,7 @@ export async function openWorkflowsUpdatePanel(
     ViewColumn.One,
     { enableScripts: true, retainContextWhenHidden: true },
   );
+  panel.iconPath = Uri.file(path.join(context.extensionPath, "media", "icon.png"));
   // Doctor needs a detected tool; a file-only problem is fixed by hand and then re-checked.
   const focusId =
     focus === undefined
@@ -523,16 +524,12 @@ export async function openWorkflowsUpdatePanel(
       return;
     }
     if (busy) return;
-    if (type === "install") {
-      await commands.executeCommand("andon.installWorkflows", workspaceRoot);
-      return;
-    }
     if (type === "setup") {
       await commands.executeCommand("andon.setup", workspaceRoot);
       return;
     }
-    if (type === "extension-update") {
-      await commands.executeCommand("andon.checkUpdate");
+    if (type === "extension-details") {
+      await openGuideDetails(context);
       return;
     }
     if (type === "refresh") {
@@ -794,13 +791,28 @@ export async function maybePromptWorkflowsUpdate(
   }
 }
 
+/** The detail command can contact the gallery even for an installed VSIX. */
+async function openGuideDetails(context: ExtensionContext): Promise<void> {
+  try {
+    await commands.executeCommand("extension.open", context.extension.id);
+  } catch {
+    try {
+      await commands.executeCommand("workbench.extensions.search", "@installed AI-DLC Guide");
+    } catch {
+      void window.showErrorMessage(
+        "拡張機能の詳細を開けません。エディターの拡張機能画面で「AI-DLC Guide」を検索してください。",
+      );
+    }
+  }
+}
+
 /** Run the one action the version check asks for (docs/maintenance/version-gate-design.md). */
 export async function runVersionGateAction(
   context: ExtensionContext,
   root: string,
   action: VersionGateAction,
 ): Promise<void> {
-  if (action === "update-guide") await commands.executeCommand("andon.checkUpdate");
+  if (action === "update-guide") await openGuideDetails(context);
   else if (action === "setup") await commands.executeCommand("andon.setup", root);
   else await openWorkflowsUpdatePanel(context, root, action);
 }
@@ -818,7 +830,7 @@ async function promptOnce(
     const label = versionGateActionLabel(action, WORKFLOWS_TARGET_VERSION);
     // No "later": the Guide stays blocked until the versions match, so there is nothing to defer to.
     const pick = await window.showWarningMessage(
-      `Andon を使うには更新が必要です。${gate.message}`,
+      `AI-DLC Guide を使うには更新が必要です。${gate.message}`,
       label,
     );
     if (!isCurrent() || !workspace.isTrusted || !isOpenFolder(root)) return;
@@ -830,7 +842,10 @@ async function promptOnce(
     context.workspaceState.get<boolean>(workflowsRepairKey(root)) === true,
   );
   if (!state.updateRetryNeeded) return;
-  const pick = await window.showInformationMessage(`Andon: ${state.message}`, "アップデートする");
+  const pick = await window.showInformationMessage(
+    `AI-DLC Guide: ${state.message}`,
+    "アップデートする",
+  );
   if (!isCurrent() || !workspace.isTrusted || !isOpenFolder(root)) return;
   if (pick === "アップデートする") await openWorkflowsUpdatePanel(context, root);
 }

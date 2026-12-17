@@ -111,7 +111,10 @@ describe("stage I/O artifact links", () => {
     await userEvent.click(open);
     expect(postMessage).not.toHaveBeenCalled();
     const preview = await screen.findByTestId("io-artifact-preview");
-    expect(preview).toBeDefined();
+    expect(document.activeElement).toBe(preview);
+    // Reopening an already visible result should bring it back into view.
+    await userEvent.click(open);
+    expect(document.activeElement).toBe(preview);
     expect(screen.getByTestId("io-preview-path").textContent).toBe("business-rules.md");
     await waitFor(() => {
       expect(preview.querySelector('[data-testid="markdown-surface"]')).not.toBeNull();
@@ -131,6 +134,12 @@ describe("stage I/O artifact links", () => {
       base: "record",
       preview: false,
     });
+
+    await userEvent.click(screen.getByTestId("io-preview-close"));
+    expect(screen.queryByTestId("io-artifact-preview")).toBeNull();
+    expect(document.activeElement).toBe(open);
+    await userEvent.keyboard("{Enter}");
+    expect(document.activeElement).toBe(await screen.findByTestId("io-artifact-preview"));
 
     postMessage.mockClear();
     await userEvent.click(screen.getByRole("tab", { name: "ops-guides" }));

@@ -73,7 +73,7 @@ function newestStateVersion(root: string): number | null {
 function rollbackFor(root: string, target: string, way: VersionGateRollback): VersionGateRollback {
   const state = newestStateVersion(root);
   if (state === null || state <= CURRENT_STATE_VERSION) return way;
-  // Reading a record in Andon does not make it safe to reopen in 2.11.x.
+  // Reading a record in AI-DLC Guide does not make it safe to reopen in 2.11.x.
   if (state === 9 && isSupportedStateVersion(state) && isWorkflows212OrLater(target)) return way;
   return { kind: "state-newer", stateVersion: state };
 }
@@ -109,8 +109,8 @@ export function inspectVersionGate(
     rollback: rollbackFor(root, target, way),
     message:
       at.preview === null
-        ? `プロジェクトの aidlc-workflows ${version} は、Andon の対応版 ${target} より新しいバージョンです。Andon を更新してください。`
-        : `プロジェクトは aidlc-workflows のプレビュー版 ${version} を使っています。Andon が対応するのは安定版の ${target} だけです。安定版に対応した Andon を待つか、プロジェクトを ${target} に戻してください。`,
+        ? `プロジェクトの aidlc-workflows ${version} は、AI-DLC Guide の対応版 ${target} より新しいバージョンです。AI-DLC Guide を更新してください。`
+        : `プロジェクトは aidlc-workflows のプレビュー版 ${version} を使っています。AI-DLC Guide が対応するのは安定版の ${target} だけです。安定版に対応した AI-DLC Guide を待つか、プロジェクトを ${target} に戻してください。`,
   });
   const wanted = parseReleaseId(target);
   if (wanted === null || wanted.preview !== null)
@@ -206,7 +206,7 @@ export function inspectVersionGate(
     return {
       ...base,
       status: "project-older",
-      message: `プロジェクトの aidlc-workflows ${oldest.version} は、Andon の対応版 ${target} より古いバージョンです。プロジェクトを ${target} に更新してください。`,
+      message: `プロジェクトの aidlc-workflows ${oldest.version} は、AI-DLC Guide の対応版 ${target} より古いバージョンです。プロジェクトを ${target} に更新してください。`,
     };
 
   // A copy-channel tree is the engine itself; only a native project runs a machine binary.
@@ -225,7 +225,7 @@ export function inspectVersionGate(
     return {
       ...base,
       status: "engine-newer",
-      message: `この PC のエンジンは ${named(engine, engineAt)} で、Andon の対応版 ${target} より新しいバージョンです。このプロジェクトはバージョンを固定していないため、AI ツールも ${engine} のエンジンで動きます。プロジェクトを ${target} に固定してください。`,
+      message: `この PC のエンジンは ${named(engine, engineAt)} で、AI-DLC Guide の対応版 ${target} より新しいバージョンです。このプロジェクトはバージョンを固定していないため、AI ツールも ${engine} のエンジンで動きます。プロジェクトを ${target} に固定してください。`,
     };
   return {
     ...base,

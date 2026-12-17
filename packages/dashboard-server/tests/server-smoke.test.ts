@@ -25,7 +25,7 @@ function processEvents(child: ChildProcess): EventEmitter {
 const BUN = process.platform === "win32" ? "bun.exe" : "bun";
 // Anchored on the ready line's own prefix so a later URL in the log cannot
 // be mistaken for the bind address.
-const READY = /Andon dashboard: http:\/\/([\d.]+):(\d+)/;
+const READY = /AI-DLC Guide dashboard: http:\/\/([\d.]+):(\d+)/;
 const TIMEOUT = 30_000;
 // The ready line is printed once Bun.serve returns, but under a busy machine
 // (pre-push packs objects while this suite runs) the upgrade can still fail

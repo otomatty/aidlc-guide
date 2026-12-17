@@ -2,10 +2,8 @@ import { existsSync, readFileSync, rmdirSync, symlinkSync, writeFileSync } from 
 import { mkdir, mkdtemp, readFile, rm, rmdir, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
-vi.mock("../src/user-notice.ts", () => ({ showPlainNotice: vi.fn() }));
-vi.mock("../src/write-global-vsix.ts", () => ({ registerApplyLatestCommand: vi.fn() }));
 
 import {
   docsSkillPath,

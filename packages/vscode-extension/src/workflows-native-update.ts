@@ -14,7 +14,7 @@ import {
   unpinNative,
   useNative,
 } from "./native-setup.ts";
-import { compareSemver, parseSemver } from "./update-release.ts";
+import { compareSemver, parseSemver } from "./semver.ts";
 import { NativeConfigConflict, type UpdateProblem } from "./workflows-conflicts.ts";
 import { gitignoreConfigSource } from "./workflows-repair.ts";
 import { readAllWorkspaceAidlcVersions } from "./workflows-version.ts";
@@ -117,12 +117,12 @@ export async function applyNativeWorkflowsUpdate(opts: {
   const blocked = nativeUpdateBlockReason(opts.pin);
   if (blocked === "pin-ahead") {
     opts.log(
-      `Andon の想定バージョン ${opts.pin} は、拡張が導入できる本体 ${SETUP_RELEASE} より新しいため、自動更新はできません。公式手順から手動で更新してください。`,
+      `AI-DLC Guide の想定バージョン ${opts.pin} は、拡張が導入できる本体 ${SETUP_RELEASE} より新しいため、自動更新はできません。公式手順から手動で更新してください。`,
     );
     return { ok: false, reason: blocked, target: opts.pin };
   }
   if (blocked !== null) {
-    opts.log("Andon の想定バージョンが読めません。公式手順から手動で更新してください。");
+    opts.log("AI-DLC Guide の想定バージョンが読めません。公式手順から手動で更新してください。");
     return { ok: false, reason: blocked, target: opts.pin };
   }
   const target = SETUP_RELEASE;

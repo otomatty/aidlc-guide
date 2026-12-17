@@ -7,7 +7,6 @@ import {
   HomeIcon,
   LinkIcon,
   MegaphoneIcon,
-  PuzzleIcon,
   SettingsIcon,
   SlidersHorizontalIcon,
 } from "lucide-react";
@@ -71,14 +70,6 @@ export function Header(): ReactNode {
       onClick: () => dispatch({ type: "docs-shell", open: true }),
     },
     {
-      id: "plugins",
-      testId: "plugins-open",
-      label: "プラグイン",
-      icon: PuzzleIcon,
-      active: state.route.name === "plugins",
-      onClick: () => dispatch({ type: "plugins", open: true }),
-    },
-    {
       id: "customization",
       testId: "customization-open",
       label: "カスタマイズ",
@@ -91,31 +82,30 @@ export function Header(): ReactNode {
       testId: "settings-open",
       label: "設定",
       icon: SettingsIcon,
-      active: state.route.name === "settings",
+      active: state.route.name === "settings" || state.route.name === "plugins",
       onClick: () => dispatch({ type: "settings", open: true }),
     },
   ];
 
   return (
-    <header className="z-50 flex min-w-0 shrink-0 items-start gap-3 border-b bg-background px-4 py-2">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+    <header className="z-50 grid min-w-0 shrink-0 grid-cols-header items-center gap-x-3 gap-y-2 border-b bg-background px-4 py-2 sm:flex sm:flex-wrap">
+      <div className="min-w-0 sm:max-w-1/3">
         <SpacePicker />
-        <div className="min-w-0 max-w-full flex-1">
-          <IntentPicker />
-        </div>
-        <div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-x-3 gap-y-1 wrap-anywhere">
-          <LiveStatus live={state.live} />
-        </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="col-span-full row-start-2 min-w-0 max-w-full flex-1 sm:basis-32">
+        <IntentPicker />
+      </div>
+      <div className="ml-auto flex min-w-0 max-w-full items-center wrap-anywhere max-sm:has-[[data-state=degraded]]:col-span-full max-sm:has-[[data-state=degraded]]:row-start-3">
+        <LiveStatus live={state.live} />
+      </div>
+      <div className="col-start-3 row-start-1 flex shrink-0 items-center gap-2">
         <ThemeToggle />
-        <DropdownMenu position="bottom-end" width={288}>
+        <DropdownMenu position="bottom-end" width={252}>
           <DropdownMenuTrigger
             render={
               <Button
                 type="button"
                 variant="outline"
-                size="icon"
                 data-testid="header-menu-trigger"
                 aria-label="メニュー"
                 aria-describedby={unseen > 0 ? "header-menu-news" : undefined}
@@ -124,6 +114,7 @@ export function Header(): ReactNode {
             }
           >
             <GripIcon />
+            <span className="hidden sm:inline">メニュー</span>
             {unseen > 0 ? (
               <span
                 aria-hidden="true"
@@ -138,7 +129,7 @@ export function Header(): ReactNode {
             </span>
           ) : null}
           <DropdownMenuContent className="p-2" aria-label="メニュー">
-            <DropdownMenuGroup data-testid="header-nav-grid" className="grid grid-cols-3 gap-1">
+            <DropdownMenuGroup data-testid="header-nav" aria-label="画面を切り替える">
               {destinations.map(({ id, testId, label, icon: Icon, active, onClick }) => (
                 <DropdownMenuItem
                   key={id}
@@ -146,9 +137,9 @@ export function Header(): ReactNode {
                   data-header-nav={id}
                   aria-current={active ? "page" : undefined}
                   onClick={onClick}
-                  variant="tile"
+                  className="min-h-9 px-2 font-medium aria-[current=page]:bg-muted"
                 >
-                  <Icon className="size-7" />
+                  <Icon />
                   {label}
                 </DropdownMenuItem>
               ))}

@@ -1,3 +1,4 @@
+import { stageReferenceOf } from "@andon/docs-bridge";
 import {
   type Locale,
   listToc,
@@ -35,6 +36,17 @@ export function officialDocsPage(
   return resolvePage({ workspaceRoot, locale, path: docPath, anchor });
 }
 
-export function officialDocsStageMap(stageSlug: string): ReadResult<StageDocRef | null> {
-  return { ok: true, value: mapStageToDoc(stageSlug) };
+export function officialDocsStageMap(
+  stageSlug: string,
+  locale: string | null = null,
+): ReadResult<StageDocRef | null> {
+  // The original locale-independent endpoint returns general reading suggestions.
+  // A localized request can target the exact section in the bundled reference.
+  return {
+    ok: true,
+    value:
+      locale === "en" || locale === "ja"
+        ? stageReferenceOf(stageSlug, locale)
+        : mapStageToDoc(stageSlug),
+  };
 }

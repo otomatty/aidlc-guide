@@ -1,6 +1,8 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { bridgeMap } from "@andon/docs-bridge";
+import type { ReadResult, StageDocRef } from "@andon/shared-types";
 import { describe, expect, it } from "vitest";
 import { type ReadContext, routeRead } from "../src/handlers/read.ts";
 
@@ -141,5 +143,29 @@ describe("GET /api/official-docs (FR-U2.6)", () => {
     );
     expect(unmapped?.status).toBe(200);
     expect(unmapped?.body).toEqual({ ok: true, value: null });
+  });
+
+  it.each(["ja", "en"])("opens the exact heading of every standard stage in %s", async (locale) => {
+    const slugs = Object.keys(bridgeMap.stages);
+    const sections = new Set<string>();
+    for (const slug of slugs) {
+      const result = await routeRead(ctx(), new URL(`http://x/api/official-docs/stage/${slug}?locale=${locale}`));
+      const body = result?.body as ReadResult<StageDocRef | null>;
+      if (!("ok" in body) || !body.value?.anchor) throw new Error(`Missing heading for ${slug} (${locale})`);
+      const { path, anchor } = body.value;
+      expect(path).toMatch(/^reference\/04-stages\//);
+      sections.add(`${path}#${anchor}`);
+      const page = new URL(`http://x/api/official-docs/${locale}/${path}`);
+      page.searchParams.set("anchor", anchor);
+      expect((await routeRead(ctx(), page))?.body, slug).toMatchObject({
+        ok: true, value: { path, anchorApplied: "scrolled" },
+      });
+    }
+    expect(sections.size).toBe(slugs.length);
+  });
+
+  it("does not invent a section for a custom stage", async () => {
+    const result = await routeRead(ctx(), new URL("http://x/api/official-docs/stage/my-stage?locale=ja"));
+    expect(result?.body).toEqual({ ok: true, value: null });
   });
 });

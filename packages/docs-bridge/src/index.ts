@@ -28,6 +28,7 @@ export {
   resolveStage,
   stageEntryOf,
   stageIoOf,
+  stageReferenceOf,
   stagesForAgent,
 } from "./resolve.ts";
 

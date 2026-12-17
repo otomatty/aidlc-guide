@@ -1,6 +1,6 @@
 # はじめに
 
-Andon に同梱されている **aidlc-workflows** のガイドは、オフラインで読めます。[イントロダクション](00-introduction.md)で全体像をつかみ、[セットアップ](01-getting-started.md)から作業を始めましょう。
+AI-DLC Guide に同梱されている **aidlc-workflows** のガイドは、オフラインで読めます。[イントロダクション](00-introduction.md)で全体像をつかみ、[セットアップ](01-getting-started.md)から作業を始めましょう。
 
 既定の Classic では、全 33 ステージのうち Build and Test までの 18 ステージを実行します。実行範囲を変えるには[スコープと深度](05-scopes-and-depth.md)を参照してください。
 

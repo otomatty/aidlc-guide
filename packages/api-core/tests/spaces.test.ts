@@ -49,7 +49,12 @@ describe("space selection", () => {
     const customizationEngine: CustomizationEngine = {
       async call<T>(action: EngineAction, _request: EngineRequest): Promise<T> {
         if (action === pauseAt) { entered(); await paused; }
-        if (action === "catalog") return { spaceId: "default", configurationRevision: "base", items: [] } as T;
+        if (action === "catalog") return {
+          spaceId: "default",
+          configurationRevision: "base",
+          capabilities: { available: true, canApply: true },
+          items: [],
+        } as T;
         if (action === "validate") return { valid: true, diagnostics: [] } as T;
         if (action === "plan") return { id: "plan-1", configurationRevision: "base", canApply: true, diagnostics: [], files: [] } as T;
         if (action === "apply") {

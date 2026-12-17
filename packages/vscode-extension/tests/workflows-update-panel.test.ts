@@ -38,7 +38,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("vscode", () => ({
   commands: { executeCommand: mocks.commands },
   env: { clipboard: { writeText: mocks.clipboard } },
-  Uri: {},
+  Uri: { file: (fsPath: string) => ({ fsPath }) },
   ViewColumn: { One: 1 },
   window: {
     createWebviewPanel: mocks.create,
@@ -279,7 +279,9 @@ function openPanel() {
   const onDidDispose = vi.fn();
   mocks.create.mockReturnValue({ webview, onDidDispose });
   const context = {
+    extensionPath: "extension",
     globalStorageUri: { fsPath: "storage" },
+    extension: {id: "otomatty.andon-for-aidlc"},
     workspaceState: { get: vi.fn(), update: vi.fn() },
   } as unknown as ExtensionContext;
   const receive = (message: unknown) => webview.onDidReceiveMessage.mock.calls[0]?.[0](message);
@@ -308,7 +310,7 @@ describe("update screen", () => {
       expect([...document.querySelectorAll(".versions dt")].map((dt) => dt.textContent)).toEqual([
         "この PC",
         "このプロジェクト",
-        "Andon の対応版",
+        "AI-DLC Guide の対応版",
       ]);
       expect([...document.querySelectorAll(".versions dd")].map((dd) => dd.textContent)).toEqual([
         "2.8.0古い",
@@ -690,7 +692,7 @@ describe("update screen", () => {
         workflows: { ...current, projectPin: NEWER_WORKFLOWS_VERSION },
       }),
     );
-    expect(primary()).toEqual(["extension-update"]);
+    expect(primary()).toEqual(["extension-details"]);
     expect(byId<HTMLDetailsElement>("rollback").open).toBe(false);
     expect(byId("rollback-commands").textContent).toBe(
       `aidlc config --pin ${target} --yes\naidlc config --harness claude --yes`,
@@ -714,7 +716,8 @@ describe("update screen", () => {
     const { byId, primary, document, dom } = page(view({ gate: okGate, workflows: current }));
     expect(byId("status").textContent).toContain("最新です");
     expect(primary()).toEqual(["open-dashboard"]);
-    for (const id of ["install", "doctor", "extension-update", "refresh"])
+    expect(document.querySelector("#install, #extension-update, #extension-details")).toBeNull();
+    for (const id of ["doctor", "refresh"])
       expect(byId(id).classList.contains("text-link")).toBe(true);
     expect(document.querySelectorAll("#tools tr")).toHaveLength(2);
     dom.window.close();
@@ -1190,6 +1193,7 @@ describe("update panel", () => {
       return result;
     });
     const context = {
+    extensionPath: "extension",
       globalStorageUri: { fsPath: "storage" },
       workspaceState: { get: vi.fn() },
     } as unknown as ExtensionContext;
@@ -1220,6 +1224,7 @@ describe("update panel", () => {
       return { ok: false, target };
     });
     const context = {
+    extensionPath: "extension",
       globalStorageUri: { fsPath: "storage" },
       workspaceState: { get: vi.fn() },
     } as unknown as ExtensionContext;
@@ -1237,6 +1242,7 @@ describe("update panel", () => {
     const webview = { html: "", postMessage: vi.fn(), onDidReceiveMessage: vi.fn() };
     mocks.create.mockReturnValue({ webview, onDidDispose: vi.fn() });
     const context = {
+    extensionPath: "extension",
       globalStorageUri: { fsPath: "storage" },
       workspaceState: {
         get: (key: string) => stored.get(key),
@@ -1304,10 +1310,12 @@ describe("update panel", () => {
     expect(webview.html).toContain("Claude Code：正常");
     await receive({ type: "setup", workspaceRoot: "attacker" });
     expect(mocks.commands).toHaveBeenCalledWith("andon.setup", "project");
+    mocks.commands.mockClear();
     await receive({ type: "install" });
-    expect(mocks.commands).toHaveBeenCalledWith("andon.installWorkflows", "project");
     await receive({ type: "extension-update" });
-    expect(mocks.commands).toHaveBeenCalledWith("andon.checkUpdate");
+    expect(mocks.commands).not.toHaveBeenCalled();
+    await receive({ type: "extension-details", id: "unrelated" });
+    expect(mocks.commands).toHaveBeenCalledExactlyOnceWith("extension.open", "otomatty.andon-for-aidlc");
     await receive({ type: "open-dashboard" });
     expect(mocks.commands).toHaveBeenCalledWith("andon.open");
     expect(mocks.update).not.toHaveBeenCalled();

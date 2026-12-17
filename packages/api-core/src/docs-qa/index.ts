@@ -199,7 +199,7 @@ export function createDocsQaService(config: {
     const customization = config.customization;
     if (!customization) {
       job.phase = "error";
-      job.error = "カスタマイズを利用できません。Andon を更新してください。";
+      job.error = "カスタマイズを利用できません。AI-DLC Guide を更新してください。";
       return;
     }
     const catalog = await customization.catalog(request.spaceId);

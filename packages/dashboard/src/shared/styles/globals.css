@@ -70,6 +70,8 @@
   --text-section-title: 1.25rem;
   --text-section-title--line-height: 1.4;
   --max-height-viewport-gutter: calc(100dvh - 2rem);
+  /* Leave space to scroll the preview into view before Markdown resolves. */
+  --min-height-artifact-preview: 70dvh;
   --max-height-dialog: 85dvh;
   --max-height-dialog-tall: 90dvh;
   --max-height-menu: min(50vh, 20rem);
@@ -77,6 +79,8 @@
   --width-drawer: 42rem;
   --grid-template-columns-metrics: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   --grid-template-columns-cards: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  --grid-template-columns-header: minmax(0, 1fr) auto auto;
+  --grid-template-columns-stage-outputs: minmax(0, 1fr) minmax(0, 3fr);
   --grid-template-columns-phase: 7rem minmax(0, 1fr);
   --grid-template-columns-label-value: minmax(0, 1fr) auto;
   --grid-template-columns-title-actions: 1fr auto;

@@ -12,7 +12,7 @@ import {
   registerMcp,
 } from "./mcp-register.ts";
 import { extensionVersion, startOnboarding, updateNotice, WHATS_NEW_ACTION } from "./onboarding.ts";
-import { maybePromptSetup, openSetupPanel, openWorkflowsInstallPanel } from "./setup-panel.ts";
+import { maybePromptSetup, openSetupPanel } from "./setup-panel.ts";
 import { type SetupPreference, setupStateKey } from "./setup-preference.ts";
 import { inspectSetup, needsSetup } from "./setup-state.ts";
 import { createStatusBar, startStatusBarRefresh } from "./status-bar.ts";
@@ -24,10 +24,18 @@ import {
 
 const SHOW_WELCOME_COMMAND = "andon.showWelcome";
 const SHOW_WHATS_NEW_COMMAND = "andon.showWhatsNew";
-const OPEN_PLUGINS_COMMAND = "andon.openPlugins";
 
 function primaryRoot(): string | undefined {
   return workspace.workspaceFolders?.[0]?.uri.fsPath;
+}
+
+async function offerOpenFolder(): Promise<void> {
+  const open = "フォルダーを開く";
+  const choice = await window.showInformationMessage(
+    "AI-DLC Guide で使うプロジェクトのフォルダーを開いてください。既存の案件は aidlc/ があるフォルダーを選びます。",
+    open,
+  );
+  if (choice === open) await commands.executeCommand("vscode.openFolder");
 }
 
 /**
@@ -68,10 +76,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
 
   const openDashboard = async (view?: OnboardingView): Promise<void> => {
     const ws = primaryRoot();
-    if (ws === undefined) {
-      void window.showErrorMessage("ワークスペースを開いてください。");
-      return;
-    }
+    if (ws === undefined) return offerOpenFolder();
     const isCurrent = () => primaryRoot() === ws;
     if (!(await maybePromptSetup(context, ws, isCurrent)) && isCurrent()) {
       if (view === undefined) openDashboardPanel(context, ws);
@@ -86,14 +91,9 @@ export async function activate(context: ExtensionContext): Promise<void> {
 
     commands.registerCommand(SHOW_WHATS_NEW_COMMAND, () => openDashboard("whats-new")),
 
-    commands.registerCommand(OPEN_PLUGINS_COMMAND, () => openDashboard("plugins")),
-
     commands.registerCommand("andon.setup", (requestedRoot?: unknown) => {
       const ws = requestedRoot === undefined ? primaryRoot() : requestedRoot;
-      if (ws === undefined) {
-        void window.showErrorMessage("ワークスペースを開いてください。");
-        return;
-      }
+      if (ws === undefined) return offerOpenFolder();
       if (
         typeof ws !== "string" ||
         !workspace.workspaceFolders?.some((folder) => folder.uri.fsPath === ws)
@@ -104,31 +104,9 @@ export async function activate(context: ExtensionContext): Promise<void> {
       void openSetupPanel(context, ws);
     }),
 
-    commands.registerCommand("andon.installWorkflows", (requestedRoot?: unknown) => {
-      const ws = requestedRoot === undefined ? primaryRoot() : requestedRoot;
-      if (ws === undefined) {
-        void window.showErrorMessage("ワークスペースを開いてください。");
-        return;
-      }
-      if (
-        typeof ws !== "string" ||
-        !workspace.workspaceFolders?.some((folder) => folder.uri.fsPath === ws)
-      ) {
-        void window.showErrorMessage("インストール対象のワークスペースを開き直してください。");
-        return;
-      }
-      if (!workspace.isTrusted) {
-        void window.showErrorMessage(
-          "ワークスペースを信頼してから、ワークフローをインストールしてください。",
-        );
-        return;
-      }
-      void openWorkflowsInstallPanel(context, ws);
-    }),
-
     commands.registerCommand("andon.registerMcp", async () => {
       const ws = primaryRoot();
-      if (ws === undefined) return;
+      if (ws === undefined) return offerOpenFolder();
       if (!workspace.isTrusted) {
         void window.showErrorMessage("ワークスペースを信頼してから登録してください。");
         return;
@@ -155,10 +133,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
 
     commands.registerCommand(UPDATE_WORKFLOWS_COMMAND, (requestedRoot?: unknown) => {
       const ws = requestedRoot === undefined ? primaryRoot() : requestedRoot;
-      if (ws === undefined) {
-        void window.showErrorMessage("ワークスペースを開いてください。");
-        return;
-      }
+      if (ws === undefined) return offerOpenFolder();
       if (
         typeof ws !== "string" ||
         !workspace.workspaceFolders?.some((folder) => folder.uri.fsPath === ws)
@@ -180,7 +155,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
 
   void announceOnboarding(context).catch((error: unknown) => {
     // Onboarding is an aid; storage trouble must not stop activation.
-    console.warn("Andon: オンボーディングの状態を初期化できませんでした。", error);
+    console.warn("AI-DLC Guide: オンボーディングの状態を初期化できませんでした。", error);
   });
 
   let refreshingRoot: string | undefined;
@@ -211,7 +186,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
     if (!isCurrent() || !workspace.isTrusted) return;
     if (registration.updated)
       void window.showInformationMessage(
-        "Andon: 登録済みの文書参照連携を更新しました。AI セッションを再起動してください。",
+        "AI-DLC Guide: 登録済みの文書参照連携を更新しました。AI セッションを再起動してください。",
       );
     const setup = await inspectSetup(context, root);
     if (isCurrent() && !needsSetup(setup) && workspace.isTrusted)
@@ -219,7 +194,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
   };
   const initialize = () => {
     void initializeRoot().catch((error) => {
-      void window.showErrorMessage(`Andon の起動に失敗しました: ${String(error)}`);
+      void window.showErrorMessage(`AI-DLC Guide の起動に失敗しました: ${String(error)}`);
     });
   };
   context.subscriptions.push(

@@ -5,11 +5,9 @@
  * Usage:
  *   bun scripts/release-metadata.ts <extension version> <output file>
  *
- * The extension's update dialog reads it before installing a new Guide: when
- * the new Guide supports another aidlc-workflows release, the current project
- * stays blocked until it is updated, so the person is told before choosing
- * (docs/maintenance/version-gate-design.md). The release job runs this from
- * the commit it packaged, so the value is the one inside that VSIX.
+ * Keep this asset for older GitHub installations that check compatibility
+ * before moving to a new release. The current extension uses the editor's
+ * built-in extension manager.
  */
 import { writeFileSync } from "node:fs";
 import { WORKFLOWS_TARGET_VERSION } from "../packages/shared-types/src/index.ts";

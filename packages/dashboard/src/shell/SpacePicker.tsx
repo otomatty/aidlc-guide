@@ -78,6 +78,7 @@ export function SpacePicker() {
         type="button"
         variant="outline"
         className="max-w-full"
+        title={active ?? undefined}
         aria-label={`Space: ${active ?? "読み込み中"}`}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -86,7 +87,7 @@ export function SpacePicker() {
           setOpen(true);
         }}
       >
-        <span className="truncate font-medium">Space: {active ?? "…"}</span>
+        <span className="truncate leading-normal font-medium">Space: {active ?? "…"}</span>
         <ChevronDownIcon data-icon="inline-end" className="text-muted-foreground" />
       </Button>
       <Dialog

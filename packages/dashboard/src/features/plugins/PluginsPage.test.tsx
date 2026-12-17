@@ -100,6 +100,18 @@ describe("PluginsPanel", () => {
     ).toBeNull();
   });
 
+  it("returns one level at a time with Escape and identifies each view on focus", async () => {
+    view();
+    await userEvent.click(screen.getByRole("button", { name: /focus の詳細/ }));
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: /focus.*試験版/ }));
+    expect(screen.getAllByRole("button", { name: /に戻る/ })).toHaveLength(1);
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByTestId("plugin-detail-focus")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("heading", { name: "プラグイン" }));
+    expect(screen.getByRole("button", { name: "設定に戻る" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "一覧に戻る" })).toBeNull();
+  });
+
   it("shows what changes before anything is installed", async () => {
     view();
     await userEvent.click(screen.getByRole("button", { name: /focus の詳細/ }));
@@ -145,7 +157,8 @@ describe("PluginsPanel", () => {
       within(detail).getByText("/aidlc --scope focus-flow <チケット番号> <要約>"),
     ).toBeDefined();
 
-    await userEvent.click(within(detail).getByRole("button", { name: "一覧に戻る" }));
+    expect(screen.queryByRole("button", { name: "設定に戻る" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "一覧に戻る" }));
     expect(screen.queryByTestId("plugin-detail-focus")).toBeNull();
     expect(screen.getByTestId("plugin-card-focus")).toBeDefined();
   });
@@ -325,7 +338,7 @@ describe("PluginsPanel in the IDE", () => {
             met: false,
             label: "Claude Code（.claude）で AI-DLC を使っている",
             detail: "セットアップの「ツールを追加」で Claude Code を追加してください。",
-            action: "open-workflows-install",
+            action: "open-workflows-setup",
           },
         ],
       },
@@ -335,8 +348,14 @@ describe("PluginsPanel in the IDE", () => {
       (within(detail).getByRole("button", { name: "導入する" }) as HTMLButtonElement).disabled,
     ).toBe(true);
     const needs = within(detail).getByTestId("plugin-requirements");
+    const actions = within(detail).getByTestId("plugin-actions");
+    expect(actions.textContent).toContain(
+      "セットアップの「ツールを追加」で Claude Code を追加してください。",
+    );
+    await userEvent.click(within(actions).getByRole("button", { name: "必要なものを確認" }));
+    expect(document.activeElement).toBe(needs);
     expect(needs.textContent).toContain("✖");
     await userEvent.click(within(needs).getByRole("button", { name: "開く" }));
-    expect(postMessage).toHaveBeenCalledWith({ type: "open-workflows-install" });
+    expect(postMessage).toHaveBeenCalledWith({ type: "open-workflows-setup" });
   });
 });

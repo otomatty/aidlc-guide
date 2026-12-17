@@ -11,9 +11,10 @@ describe("WHATS_NEW", () => {
     expect(WHATS_NEW.length).toBeGreaterThan(0);
   });
 
-  it("announces the plugins page with a way to open it", () => {
+  it("guides existing plugin users through Settings", () => {
     const entry = WHATS_NEW.find((item) => item.id === "plugins-page");
-    expect(entry?.action?.target).toBe("plugins");
+    expect(entry?.action).toEqual({ label: "設定を開く", target: "settings" });
+    expect(entry?.body).toContain("「設定」");
   });
 
   it("uses unique kebab-case ids", () => {

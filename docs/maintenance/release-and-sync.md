@@ -5,7 +5,9 @@
 
 ## リリース（CI/CD）
 
-`main` にマージすると [`.github/workflows/release.yml`](../../.github/workflows/release.yml) が走り、VSIX をビルドして GitHub Releases に添付します。手動作業はありません。VSIX の隣には、その VSIX が対応する aidlc-workflows のバージョンを記録した `andon-for-aidlc-release.json`（`scripts/release-metadata.ts` が生成）も添付します。拡張の更新確認はこのファイルを読み、対応版が変わる場合は「更新後はプロジェクトの更新が必要」と先に知らせます（[バージョン確認の設計](version-gate-design.md)）。
+Marketplace への掲載は、[発行元の確認・VSIX の検査・公開手順](marketplace.md)を参照してください。
+
+`main` にマージすると [`.github/workflows/release.yml`](../../.github/workflows/release.yml) が走り、VSIX をビルドして GitHub Releases に添付します。手動作業はありません。VSIX の隣には、その VSIX が対応する aidlc-workflows のバージョンを記録した `andon-for-aidlc-release.json`（`scripts/release-metadata.ts` が生成）も添付します。旧版の AI-DLC Guide はこのファイルから対応版の変更を確認します。現行版では拡張機能の更新をエディターに任せ、プロジェクトを開いたときに[対応版を確認](version-gate-design.md)します。
 
 **`main` へのマージは既定でリリースされます。** [`.github/workflows/bump-extension-version.yml`](../../.github/workflows/bump-extension-version.yml) がマージ後にバージョンを上げ、そのコミットから Release を出します。ラベルは「リリースするかどうか」ではなく**上げ幅**を選ぶものです。
 
@@ -82,7 +84,7 @@ jq '.version="0.2.1"' packages/vscode-extension/package.json > tmp && mv tmp pac
 - 「はじめに」の文案: `packages/dashboard/src/features/onboarding/content/welcome.ts`
 - 「はじめに」のスクリーンショット: `docs/introducing/images/`。撮り直したら、`welcome.ts` の撮影日 `CAPTURED_ON` も更新します
 
-「更新を確認」の確認画面には、新しい版の GitHub Release の自動生成ノートから PR タイトルを表示します。PR タイトルは利用者が読む前提で書いてください。Release の本文の先頭に手で箇条書きを書き足した場合は、それを先に表示します。
+GitHub Release の自動生成ノートには PR タイトルが載ります。利用者向けに、何がどう変わるかが伝わるタイトルを付けてください。
 
 ## 公式リリースの同期
 
@@ -121,7 +123,7 @@ docs と両シェルの同期後、map の説明本文を確認してから `bun
 
 Doctor の対応版は [doctor-compatibility.json](../../packages/vscode-extension/data/doctor-compatibility.json) から導出します。導入対象には 3 OS 各 9 ケースの実採取が必要です。通常・警告・異常をコピー版とネイティブ版で確認し、コピー版では Bun の PATH 案内、JSON に出ない追加警告、Kiro の provider 診断も確認します。出荷検査は、採取物のハッシュと全診断行の解析・日本語訳も検証し、未訳が残れば失敗します。旧 2.8.x の組み立てた例は legacy として区別し、新版の証跡には流用しません。
 
-[doctor-contract.yml](../../.github/workflows/doctor-contract.yml) は公式タグから再採取します。上流の診断データと追加警告から期待値を作り、Andon の解析結果・件数・終了コード・訳と照合します。期待値を Andon の parser から生成しません。候補検査は、出所やハッシュの不一致、必須ケースの欠落、解析できない行、期待値との不一致を Blocking として表示します。依存ファイルの指紋の変化と未訳の診断・対処文は Review に表示し、どちらかに項目があれば doctor-contract は失敗します。`core/tools` の全 TypeScript / JSON を比較するため、採取ケースが通らない分岐の変更も要確認になります。版定数の値だけは別の版検査で確認します。
+[doctor-contract.yml](../../.github/workflows/doctor-contract.yml) は公式タグから再採取します。上流の診断データと追加警告から期待値を作り、AI-DLC Guide の解析結果・件数・終了コード・訳と照合します。期待値を AI-DLC Guide の parser から生成しません。候補検査は、出所やハッシュの不一致、必須ケースの欠落、解析できない行、期待値との不一致を Blocking として表示します。依存ファイルの指紋の変化と未訳の診断・対処文は Review に表示し、どちらかに項目があれば doctor-contract は失敗します。`core/tools` の全 TypeScript / JSON を比較するため、採取ケースが通らない分岐の変更も要確認になります。版定数の値だけは別の版検査で確認します。
 
 採取物（artifact）を手元に取得できない環境では、作業ブランチで [doctor-record.yml](../../.github/workflows/doctor-record.yml) を手動実行します。doctor-contract で採取したあと、`record` ジョブが `record-doctor-candidate.ts --all-platforms` で検査・登録し、そのブランチにコミットします。3 OS すべての採取物がそろわない場合は登録しません。依存ファイルの差分と採取結果を確認済みなら、手動実行の入力 `accept_dependency_review` を有効にしてください。既定値は false です。main では動かず、書き込み権限はこのジョブだけが持ちます。上流の実行ファイルは動かしません。
 

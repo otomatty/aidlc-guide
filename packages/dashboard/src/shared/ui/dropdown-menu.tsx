@@ -101,40 +101,25 @@ function DropdownMenuLabel({ className, ...props }: Omit<ComponentPropsWithRef<"
   );
 }
 
-const ITEM_VARIANTS = {
-  default: {
-    item: "gap-1.5 px-1.5 py-1 text-sm",
-    label: "flex min-w-0 flex-1 items-center gap-1.5",
-  },
-  tile: {
-    item: "h-auto min-h-20 w-full px-1 py-2 text-xs font-medium whitespace-normal aria-[current=page]:bg-(--mantine-color-default-hover)",
-    label: "flex flex-col items-center justify-center gap-1 text-center",
-  },
-} as const;
-
 /**
  * One menu entry. `render={<a href=… />}` makes it a link; every other prop
  * lands on the item.
  */
 function DropdownMenuItem({
   className,
-  variant = "default",
   render,
   ...props
 }: Omit<ComponentPropsWithRef<"button">, "color"> & {
-  variant?: keyof typeof ITEM_VARIANTS;
   render?: ReactElement<Record<string, unknown>, "a">;
 }) {
-  const styles = ITEM_VARIANTS[variant];
   const shared = {
     "data-slot": "dropdown-menu-item",
-    "data-variant": variant,
     className: cn(
       "rounded-sm [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-      styles.item,
+      "gap-1.5 px-1.5 py-1 text-sm",
       className,
     ),
-    classNames: { itemLabel: styles.label },
+    classNames: { itemLabel: "flex min-w-0 flex-1 items-center gap-2" },
   };
   if (render === undefined) return <Menu.Item {...shared} {...props} />;
   const { ref: _ref, ...rest } = props;

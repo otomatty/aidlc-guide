@@ -33,7 +33,7 @@ describe("StatusChip (US-18 / BR-UI-2)", () => {
     expect(STATUS_PRESENTATION.revising).toEqual({
       token: "--color-status-revising",
       symbol: "◑",
-      label: "revising",
+      label: "修正中",
     });
   });
 });

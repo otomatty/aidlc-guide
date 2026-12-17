@@ -52,9 +52,12 @@ export class EditorController {
     }
   }
   setItems(items: CustomizationItem[]) {
-    if (!this.view.catalog) return;
+    // Use the same, most recently fetched capabilities as the form. Merging
+    // concurrent revisions is still required before the edits can be saved.
+    const { catalog, remote } = this.view;
+    if (!catalog || !(remote ?? catalog).capabilities.canApply) return;
     this.generation++;
-    const dirty = itemChanges(this.view.catalog.items, items).length > 0;
+    const dirty = itemChanges(catalog.items, items).length > 0;
     this.publish({
       items,
       status: this.view.remote ? "conflict" : dirty ? "dirty" : "saved",
@@ -110,7 +113,25 @@ export class EditorController {
     const generation = this.generation;
     const catalog = await this.api.catalog(this.view.catalog.spaceId);
     if (generation !== this.generation || this.disposed) return;
-    if (catalog.configurationRevision === this.view.catalog.configurationRevision) return;
+    if (catalog.configurationRevision === this.view.catalog.configurationRevision) {
+      // The local engine can change without a change to any project file.
+      const previous = this.view.catalog.capabilities;
+      const next = catalog.capabilities;
+      if (
+        previous.canApply !== next.canApply ||
+        previous.canExportPlugin !== next.canExportPlugin ||
+        previous.available !== next.available ||
+        previous.reason !== next.reason ||
+        this.view.remote
+      ) {
+        this.publish({
+          catalog,
+          remote: null,
+          status: this.view.dirtyIds.length ? "dirty" : "saved",
+        });
+      }
+      return;
+    }
     if (this.view.dirtyIds.length) this.publish({ remote: catalog, status: "conflict" });
     else
       this.publish({ catalog, items: catalog.items, remote: null, status: "saved", error: null });

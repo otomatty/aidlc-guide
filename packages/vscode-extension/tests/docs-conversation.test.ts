@@ -8,88 +8,58 @@ import {
   type DocsConversationState,
 } from "../src/docs-conversation.ts";
 
-function mockGlobalState() {
-  const store = new Map<string, unknown>();
-  const update = vi.fn(async (key: string, value: unknown) => {
-    store.set(key, value);
-  });
-  const workspaceStateUpdate = vi.fn(async () => undefined);
+const ROOT = "/projects/a";
+function mockWorkspace(store = new Map<string, unknown>()) {
+  const update = vi.fn(async (key: string, value: unknown) => { store.set(key, value); });
   const context = {
-    globalState: {
-      get: <T>(key: string) => store.get(key) as T | undefined,
-      update,
-      keys: () => [...store.keys()],
-      setKeysForSync: () => undefined,
-    },
-    workspaceState: {
-      get: vi.fn(),
-      update: workspaceStateUpdate,
-      keys: () => [],
-      setKeysForSync: () => undefined,
-    },
+    workspaceState: { get: (key: string) => store.get(key), update, keys: () => [...store.keys()] },
+    globalState: { get: vi.fn(() => ({ draft: "legacy private text", turns: [] })), update: vi.fn() },
   } as unknown as ExtensionContext;
-  return { context, update, workspaceStateUpdate, store };
+  return { context, store };
 }
 
-describe("docs conversation globalState persistence", () => {
-  it("saves turns to globalState and restores them", async () => {
-    const { context } = mockGlobalState();
-    const state: DocsConversationState = {
-      turns: [{ id: "t1", question: "q", answer: "a", citations: [] }],
-      draft: "",
-    };
-    await saveDocsConversation(context, state);
-    expect(loadDocsConversation(context)).toEqual(state);
+describe("docs conversation workspace persistence", () => {
+  const state: DocsConversationState = {
+    turns: [{ id: "t1", question: "q", answer: "a", citations: [] }],
+    draft: "partial question",
+  };
+  const empty = { turns: [], draft: "" };
+
+  it("restores only inside the same workspace and project folder, including after reopening", async () => {
+    const { context, store } = mockWorkspace();
+    await saveDocsConversation(context, ROOT, state);
+    expect(loadDocsConversation(mockWorkspace(store).context, ROOT)).toEqual(state);
+    expect(loadDocsConversation(mockWorkspace().context, ROOT)).toEqual(empty);
+    expect(loadDocsConversation(context, "/projects/b")).toEqual(empty);
+    await saveDocsConversation(context, "/projects/b", { turns: [], draft: "other" });
+    await saveDocsConversation(context, ROOT, empty);
+    expect(loadDocsConversation(context, "/projects/b").draft).toBe("other");
+    expect(loadDocsConversation(context, ROOT)).toEqual(empty);
   });
 
-  it("saves draft to globalState and restores it", async () => {
-    const { context } = mockGlobalState();
-    await saveDocsConversation(context, { turns: [], draft: "draft-text" });
-    expect(loadDocsConversation(context).draft).toBe("draft-text");
-  });
-
-  it("restores turns and draft after a simulated close", async () => {
-    const shared = new Map<string, unknown>();
-    const make = () =>
-      ({
-        globalState: {
-          get: <T>(key: string) => shared.get(key) as T | undefined,
-          update: async (key: string, value: unknown) => {
-            shared.set(key, value);
-          },
-          keys: () => [...shared.keys()],
-          setKeysForSync: () => undefined,
-        },
-      }) as unknown as ExtensionContext;
-    const state: DocsConversationState = {
-      turns: [{ id: "t1", question: "q", answer: "a", citations: [] }],
-      draft: "x",
-    };
-    await saveDocsConversation(make(), state);
-    expect(loadDocsConversation(make())).toEqual(state);
-  });
-
-  it("does not write workspaceState or create workspace files", async () => {
-    const { context, workspaceStateUpdate, update } = mockGlobalState();
-    await saveDocsConversation(context, { turns: [], draft: "" });
-    expect(workspaceStateUpdate).not.toHaveBeenCalled();
-    expect(update).toHaveBeenCalledWith(DOCS_CONVERSATION_KEY, expect.any(Object));
+  it("never imports, overwrites or deletes the legacy shared thread", async () => {
+    const { context } = mockWorkspace();
+    expect(loadDocsConversation(context, ROOT)).toEqual(empty);
+    await saveDocsConversation(context, ROOT, state);
+    expect(context.workspaceState.update).toHaveBeenCalledWith(`${DOCS_CONVERSATION_KEY}:${ROOT}`, state);
+    expect(context.globalState.get).not.toHaveBeenCalled();
+    expect(context.globalState.update).not.toHaveBeenCalled();
   });
 
   it("keeps more than 8 turns in the restored list", async () => {
-    const { context } = mockGlobalState();
+    const { context } = mockWorkspace();
     const turns = Array.from({ length: 12 }, (_, index) => ({
       id: `t${index + 1}`,
       question: `q${index + 1}`,
       answer: `a${index + 1}`,
       citations: [] as DocsConversationState["turns"][number]["citations"],
     }));
-    await saveDocsConversation(context, { turns, draft: "" });
-    expect(loadDocsConversation(context).turns).toHaveLength(12);
+    await saveDocsConversation(context, ROOT, { turns, draft: "" });
+    expect(loadDocsConversation(context, ROOT).turns).toHaveLength(12);
   });
 
   it("keeps each turn's locale and target so a refresh asks the original question", async () => {
-    const { context } = mockGlobalState();
+    const { context } = mockWorkspace();
     const state: DocsConversationState = {
       turns: [
         {
@@ -103,13 +73,13 @@ describe("docs conversation globalState persistence", () => {
       ],
       draft: "",
     };
-    await saveDocsConversation(context, state);
-    expect(loadDocsConversation(context)).toEqual(state);
+    await saveDocsConversation(context, ROOT, state);
+    expect(loadDocsConversation(context, ROOT)).toEqual(state);
   });
 
   it("keeps a customize turn's mode but never its proposal", async () => {
-    const { context } = mockGlobalState();
-    await saveDocsConversation(context, {
+    const { context } = mockWorkspace();
+    await saveDocsConversation(context, ROOT, {
       turns: [
         {
           id: "t1",
@@ -122,10 +92,10 @@ describe("docs conversation globalState persistence", () => {
       ],
       draft: "",
     });
-    expect(loadDocsConversation(context).turns).toEqual([
+    expect(loadDocsConversation(context, ROOT).turns).toEqual([
       { id: "t1", question: "q", answer: "a", citations: [], mode: "customize" },
     ]);
-    expect(parseDocsConversation({ turns: [{ ...loadDocsConversation(context).turns[0], mode: "x" }] }).turns).toEqual([]);
+    expect(parseDocsConversation({ turns: [{ ...loadDocsConversation(context, ROOT).turns[0], mode: "x" }] }).turns).toEqual([]);
   });
 
   it("drops turns whose locale or target is malformed", () => {
@@ -142,7 +112,7 @@ describe("docs conversation globalState persistence", () => {
   });
 
   it("returns an empty conversation when nothing is stored", () => {
-    const { context } = mockGlobalState();
-    expect(loadDocsConversation(context)).toEqual({ turns: [], draft: "" });
+    const { context } = mockWorkspace();
+    expect(loadDocsConversation(context, ROOT)).toEqual({ turns: [], draft: "" });
   });
 });

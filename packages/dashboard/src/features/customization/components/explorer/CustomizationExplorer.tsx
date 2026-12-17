@@ -21,6 +21,9 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsPanel, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import "@/features/customization/customization-map.css";
+import { ScopeDescription } from "../editor/ScopeDescription";
+import { StageDescription } from "../editor/StageDescription";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ItemEditor, TextControl } from "@/features/customization/components/editor/ItemEditor";
 import {
   CATEGORIES,
@@ -46,12 +49,12 @@ import {
 } from "@/features/customization/utils/workflow-model";
 
 const DESCRIPTIONS: Record<Category, string> = {
-  scopes: "どのステージを走らせるかを決めます。標準スコープを複製して、自分のスコープを作れます。",
-  stages: "フェーズ順に並ぶ作業の単位。スコープごとの実行ステージを確認できます。",
-  agents: "担当する。ステージごとに主担当1名、協働0〜複数、レビュー担当0〜1名。",
-  quality: "検査する。承認ゲートや書き込み時に自動で確認します。",
-  rules: "従う。org → team → project → phase の順に積み重なり、全ステージが読みます。",
-  knowledge: "参照する。担当エージェントが読む資料と文書原本。",
+  scopes: "実行するステージの組み合わせです。作業の種類によって、どの工程を進めるかが変わります。",
+  stages: "フェーズごとに進める工程です。スコープごとの違いを確認できます。",
+  agents: "各ステージの主担当と、必要に応じて参加する協働・レビュー担当を確認できます。",
+  quality: "承認ゲートやファイルへの書き込み時に、自動で実施するチェックです。",
+  rules: "組織、チーム、プロジェクト、フェーズの順に適用される作業のルールです。",
+  knowledge: "担当エージェントが参照する資料と、その元になった文書です。",
   plugins: "自作したスコープやステージを保存する場所。",
 };
 function CategoryIcon({ category }: { category: Category }) {
@@ -308,6 +311,64 @@ function ScopeMatrix({ items }: { items: CustomizationItem[] }) {
     </>
   );
 }
+/** Show the actual stored text, selectable and readable without disabled form fields. */
+function ItemSource({
+  item,
+  onOpenReference,
+}: {
+  item: CustomizationItem;
+  onOpenReference: () => void;
+}) {
+  const source = (
+    <pre
+      data-testid="customization-source"
+      className="max-w-full select-text text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere"
+    >
+      {item.content || "本文はありません。"}
+    </pre>
+  );
+  const description =
+    item.kind === "scope" ? (
+      <ScopeDescription item={item} disabled onChange={() => {}} />
+    ) : item.kind === "stage" ? (
+      <StageDescription
+        item={item}
+        disabled
+        onChange={() => {}}
+        onOpenReference={onOpenReference}
+      />
+    ) : null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardDescription>{KIND_LABELS[item.kind]}</CardDescription>
+        <CardTitle>{item.title}</CardTitle>
+        {item.source ? (
+          <CardDescription className="wrap-anywhere">{item.source.relativePath}</CardDescription>
+        ) : null}
+      </CardHeader>
+      <CardContent>
+        {item.binary ? (
+          <p>
+            {item.target?.filename ?? item.title}（{item.binary.bytes.toLocaleString("ja-JP")}{" "}
+            バイト）
+          </p>
+        ) : description ? (
+          <div className="flex min-w-0 flex-col gap-4">
+            {description}
+            <Collapsible>
+              <CollapsibleTrigger variant="disclosure">設定の原文</CollapsibleTrigger>
+              <CollapsibleContent>{source}</CollapsibleContent>
+            </Collapsible>
+          </div>
+        ) : (
+          source
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export function CustomizationExplorer({
   items,
   plugin = "all",
@@ -315,6 +376,7 @@ export function CustomizationExplorer({
   category,
   selected,
   changed,
+  readOnly = false,
   disabled,
   diagnostics,
   onCategory,
@@ -329,6 +391,7 @@ export function CustomizationExplorer({
   category: Category | null;
   selected?: CustomizationItem;
   changed: string[];
+  readOnly?: boolean;
   disabled: boolean;
   diagnostics: CustomizationDiagnostic[];
   onCategory: (category: Category | null) => void;
@@ -455,18 +518,21 @@ export function CustomizationExplorer({
       setError(cause instanceof Error ? cause.message : "作成できませんでした。");
     }
   };
-  const editor = (item: CustomizationItem) => (
-    <ItemEditor
-      key={item.id}
-      item={item}
-      items={items}
-      disabled={disabled}
-      diagnostics={diagnostics}
-      onChange={edit}
-      onRemove={() => onRemove(item)}
-      onOpenReference={() => setDrawerId(null)}
-    />
-  );
+  const editor = (item: CustomizationItem) =>
+    readOnly ? (
+      <ItemSource key={item.id} item={item} onOpenReference={() => setDrawerId(null)} />
+    ) : (
+      <ItemEditor
+        key={item.id}
+        item={item}
+        items={items}
+        disabled={disabled}
+        diagnostics={diagnostics}
+        onChange={edit}
+        onRemove={() => onRemove(item)}
+        onOpenReference={() => setDrawerId(null)}
+      />
+    );
   const categoryCard = (value: Category) => {
     const entries = contextItems.filter(
       (item) => categoryOf(item.kind) === value && !item.target?.contributionTo,
@@ -587,12 +653,16 @@ export function CustomizationExplorer({
           <>
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <TextControl
-                  label="スコープ名"
-                  value={selected.title}
-                  disabled={disabled || isStandard(selected)}
-                  onChange={(title) => onItems(renameScope(items, selected, title))}
-                />
+                {readOnly ? (
+                  <h2 className="text-section-title font-bold">{selected.title}</h2>
+                ) : (
+                  <TextControl
+                    label="スコープ名"
+                    value={selected.title}
+                    disabled={disabled || isStandard(selected)}
+                    onChange={(title) => onItems(renameScope(items, selected, title))}
+                  />
+                )}
                 <p className="mt-2 text-xs text-muted-foreground">
                   ベース: {textField(selected.content, "baseScope") || "標準定義"} · 所有:{" "}
                   {selected.pluginId ?? "標準"} ·{" "}
@@ -603,22 +673,24 @@ export function CustomizationExplorer({
                   ステージを実行
                 </p>
               </div>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  disabled={disabled}
-                  onClick={() => start("scope", selected)}
-                >
-                  複製
-                </Button>
-                {!isStandard(selected) ? (
-                  <Button variant="ghost" disabled={disabled} onClick={() => onRemove(selected)}>
-                    削除
+              {!readOnly ? (
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    disabled={disabled}
+                    onClick={() => start("scope", selected)}
+                  >
+                    複製
                   </Button>
-                ) : null}
-              </div>
+                  {!isStandard(selected) ? (
+                    <Button variant="ghost" disabled={disabled} onClick={() => onRemove(selected)}>
+                      削除
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
-            {isStandard(selected) ? (
+            {!readOnly && isStandard(selected) ? (
               <p className="text-sm text-muted-foreground">
                 標準スコープは閲覧のみです。「複製」で自分のスコープにしてから編集できます。
               </p>
@@ -636,7 +708,7 @@ export function CustomizationExplorer({
                   <section key={value} className="flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="font-medium">{phaseLabel(value)}</h3>
-                      {value !== "initialization" && !isStandard(selected) ? (
+                      {!readOnly && value !== "initialization" && !isStandard(selected) ? (
                         <Button
                           variant="ghost"
                           disabled={disabled}
@@ -680,22 +752,30 @@ export function CustomizationExplorer({
                                 }}
                               >
                                 <td className="p-2">
-                                  <Checkbox
-                                    aria-label={`${stage.runtimeId} を実行`}
-                                    checked={runsStage(stage, selected.runtimeId ?? "", items)}
-                                    disabled={
-                                      disabled ||
-                                      isStandard(selected) ||
-                                      value === "initialization" ||
-                                      (stage.owner !== "core" &&
-                                        stage.pluginId !== selected.pluginId)
-                                    }
-                                    onCheckedChange={(checked) =>
-                                      onItems(
-                                        setMembership(items, selected, stage, Boolean(checked)),
-                                      )
-                                    }
-                                  />
+                                  {readOnly ? (
+                                    runsStage(stage, selected.runtimeId ?? "", items) ? (
+                                      "実行"
+                                    ) : (
+                                      "スキップ"
+                                    )
+                                  ) : (
+                                    <Checkbox
+                                      aria-label={`${stage.runtimeId} を実行`}
+                                      checked={runsStage(stage, selected.runtimeId ?? "", items)}
+                                      disabled={
+                                        disabled ||
+                                        isStandard(selected) ||
+                                        value === "initialization" ||
+                                        (stage.owner !== "core" &&
+                                          stage.pluginId !== selected.pluginId)
+                                      }
+                                      onCheckedChange={(checked) =>
+                                        onItems(
+                                          setMembership(items, selected, stage, Boolean(checked)),
+                                        )
+                                      }
+                                    />
+                                  )}
                                 </td>
                                 <td className="p-2">
                                   <Button variant="link" onClick={() => setDrawerId(stage.id)}>
@@ -728,23 +808,25 @@ export function CustomizationExplorer({
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-section-title font-bold">{categoryLabel}</h2>
-            <div className="flex flex-wrap gap-2">
-              {category === "knowledge" ? (
-                <Button variant="outline" disabled={disabled} onClick={onDocument}>
-                  文書を追加
+            {!readOnly ? (
+              <div className="flex flex-wrap gap-2">
+                {category === "knowledge" ? (
+                  <Button variant="outline" disabled={disabled} onClick={onDocument}>
+                    文書を追加
+                  </Button>
+                ) : null}
+                <Button
+                  disabled={disabled}
+                  onClick={() =>
+                    start(
+                      CATEGORIES.find((entry) => entry.id === category)?.kinds[0] ?? "rule-section",
+                    )
+                  }
+                >
+                  ＋ 追加
                 </Button>
-              ) : null}
-              <Button
-                disabled={disabled}
-                onClick={() =>
-                  start(
-                    CATEGORIES.find((entry) => entry.id === category)?.kinds[0] ?? "rule-section",
-                  )
-                }
-              >
-                ＋ 追加
-              </Button>
-            </div>
+              </div>
+            ) : null}
           </div>
           <p className="text-sm text-muted-foreground">{DESCRIPTIONS[category]}</p>
           <Tabs value={filter} onValueChange={(value) => setFilter(String(value))}>
@@ -820,7 +902,7 @@ export function CustomizationExplorer({
               </section>
             ) : null;
           })}
-          {category === "scopes" ? (
+          {!readOnly && category === "scopes" ? (
             <Button
               variant="dashed"
               className="h-20"
@@ -851,7 +933,7 @@ export function CustomizationExplorer({
         </DialogContent>
       </Dialog>
       <Dialog
-        open={creating !== null}
+        open={!readOnly && creating !== null}
         onOpenChange={(open) => {
           if (!open) setCreating(null);
         }}

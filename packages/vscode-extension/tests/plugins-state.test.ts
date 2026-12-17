@@ -177,7 +177,7 @@ describe("pluginPrerequisites", () => {
     expect(prerequisites.find((item) => item.id === "idle-workflows")?.detail).toContain(
       "default/260102-b",
     );
-    expect(prerequisites.find((item) => item.id === "claude")?.action).toBe("open-workflows-install");
+    expect(prerequisites.find((item) => item.id === "claude")?.action).toBe("open-workflows-setup");
     expect(
       pluginPrerequisites({ ...ready, others: ["Cursor"] }).find((item) => item.id === "claude-only")
         ?.detail,

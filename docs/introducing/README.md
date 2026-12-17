@@ -1,4 +1,4 @@
-# Andonの紹介資料
+# AI-DLC Guide の紹介資料
 
 社内のConfluenceやチーム向け案内に使う本文と、拡張のオンボーディング用文案です。
 
@@ -22,43 +22,30 @@ Confluence Cloudでは画像をページへドラッグ＆ドロップするか�
 
 ## 短い紹介文
 
-> Andonは、AI-DLCの現在地・成果物・進め方をVS Code / Cursor内で確認できる拡張機能です。工程ごとの確認事項を読み、AIが作った文書を開き、内蔵ドキュメントで手順を調べられます。チーム向けの設定や、案件ごとの実行記録の振り返りにも利用できます。まずは一つの案件で、現在地と成果物を確認してみてください。
+> AI-DLC Guide は、AI-DLCの現在地・成果物・進め方をVS Code / Cursor内で確認できる拡張機能です。工程ごとの確認事項を読み、AIが作った文書を開き、内蔵ドキュメントで手順を調べられます。チーム向けの設定や、案件ごとの実行記録の振り返りにも利用できます。まずは一つの案件で、現在地と成果物を確認してみてください。
 
 ## 撮影記録
 
-- 撮影日：2026年10月30日
-- 実行環境：Linux 上の Chromium（Playwright）。
-- 画面の大きさ：幅 960×高さ 600、拡大率 1.6（画像は 1536×960）。
-- 表示方法：Dashboard を VS Code / Cursor の拡張の中と同じ表示にしています。
-  - 拡張の webview と同じやり取りを、このリポジトリに向けて起動した `api-core` へ中継します。
-  - これで、拡張の中だけで出る表示（成果物のプレビュー、「エディタで編集」、プラグインの導入ボタンなど）が出ます。
-  - 配色は、VS Code 標準の Light Modern テーマの値を `--vscode-*` 変数に設定しています。
-  - 文字は Inter と Noto Sans JP、等幅は JetBrains Mono を `--vscode-font-family`・`--vscode-editor-font-family` に設定しています（撮影環境の Linux に VS Code の既定フォントがないため）。
-- 表示対象：Andon自身の開発案件 `260720-aidlc-guide-prd` と同一スペースの記録。
-- バージョン確認：撮影した環境には aidlc のエンジンがないため、撮影用のサーバーでは確認を外しています。
-- プラグインの状態：拡張が送る状態は、`packages/vscode-extension/src/plugins-state.ts` の `pluginPrerequisites` で「Claude Code だけで AI-DLC を使い、focus は未導入」の場合を作っています。
-- セットアップ：`packages/vscode-extension/src/setup-html.ts` の `setupHtml` で「既存プロジェクトに参加し、このマシンにはまだ CLI がない」場合を描画しています。
-- 画像：スクリーンショットの PNG を可逆圧縮の WebP に変換。画面の合成・文字の差し替えはしていません。
-- 操作：閲覧のみ。質問の送信、設定の編集、インストール・更新、プラグインの導入、ワークフローの承認は行っていません。
+2026年12月16日、Linux のデスクトップ版 VS Code 1.151.0 にローカルでビルドした VSIX をインストールし、拡張の画面をウィンドウごと撮影しました。表示領域は 1536 × 960 ピクセルです。図1・3 は Dark Modern（`window.zoomLevel` は 0.7）、ほかは Light Modern（同 1）です。
 
-| 図  | 画像                    | 撮影した操作・状態                                                        |
-| --- | ----------------------- | ------------------------------------------------------------------------- |
-| 1   | `01-workflow.webp`      | ステージ一覧で Ideation を開く。完了案件を表示                            |
-| 2   | `02-stage-guide.webp`   | ステージ一覧 → `intent-capture`。目的・入力・出力を表示                   |
-| 3   | `02b-artifact.webp`     | 同工程の出力 `intent-statement` を開き、プレビューまでスクロール          |
-| 4   | `03-documents.webp`     | 右上メニュー → ドキュメント。トップページ                                 |
-| 5   | `04-customization.webp` | 右上メニュー → カスタマイズ。対応エンジンが必要という案内を含む           |
-| 6   | `05-effectiveness.webp` | 右上メニュー → 効果測定。同一スペースの6案件のうち、State Version 8 の3案件を集計 |
-| 7   | `06-setup.webp`         | `Andon: Setup`。既存プロジェクトへの参加画面で「詳しく見る」を開く |
+- このリポジトリの AI-DLC 記録と設定を専用の作業フォルダーに複製し、既存の `260720-aidlc-guide-prd` と同じスペースの実行記録を表示しました。CLI は 2.12.0 です。
+- テスト用の VS Code プロファイルを使用しました。画像の合成や文字の差し替えはありません。質問の送信、ワークフローの承認、プラグインの導入は行っていません。
+- 効果測定の数値は例です。記録の有無に応じて指標ごとに集計対象が変わります。導入による改善幅を示すものではありません。
 
-`07-plugins.webp` は「はじめに」の「プラグイン」だけで使います。右上メニュー → プラグイン → focus の詳細を開き、導入状態と「何が変わるか」を表示しています。
-
-撮り直したときは同じファイル名で置き換え、この記録と `packages/dashboard/src/features/onboarding/content/welcome.ts` の撮影日 `CAPTURED_ON`・`note` を直してください。
-
-本文は、撮影画面と `packages/dashboard/src/shell/Header.tsx`、`packages/vscode-extension/src/setup-html.ts`、`docs/guides/customization.md`、`docs/guides/effectiveness.md`、`docs/guides/asking-aidlc.md` を照合しています。
+| 図 | 紹介資料・オンボーディングの画像 | Marketplace の PNG | 撮影した操作・状態 |
+| --- | --- | --- | --- |
+| 1 | `01-workflow.webp` | [workflow.png](../images/marketplace/workflow.png) | 完了した案件で Ideation を展開 |
+| 2 | `02-stage-guide.webp` | [stage.png](../images/marketplace/stage.png) | `intent-capture` の目的・出力・ゲート要求を表示 |
+| 3 | `02b-artifact.webp` | [artifact.png](../images/marketplace/artifact.png) | 出力から `intent-capture-questions.md` を開き、最初の質問と回答を表示 |
+| 4 | `03-documents.webp` | [docs.png](../images/marketplace/docs.png) | 「メニュー」→「ドキュメント」のトップページ |
+| 5 | `04-customization.webp` | — | カスタマイズで「閲覧のみ」とスコープを表示 |
+| 6 | `05-effectiveness.webp` | — | 効果測定で 6 案件のうち、指標ごとに記録の残る件数を表示 |
+| 7 | `06-setup.webp` | — | `AI-DLC Guide: Setup` で CLI・プロジェクトともに準備済みの状態 |
+| はじめにのみ | `07-plugins.webp` | — | 「設定」→「プラグインを管理」→「focus」。複数ツールのため導入できない状態と、変わるステージを表示 |
 
 ## 画像を更新するとき
 
-同じファイル名で差し替えると本文とオンボーディング文案の参照を維持できます。新しい画像のラベルと説明文が一致するか確認し、掲載日・表示データの注記も更新してください。
-
-撮影には紹介可能な案件を使い、チャット本文・認証情報・無関係なプロジェクトを写さないようにします。画像に数値を載せる場合は、実行記録の例なのか、比較条件をそろえて評価した結果なのかを明記します。
+1. 公開可能な案件で、機密情報や個人のパス、無関係なプロジェクト、チャット本文が写っていないことを確認します。
+2. 表の最初の4枚は `docs/images/marketplace/` に PNG で保存します。全8枚を同じ解像度の可逆圧縮 WebP に変換し、`docs/introducing/images/` の同名ファイルを更新します。セットアップ以外の7枚を拡張内でも使います。
+3. この記録と紹介本文、`packages/dashboard/src/features/onboarding/content/welcome.ts` の `CAPTURED_ON`、各画像の説明・代替テキストを確認します。解像度を変えたときは `SHOT_WIDTH` と `SHOT_HEIGHT` も合わせてください。
+4. [Marketplace 公開前の確認](../maintenance/marketplace.md)に従い、ビルドした VSIX の「はじめに」と GitHub 上の画像を確認します。

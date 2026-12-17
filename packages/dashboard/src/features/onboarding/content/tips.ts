@@ -6,10 +6,10 @@ import type { OnboardingArea } from "@andon/shared-types";
  */
 export const AREA_TIPS: Record<OnboardingArea, { text: string; guide?: string }> = {
   home: {
-    text: "左上の Space で作業スペース、その隣で表示する案件を選べます。「はじめに」と「更新情報」は、右上のメニューからいつでも開けます。",
+    text: "工程を選ぶと、承認前に確認することと成果物が開きます。案件は左上で切り替えられます。ドキュメントは右上のメニューから開けます。",
   },
   stage: {
-    text: "工程の目的・成果物・ゲート要求を確認できます。承認や修正の依頼は、AI-DLCを進めているチャットで伝えてください。",
+    text: "出力名を押すと成果物が開きます。「Open in Docs」で工程の解説を読めます。承認や修正の依頼は AI-DLC のチャットで伝えてください。",
     guide: "reading-workflow.md",
   },
   docs: {
@@ -17,7 +17,7 @@ export const AREA_TIPS: Record<OnboardingArea, { text: string; guide?: string }>
     guide: "asking-aidlc.md",
   },
   customization: {
-    text: "開発ルール・ナレッジ・工程・エージェント・品質チェックを、フォームで編集すると自動保存します。保存には、カスタマイズに対応したAI-DLC本体が必要です。",
+    text: "チームのルールや工程を確認できます。「閲覧のみ」のときは、項目を開くと設定の原文が読めます。",
     guide: "customization.md",
   },
   effectiveness: {

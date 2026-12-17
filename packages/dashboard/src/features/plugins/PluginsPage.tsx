@@ -231,6 +231,9 @@ function Prerequisites({
 }): ReactNode {
   return (
     <ul
+      id="plugin-requirements"
+      aria-label="必要なもの"
+      tabIndex={-1}
       data-testid="plugin-requirements"
       className="m-0 flex list-none flex-col overflow-hidden rounded-md border p-0 text-sm"
     >
@@ -295,6 +298,7 @@ function PluginActions({ plugin, host }: { plugin: BundledPlugin; host: PluginsH
             variant={action === "disable" ? "outline" : "default"}
             size="sm"
             disabled={!state.canAct}
+            aria-describedby={!state.canAct && unmet.length > 0 ? "plugin-blocker" : undefined}
             onClick={() => {
               host.clearResult();
               host.send({ type: "plugins-action", action, name: plugin.name });
@@ -307,10 +311,21 @@ function PluginActions({ plugin, host }: { plugin: BundledPlugin; host: PluginsH
               ファイルは残ります。もう一度有効にすると、すぐに使えます。
             </span>
           ) : null}
-          {!state.canAct && unmet.length > 0 ? (
-            <span className="text-xs text-muted-foreground">
-              必要なものがそろっていないため、操作できません（下の「必要なもの」）。
-            </span>
+          {!state.canAct && unmet[0] ? (
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 text-sm">
+              <p id="plugin-blocker" className="min-w-0 wrap-anywhere">
+                {unmet[0].detail || `「${unmet[0].label}」の条件を確認してください。`}
+              </p>
+              <Button
+                type="button"
+                size="sm"
+                variant="link"
+                className="px-0"
+                onClick={() => document.getElementById("plugin-requirements")?.focus()}
+              >
+                必要なものを確認
+              </Button>
+            </div>
           ) : null}
         </div>
       ) : (
@@ -379,29 +394,10 @@ function PluginActions({ plugin, host }: { plugin: BundledPlugin; host: PluginsH
   );
 }
 
-function PluginDetail({
-  plugin,
-  host,
-  onBack,
-}: {
-  plugin: BundledPlugin;
-  host: PluginsHost;
-  onBack: () => void;
-}): ReactNode {
+function PluginDetail({ plugin, host }: { plugin: BundledPlugin; host: PluginsHost }): ReactNode {
   return (
     <article data-testid={`plugin-detail-${plugin.name}`} className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <div>
-          <Button type="button" variant="ghost" size="sm" onClick={onBack}>
-            <ArrowLeftIcon data-icon="inline-start" />
-            一覧に戻る
-          </Button>
-        </div>
-        <h2 className="flex flex-wrap items-center gap-2 text-page-title font-bold">
-          <span>{plugin.title}</span>
-          <span className="font-mono text-xs text-muted-foreground">v{plugin.version}</span>
-          <StatusBadge plugin={plugin} />
-        </h2>
         <p className="text-sm">{plugin.tagline}</p>
         <p className="text-sm text-muted-foreground">{plugin.summary}</p>
       </div>
@@ -517,27 +513,49 @@ export function PluginsPanel({
   const host = usePluginsHost();
   const [open, setOpen] = useState<string | null>(null);
   const selected = catalog.plugins.find((plugin) => plugin.name === open) ?? null;
+  const goBack = () => {
+    if (selected) setOpen(null);
+    else dispatch({ type: "plugins", open: false });
+  };
   return (
     <PanelShell
       headingId="plugins-heading"
-      title="プラグイン"
+      focusKey={selected?.name}
+      title={
+        selected ? (
+          <>
+            <span>{selected.title}</span>
+            <span className="font-mono text-xs text-muted-foreground">v{selected.version}</span>
+            <StatusBadge plugin={selected} />
+          </>
+        ) : (
+          "プラグイン"
+        )
+      }
       headingFont="body"
       testId="plugins-panel"
-      returnFocusSelector='[data-testid="header-menu-trigger"]'
-      onClose={() => dispatch({ type: "plugins", open: false })}
+      leading={
+        <Button variant="ghost" size="sm" type="button" onClick={goBack}>
+          <ArrowLeftIcon />
+          {selected ? "一覧に戻る" : "設定に戻る"}
+        </Button>
+      }
+      onClose={goBack}
     >
       <PanelBody>
-        <div className="flex flex-wrap items-center gap-x-1 text-sm">
-          <p>AI-DLC に、決まった進め方を追加します。</p>
-          <Button
-            type="button"
-            variant="link"
-            size="sm"
-            onClick={() => dispatch({ type: "customization", open: true })}
-          >
-            自分で作る場合はカスタマイズへ
-          </Button>
-        </div>
+        {!selected ? (
+          <div className="flex flex-wrap items-center gap-x-1 text-sm">
+            <p>AI-DLC に、決まった進め方を追加します。</p>
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              onClick={() => dispatch({ type: "customization", open: true })}
+            >
+              カスタマイズで設定を見る
+            </Button>
+          </div>
+        ) : null}
         {host.inIde ? null : (
           <p
             data-testid="plugins-browser-note"
@@ -547,7 +565,7 @@ export function PluginsPanel({
           </p>
         )}
         {selected !== null ? (
-          <PluginDetail plugin={selected} host={host} onBack={() => setOpen(null)} />
+          <PluginDetail plugin={selected} host={host} />
         ) : catalog.plugins.length === 0 ? (
           <p data-testid="plugins-empty" className="text-sm text-muted-foreground">
             同梱のプラグインはありません。

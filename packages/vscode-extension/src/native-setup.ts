@@ -609,7 +609,7 @@ function readConfigResponse(
   }
   if (result.code === 5 && response?.ok === true && response.status === "action-needed") {
     throw new Error(
-      "プロジェクトの aidlc-workflows は、この PC の AI-DLC より新しいバージョンです。Andon と AI-DLC 本体を更新してください。",
+      "プロジェクトの aidlc-workflows は、この PC の AI-DLC より新しいバージョンです。AI-DLC Guide と AI-DLC 本体を更新してください。",
     );
   }
   return data;

@@ -112,6 +112,14 @@ export default function CustomizationPage({
   const [keepIds, setKeepIds] = useState<string[]>([]);
   const [diagnostics, setDiagnostics] = useState<CustomizationDiagnostic[]>([]);
   const dirty = view.dirtyIds.length > 0;
+  const capabilities = (view.remote ?? view.catalog)?.capabilities;
+  const readOnly = capabilities?.canApply !== true;
+  // Close stale write confirmations if a refresh removes the ability to save.
+  useEffect(() => {
+    if (!readOnly) return;
+    setImportPlan(null);
+    setConfirm((previous) => (previous === "remove" ? null : previous));
+  }, [readOnly]);
   const applying = operation?.status === "running";
   const recoveryRequired = operation?.recoveryRequired === true;
   const disabled = switching || (busy && !saving) || uncertain || applying || recoveryRequired;
@@ -133,7 +141,7 @@ export default function CustomizationPage({
   const autoSave = useRef(() => {});
   useEffect(() => {
     autoSave.current = () => {
-      if (busyRef.current) return;
+      if (busyRef.current || readOnly) return;
       attempted.current = {
         items: view.items,
         revision: view.catalog?.configurationRevision ?? "",
@@ -145,6 +153,7 @@ export default function CustomizationPage({
   useEffect(() => {
     if (
       !dirty ||
+      readOnly ||
       switching ||
       busy ||
       uncertain ||
@@ -165,6 +174,7 @@ export default function CustomizationPage({
     return () => clearTimeout(timer);
   }, [
     dirty,
+    readOnly,
     switching,
     busy,
     uncertain,
@@ -336,6 +346,7 @@ export default function CustomizationPage({
 
   async function save() {
     const snapshot = controller.getSnapshot();
+    if (!snapshot.catalog?.capabilities.canApply || snapshot.remote) return;
     const graphErrors = stageDiagnostics(snapshot.items);
     setDiagnostics(graphErrors);
     if (graphErrors.length) return;
@@ -362,7 +373,7 @@ export default function CustomizationPage({
       content = JSON.parse(text);
     } catch {
       throw new Error(
-        "設定ファイルのJSONを読み取れません。Andonから書き出した有効なJSONファイルを選択してください。",
+        "設定ファイルのJSONを読み取れません。AI-DLC Guide から書き出した有効なJSONファイルを選択してください。",
       );
     }
     importItems.current = view.items;
@@ -371,7 +382,7 @@ export default function CustomizationPage({
     );
   }
   async function importAdopt(selections: CustomizationImportSelection[]) {
-    if (!importPlan) return;
+    if (!importPlan || readOnly) return;
     if (importItems.current !== view.items)
       throw new Error("入力が変わりました。ファイルを読み込み直してください。");
     const body = { ...controller.request(), planId: importPlan.id, selections };
@@ -478,7 +489,7 @@ export default function CustomizationPage({
           </div>
         ) : null}
         <div className="ml-auto flex items-center gap-2">
-          {onAskAi && view.catalog ? (
+          {onAskAi && view.catalog && !readOnly ? (
             <Button
               type="button"
               variant="outline"
@@ -495,9 +506,13 @@ export default function CustomizationPage({
           <Badge variant="outline" role="status">
             {saving || applying
               ? "保存中…"
-              : (error || diagnostics.length > 0) && dirty
-                ? "未保存"
-                : STATUS[view.status]}
+              : view.catalog && readOnly
+                ? dirty
+                  ? "閲覧のみ・未保存の変更あり"
+                  : "閲覧のみ"
+                : (error || diagnostics.length > 0) && dirty
+                  ? "未保存"
+                  : STATUS[view.status]}
           </Badge>
           <DropdownMenu position="bottom-end" width={224}>
             <DropdownMenuTrigger
@@ -512,14 +527,13 @@ export default function CustomizationPage({
                   setSelectedId(null);
                 }}
               >
-                プラグインを管理
+                プラグイン定義
               </DropdownMenuItem>
-              <DropdownMenuItem
-                disabled={busy || uncertain || applying || !view.catalog}
-                onClick={() => importInput.current?.click()}
-              >
-                設定ファイルを読み込む
-              </DropdownMenuItem>
+              {!readOnly ? (
+                <DropdownMenuItem disabled={disabled} onClick={() => importInput.current?.click()}>
+                  設定ファイルを読み込む
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem
                 disabled={busy || uncertain || applying || !view.catalog}
                 onClick={() => {
@@ -537,42 +551,58 @@ export default function CustomizationPage({
       {activeSpace && view.catalog && activeSpace !== view.catalog.spaceId ? (
         <Alert>
           <AlertDescription>
-            現在の Space は {activeSpace} です。この画面では {view.catalog.spaceId}{" "}
-            の設定を編集中です。編集対象はこの画面の「Space」で選べます。
+            現在の Space は {activeSpace} です。この画面では {view.catalog.spaceId} の設定を
+            {readOnly ? "表示中" : "編集中"}です。対象は「対象スペース」で選べます。
           </AlertDescription>
         </Alert>
       ) : null}
-      <input
-        ref={importInput}
-        type="file"
-        accept=".json,.andon.json"
-        className="hidden"
-        aria-label="Andon設定ファイル"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (file) void run(() => importFile(file));
-        }}
-      />
-      <input
-        ref={documentInput}
-        type="file"
-        accept=".pdf,.docx,.xlsx,.html,.htm,.md,.txt,.csv"
-        className="hidden"
-        aria-label="文書原本"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          event.target.value = "";
-          if (file) void run(() => addDocument(file));
-        }}
-      />
-      {view.catalog && !view.catalog.capabilities.available ? (
+      {!readOnly ? (
+        <>
+          <input
+            ref={importInput}
+            type="file"
+            accept=".json,.andon.json"
+            className="hidden"
+            aria-label="AI-DLC Guide の設定ファイル"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void run(() => importFile(file));
+            }}
+          />
+          <input
+            ref={documentInput}
+            type="file"
+            accept=".pdf,.docx,.xlsx,.html,.htm,.md,.txt,.csv"
+            className="hidden"
+            aria-label="文書原本"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) void run(() => addDocument(file));
+            }}
+          />
+        </>
+      ) : null}
+      {view.catalog && readOnly ? (
         <Alert>
           <AlertDescription>
-            <p>
-              {view.catalog.capabilities.reason ?? "対応するワークフローエンジンを確認できません。"}
-            </p>
-            {onSettings ? (
+            <p>{capabilities?.reason ?? "対応するワークフローエンジンを確認できません。"}</p>
+            {dirty ? (
+              <>
+                <p>
+                  編集中に保存できなくなりました。未保存の変更は書き出すか、取り消してください。
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" disabled={disabled} onClick={() => setExportOpen(true)}>
+                    編集内容を書き出す
+                  </Button>
+                  <Button variant="ghost" disabled={disabled} onClick={() => setConfirm("discard")}>
+                    未保存の変更を取り消す
+                  </Button>
+                </div>
+              </>
+            ) : !capabilities?.available && onSettings ? (
               <Button variant="outline" onClick={onSettings}>
                 設定を開く
               </Button>
@@ -599,7 +629,7 @@ export default function CustomizationPage({
               <Button variant="outline" onClick={() => void run(() => controller.load())}>
                 再読み込み
               </Button>
-            ) : dirty && !applying ? (
+            ) : dirty && !applying && !readOnly ? (
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" disabled={busy} onClick={() => void run(save)}>
                   保存を再試行
@@ -658,19 +688,30 @@ export default function CustomizationPage({
         </Alert>
       ) : null}
       <Diagnostics
-        diagnostics={[...(view.catalog?.diagnostics ?? []), ...diagnostics]}
+        diagnostics={[
+          ...(view.catalog?.diagnostics ?? []).filter(
+            (item) =>
+              !(
+                readOnly &&
+                item.code === "engine-capability-missing" &&
+                item.message === capabilities?.reason
+              ),
+          ),
+          ...diagnostics,
+        ]}
         onShow={show}
       />
       {view.catalog ? (
         <CustomizationExplorer
-          key={`${view.catalog?.spaceId}:${activePlugin}`}
+          key={`${view.catalog?.spaceId}:${activePlugin}:${readOnly}`}
           items={view.items}
           plugin={activePlugin}
           space={view.catalog?.spaceId ?? "default"}
           category={category}
           selected={selected}
           changed={changed}
-          disabled={disabled || !view.catalog}
+          disabled={disabled}
+          readOnly={readOnly}
           diagnostics={diagnostics}
           onCategory={chooseCategory}
           onSelect={setSelectedId}
@@ -696,6 +737,7 @@ export default function CustomizationPage({
       />
       <ExportDialog
         open={exportOpen}
+        canExportPlugin={capabilities?.canExportPlugin === true}
         items={view.items}
         busy={busy || uncertain}
         error={error}

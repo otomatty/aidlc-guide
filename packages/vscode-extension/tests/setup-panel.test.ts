@@ -33,7 +33,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("vscode", () => ({
   commands: { executeCommand: mocks.command },
   ViewColumn: { One: 1 },
-  Uri: { parse: (url: string) => url },
+  Uri: { parse: (url: string) => url, file: (fsPath: string) => ({ fsPath }) },
   env: { appName: "Cursor", openExternal: mocks.external },
   window: {
     createWebviewPanel: mocks.create,
@@ -83,7 +83,7 @@ vi.mock("../src/git-prerequisite.ts", async (original) => ({
 vi.mock("../src/official-docs-root.ts", () => ({ resolveOfficialDocsRoot: () => "docs" }));
 vi.mock("../src/dashboard-panel.ts", () => ({ openDashboardPanel: mocks.dashboard }));
 
-import { maybePromptSetup, openSetupPanel, openWorkflowsInstallPanel } from "../src/setup-panel.ts";
+import { maybePromptSetup, openSetupPanel } from "../src/setup-panel.ts";
 
 const empty: SetupSnapshot = {
   root: "workspace",
@@ -221,6 +221,7 @@ describe("setup startup and actions", () => {
     mocks.inspect.mockResolvedValue({ ...empty, native });
     await openSetupPanel(context, "workspace");
     expect(mocks.cliEnvironment).toHaveBeenCalledWith(context, native);
+    expect(panel).toHaveProperty("iconPath.fsPath", expect.stringContaining("icon.png"));
     await receive({ type: "cli-terminal", root: "other" });
     expect(mocks.cliTerminal).toHaveBeenCalledWith(context, native, "workspace");
     mocks.workspace.isTrusted = false;
@@ -855,7 +856,8 @@ describe("setup startup and actions", () => {
 
   it("initially selects every detected harness when no preference is available", async () => {
     mocks.inspect.mockResolvedValue({ ...empty, harnesses: ["claude", "cursor"] });
-    await openWorkflowsInstallPanel(context, "workspace");
+    await openSetupPanel(context, "workspace");
+    await receive({ type: "add-tools" });
     await receive({ type: "install" });
     expect(mocks.install).toHaveBeenCalledWith(
       expect.objectContaining({ selected: ["claude", "cursor"] }),
@@ -998,13 +1000,14 @@ describe("setup startup and actions", () => {
   });
 });
 
-describe("installation from settings", () => {
-  it("opens the setup tab with the tool selection open on a configured project", async () => {
+describe("adding tools in setup", () => {
+  it("uses the tool selector in a configured project’s setup tab", async () => {
     mocks.inspect.mockResolvedValue({ ...empty, configured: true, harnesses: ["cursor"] });
-    await openWorkflowsInstallPanel(context, "workspace");
+    await openSetupPanel(context, "workspace");
+    await receive({ type: "add-tools" });
     expect(mocks.create).toHaveBeenCalledWith(
       "andon.setup",
-      "Andon セットアップ",
+      "AI-DLC Guide セットアップ",
       1,
       expect.anything(),
     );
@@ -1018,7 +1021,8 @@ describe("installation from settings", () => {
       expect.objectContaining({ selected: ["claude", "cursor"] }),
     );
     expect(panel.webview.html).not.toContain("<legend>追加するツール</legend>");
-    await openWorkflowsInstallPanel(context, "workspace");
+    await openSetupPanel(context, "workspace");
+    await receive({ type: "add-tools" });
     expect(mocks.create).toHaveBeenCalledTimes(1);
     expect(panel.reveal).toHaveBeenCalled();
     expect(panel.webview.html).toContain("<legend>追加するツール</legend>");
@@ -1028,7 +1032,8 @@ describe("installation from settings", () => {
     mocks.inspect.mockResolvedValue({ ...empty, configured: true, harnesses: ["cursor"] });
     await openSetupPanel(context, "workspace");
     expect(panel.webview.html).not.toContain("<legend>追加するツール</legend>");
-    await openWorkflowsInstallPanel(context, "workspace");
+    await openSetupPanel(context, "workspace");
+    await receive({ type: "add-tools" });
     expect(mocks.create).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(panel.webview.html).toContain("<legend>追加するツール</legend>"));
   });
@@ -1049,7 +1054,8 @@ describe("installation from settings", () => {
     setupPanel.dispose();
     panel = makePanel();
     mocks.create.mockReturnValue(panel);
-    await openWorkflowsInstallPanel(context, "workspace");
+    await openSetupPanel(context, "workspace");
+    await receive({ type: "add-tools" });
     expect(mocks.create).toHaveBeenCalledTimes(2);
     const settingsReceive = receive;
     await settingsReceive({ type: "install", harnesses: ["claude"] });

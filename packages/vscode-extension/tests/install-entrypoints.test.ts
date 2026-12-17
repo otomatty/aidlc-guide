@@ -97,7 +97,6 @@ vi.mock("../src/workflows-update-panel.ts", () => ({
   openWorkflowsUpdatePanel: vi.fn(),
   UPDATE_WORKFLOWS_COMMAND: "andon.updateWorkflows",
 }));
-vi.mock("../src/write-global-vsix.ts", () => ({ registerApplyLatestCommand: vi.fn() }));
 
 import { openDashboardPanel } from "../src/dashboard-panel.ts";
 import { activate } from "../src/extension.ts";
@@ -144,7 +143,8 @@ beforeEach(async () => {
   context = {
     extensionPath: "extension",
     subscriptions: [],
-    workspaceState: { get: vi.fn(), update: vi.fn() },
+    workspaceState: { get: vi.fn(), update: vi.fn(), keys: () => [] },
+    globalState: { get: vi.fn(), update: vi.fn(), keys: () => [] },
     environmentVariableCollection: { prepend: vi.fn() },
   } as unknown as ExtensionContext;
   await activate(context);
@@ -156,7 +156,7 @@ afterEach(() => {
   rmSync(root, { recursive: true, force: true });
 });
 
-describe.each(["dashboard", "command palette", "onboarding"])(
+describe.each(["dashboard", "command palette"])(
   "install selection via %s",
   (entry) => {
     it.each([
@@ -259,11 +259,9 @@ describe.each(["dashboard", "command palette", "onboarding"])(
         });
         if (entry === "dashboard") {
           openDashboardPanel(context, root);
-          await panels[0]?.receive({ type: "open-workflows-install" });
+          await panels[0]?.receive({ type: "open-workflows-setup" });
         } else {
-          mocks.commands.get(
-            entry === "onboarding" ? "andon.setup" : "andon.installWorkflows",
-          )?.();
+          mocks.commands.get("andon.setup")?.();
         }
         // Every entry point opens the one setup tab of the folder.
         await vi.waitFor(() =>
@@ -290,7 +288,7 @@ describe.each(["dashboard", "command palette", "onboarding"])(
           "PATH",
           `${path.resolve("fixture-cli/bin")}${path.delimiter}`,
         );
-        if (entry === "onboarding" && installed) {
+        if (installed) {
           // Existing-project setup cannot rewrite shared settings, even for a stale install message.
           await panel.receive({ type: "install", harnesses: selected as HarnessId[] });
           expect(mocks.configure).not.toHaveBeenCalled();
@@ -304,7 +302,7 @@ describe.each(["dashboard", "command palette", "onboarding"])(
           // "Add tools" opens the selection in the same tab instead of another one.
           await panel.receive({ type: "add-tools" });
           expect(panel.webview.html).toContain("<legend>追加するツール</legend>");
-          expect(panels).toHaveLength(1);
+          expect(panels.filter((tab)=>tab.viewType==="andon.setup")).toHaveLength(1);
         }
         // Every entry point uses the service's real selection checks, including stale UI messages.
         await panel.receive({ type: "install", harnesses: selected as HarnessId[] });

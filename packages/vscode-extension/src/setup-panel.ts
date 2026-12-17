@@ -36,9 +36,7 @@ import { harnessVersionRel } from "./workflows-version.ts";
 
 type HarnessDoctorReport = { id: HarnessId; report: NativeDoctorReport };
 
-type SetupView = { panel: WebviewPanel; addTools: () => void };
-
-const panels = new Map<string, SetupView>();
+const panels = new Map<string, WebviewPanel>();
 const runningRoots = new Set<string>();
 const HARNESS_IDS = new Set(Object.keys(HARNESS_LABELS));
 const isOpenFolder = (root: string): boolean =>
@@ -46,33 +44,22 @@ const isOpenFolder = (root: string): boolean =>
 
 /** One setup tab per folder, shared by the Open and Setup commands. */
 export async function openSetupPanel(context: ExtensionContext, root: string): Promise<void> {
-  return openSetupView(context, root, false);
-}
-
-/** Settings opens the same tab with the "add tools" selection open in its last step. */
-export async function openWorkflowsInstallPanel(
-  context: ExtensionContext,
-  root: string,
-): Promise<void> {
-  return openSetupView(context, root, true);
-}
-
-async function openSetupView(
-  context: ExtensionContext,
-  root: string,
-  addTools: boolean,
-): Promise<void> {
   if (!isOpenFolder(root)) return;
   const existing = panels.get(root);
   if (existing) {
-    existing.panel.reveal(ViewColumn.One);
-    if (addTools) existing.addTools();
+    existing.reveal(ViewColumn.One);
     return;
   }
-  const panel = window.createWebviewPanel("andon.setup", "Andon セットアップ", ViewColumn.One, {
-    enableScripts: true,
-    retainContextWhenHidden: true,
-  });
+  const panel = window.createWebviewPanel(
+    "andon.setup",
+    "AI-DLC Guide セットアップ",
+    ViewColumn.One,
+    {
+      enableScripts: true,
+      retainContextWhenHidden: true,
+    },
+  );
+  panel.iconPath = Uri.file(path.join(context.extensionPath, "media", "icon.png"));
   let disposed = false;
   let validFolder = true;
   const cancellation = new AbortController();
@@ -95,7 +82,7 @@ async function openSetupView(
   // Keep the first-time flow available when adding several tools succeeds only partly.
   let creatingProject = false;
   // The "add tools" selection in the last step; it replaces the former separate install tab.
-  let adding = addTools;
+  let adding = false;
   // The last rendered page without its nonce, so an unchanged state does not reload the webview.
   let shown = "";
   let logText = "";
@@ -177,13 +164,7 @@ async function openSetupView(
     return true;
   };
   const rerender = () => render().catch((error) => status(String(error), true));
-  panels.set(root, {
-    panel,
-    addTools: () => {
-      adding = true;
-      void rerender();
-    },
-  });
+  panels.set(root, panel);
   const dispose = panel.onDidDispose(() => {
     disposed = true;
     cancellation.abort(new Error("プロジェクトの設定を中止しました。"));
@@ -502,7 +483,7 @@ export async function maybePromptSetup(
       if (!isCurrent()) return false;
       if (registration.updated)
         void window.showInformationMessage(
-          "Andon: 登録済みの文書参照連携を更新しました。AI セッションを再起動してください。",
+          "AI-DLC Guide: 登録済みの文書参照連携を更新しました。AI セッションを再起動してください。",
         );
     }
     const state = await inspectSetup(context, root);

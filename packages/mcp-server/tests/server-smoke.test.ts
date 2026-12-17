@@ -102,7 +102,7 @@ describe("mcp-server over real stdio", () => {
   ] as const)("%s answers an older project with the update notice", async (name, args) => {
     const result = await blocked.callTool({ name, arguments: { ...args } });
     expect(result.isError).toBeFalsy();
-    expect(textOf(result)).toContain("Andon はこのプロジェクトでは使えません");
+    expect(textOf(result)).toContain("AI-DLC Guide はこのプロジェクトでは使えません");
     expect(textOf(result)).toContain("version-gate");
   });
 

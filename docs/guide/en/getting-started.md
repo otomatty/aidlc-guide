@@ -1,6 +1,6 @@
 # Getting started
 
-Read the bundled **aidlc-workflows** guide offline in Andon. Start with the [introduction](00-introduction.md), then follow the [setup instructions](01-getting-started.md).
+Read the bundled **aidlc-workflows** guide offline in AI-DLC Guide. Start with the [introduction](00-introduction.md), then follow the [setup instructions](01-getting-started.md).
 
 The default Classic scope runs 18 of the 33 stages through Build and Test. See [Scopes and depth](05-scopes-and-depth.md) to change which stages run.
 

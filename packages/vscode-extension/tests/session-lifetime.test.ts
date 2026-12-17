@@ -58,8 +58,26 @@ afterEach(async () => {
 });
 
 describe("workspace session ownership", () => {
-  it("shows that an update is needed instead of reading a blocked workspace", async () => {
+  it.each([
+    ["not-installed", "$(tools) AI-DLC Guide: セットアップ"],
+    ["unknown", "$(info) AI-DLC Guide: 診断が必要"],
+    ["engine-newer", "$(info) AI-DLC Guide: エンジンを確認"],
+    ["engine-mismatch", "$(info) AI-DLC Guide: エンジンを確認"],
+    ["project-newer", "$(warning) AI-DLC Guide: 拡張の更新が必要"],
+  ] as const)("labels %s without suggesting an unrelated update", async (status, label) => {
     createStatusBar(context());
+    const pending = service();
+    pending.versionGate.mockReturnValue({ status, message: "対応方法を確認してください。" });
+    mocks.create.mockReturnValueOnce(pending);
+    await refreshStatusBar("pending-test");
+    expect(mocks.item.text).toBe(label);
+    expect(mocks.item.tooltip).toContain("対応方法を確認してください。");
+    expect(mocks.item.command).toBe("andon.open");
+    expect(pending.reader.getWorkflow).not.toHaveBeenCalled();
+  });
+
+  it("shows that an update is needed instead of reading a blocked workspace", async () => {
+    expect(createStatusBar(context()).name).toBe("AI-DLC Guide");
     const blocked = service();
     blocked.versionGate.mockReturnValue({
       status: "project-older",
@@ -67,7 +85,7 @@ describe("workspace session ownership", () => {
     });
     mocks.create.mockReturnValueOnce(blocked);
     await refreshStatusBar("blocked-test");
-    expect(mocks.item.text).toBe("$(warning) Andon: 更新が必要");
+    expect(mocks.item.text).toBe("$(warning) AI-DLC Guide: プロジェクトの更新が必要");
     expect(mocks.item.tooltip).toContain("2.10.0 は古いバージョンです");
     expect(blocked.reader.getWorkflow).not.toHaveBeenCalled();
   });

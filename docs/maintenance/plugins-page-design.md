@@ -13,7 +13,7 @@ VSIX に AI-DLC のプラグイン（最初は `focus`）を同梱し、ダッ�
 | 項目                 | 決定                                                                                                                                           |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | 名称                 | 「プラグイン」。CLI（`aidlc plugin …`）・README・カスタマイズ画面の絞り込みと同じ言葉にする                                                    |
-| 置き場所             | ヘッダーのメニューで「ドキュメント」と「カスタマイズ」の間。アイコンは lucide の `PuzzleIcon`                                                  |
+| 置き場所             | 「設定」内の「プラグイン」。アイコンは lucide の `PuzzleIcon`                                                                                  |
 | カスタマイズとの分担 | 「プラグイン」は同梱のプラグインを入れて使う画面。自作（所有プラグイン）と書き出しは「カスタマイズ」に残す。導入の機能はカスタマイズに置かない |
 | 対象                 | VSIX に同梱したプラグインだけ。任意のフォルダーや ZIP からの導入は扱わない                                                                     |
 | 対応ツール           | 導入先は Claude Code（`.claude`）だけ。focus の文書とセンサーが `.claude/` を前提にしているため                                                |
@@ -26,21 +26,13 @@ VSIX に AI-DLC のプラグイン（最初は `focus`）を同梱し、ダッ�
 
 ## 画面
 
-### ヘッダー
+### 設定から開く
 
-`packages/dashboard/src/shell/Header.tsx` の `destinations` に、ドキュメントとカスタマイズの間へ1件足す。
-メニューは3列のグリッドで、6件ちょうど2行になる。
+ヘッダーにはステージ一覧・効果測定・ドキュメント・カスタマイズ・設定を縦に並べる。プラグインは「設定」内で管理する。試験版の導入条件は開く前にも伝える。
 
-| 項目      | 値                                                              |
-| --------- | --------------------------------------------------------------- |
-| `id`      | `plugins`                                                       |
-| `testId`  | `plugins-open`                                                  |
-| `label`   | プラグイン                                                      |
-| `icon`    | `PuzzleIcon`                                                    |
-| `onClick` | `dispatch({ type: "plugins", open: true })`                     |
-| ルート    | `{ name: "plugins" }`（`packages/dashboard/src/app/routes.ts`） |
-
-コマンドパレットにも `andon.openPlugins`（`Andon: Open Plugins`）を足し、ダッシュボードを開いてこの画面へ移る（段階 2。ダッシュボードを開いたときの画面の指定は、いまは「はじめに」と「更新情報」用の仕組みしかないため、拡張側に手を入れる段階 2 で足す）。
+- `SettingsPage.tsx` の `settings-plugins-open` から `dispatch({ type: "plugins", open: true })` を送る。拡張版では「プラグインを管理」、ブラウザ版では「プラグインを見る」と表示する。
+- ルートは `{ name: "plugins" }`。詳細では「一覧に戻る」、一覧では「設定に戻る」を表示する。Esc でも同じ順序で1画面ずつ戻る。
+- はじめに・更新情報からの移動先も「設定」にそろえる。専用のコマンドやヘッダー項目は設けない。
 
 ### 一覧
 
@@ -126,7 +118,7 @@ bun .claude/tools/aidlc-plugin-build.ts plugins/focus claude packages/vscode-ext
 ```
 
 - ネットワークは使わない。リリースの CI（`bun` だけを入れる）でもそのまま動く。
-- bun を使うのは Andon のビルドのときだけ（開発時の作業）。利用者のプロジェクトには bun は要らない。
+- bun を使うのは AI-DLC Guide のビルドのときだけ（開発時の作業）。利用者のプロジェクトには bun は要らない。
 - `!dist/**` が `.vscodeignore` で残るため、VSIX に入る。
 - 出力は `.claude-plugin/plugin.json`、`hooks/compose.ts`、`stages/` などのプラグインの出力一式。`tests/` と `README.md` は入らない。
 - 大きさは 1 プラグインで約 0.5 MB。VSIX の大きさの上限は設けない（NFR が予算を決めるまで）。
@@ -152,7 +144,7 @@ bun .claude/tools/aidlc-plugin-build.ts plugins/focus claude packages/vscode-ext
 ファイル一覧は `.claude/` の中だけにする。`engine plugin select` は AI-DLC の記録（`aidlc/`）に選択を変えた記録を 1 行書くが、
 そのファイル名はマシンごとに違うため、一覧には載せず、画面で文章で伝える。
 
-`listing.json` は Andon のための表示情報で、プラグインの `sourceHash` の対象外（`agents`・`stages` などの外）に置く。
+`listing.json` は AI-DLC Guide のための表示情報で、プラグインの `sourceHash` の対象外（`agents`・`stages` などの外）に置く。
 
 ```json
 {
@@ -250,7 +242,7 @@ bun .claude/tools/aidlc-plugin-build.ts plugins/focus claude packages/vscode-ext
 
 ## 既存の制約との関係
 
-- **読み取り専用の原則:** Andon は `aidlc/` と `.claude/` に直接書き込まない。書き込みはエンジンの CLI が、エンジンの手順（ロック・取り消し・監査の記録）で行う。セットアップ・更新・カスタマイズの保存と同じ扱いで、利用者が画面で操作したときだけ動く。
+- **読み取り専用の原則:** AI-DLC Guide は `aidlc/` と `.claude/` に直接書き込まない。書き込みはエンジンの CLI が、エンジンの手順（ロック・取り消し・監査の記録）で行う。セットアップ・更新・カスタマイズの保存と同じ扱いで、利用者が画面で操作したときだけ動く。
 - **出荷ランタイム:** 追加するのはプラグインの出力（Markdown と、エンジンが動かす TypeScript）だけで、拡張の実行時ランタイムは増えない。
 - **パス:** すべて `node:path` / `vscode.Uri` で組み立てる。
 - **パッケージ衛生:** 同梱物に秘密情報・`.env`・`aidlc/` の実行時状態が入らないことをテストで確かめる。
@@ -268,31 +260,30 @@ bun .claude/tools/aidlc-plugin-build.ts plugins/focus claude packages/vscode-ext
 | `findPackage` の探す場所 | 保存領域の元パッケージを見つけること。`sourceHash` が違う、リンクを含む場合は見つけないこと                                          |
 | `plugins-controller`     | ルートをメッセージから受け取らない、信頼がないと動かない、実行中の重複を拒否、取り消し、6 の確認の失敗で選択を戻す                   |
 | 画面                     | 状態ごとのボタン、ブラウザ版で操作ボタンを出さない、前提を満たさないと押せない、完了後の「使い始める」                               |
-| ヘッダー                 | 並び順（ステージ一覧・効果測定・ドキュメント・プラグイン・カスタマイズ・設定）                                                       |
+| 導線                     | 設定から開き、戻るボタンと Esc で設定に戻る。ヘッダーに独立した項目を置かない                                                        |
 | 実際の導入（結合）       | 一時フォルダーの Claude Code プロジェクトに、同梱物を導入・無効化・再有効化・更新できること                                          |
 
 否定側を先に確かめる。たとえば「6 の確認」は、`aidlc-graph.ts` を取り除いたプロジェクトで実際に失敗として扱われることを見てから、成功側を確かめる。
 
 ## 変更するファイル
 
-| 場所                                                       | 内容                                                                     |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `packages/dashboard/src/app/routes.ts`                     | `{ name: "plugins" }` と `routeSelection` の分岐                         |
-| `packages/dashboard/src/shared/store/reducer.ts`           | `{ type: "plugins"; open: boolean }`                                     |
-| `packages/dashboard/src/app/RouteOutlet.tsx`               | 遅延読み込みでページを表示                                               |
-| `packages/dashboard/src/features/plugins/`                 | 画面・スケルトン・状態の表示                                             |
-| `packages/dashboard/src/shell/Header.tsx`                  | メニューの項目                                                           |
-| `packages/dashboard/src/shell/IntentPicker.tsx`            | この画面では作業の選択を自動で開かない（設定画面と同じ）                 |
-| `packages/shared-types/src/plugins.ts`                     | カタログ・状態・メッセージの型                                           |
-| `packages/shared-types/src/bundled-plugins.generated.json` | カタログ（生成してコミットする）                                         |
-| `packages/vscode-extension/src/plugins-controller.ts`      | 操作の実行                                                               |
-| `packages/vscode-extension/src/native-plugin-inputs.ts`    | 探す場所の追加、CLI の環境変数の共通化                                   |
-| `packages/vscode-extension/src/dashboard-panel.ts`         | メッセージの受け渡し                                                     |
-| `packages/vscode-extension/package.json`                   | `andon.openPlugins`                                                      |
-| `scripts/build-bundled-plugins.ts`                         | 同梱物とカタログの生成。`build:extension` から呼ぶ                       |
-| `package.json`                                             | `check:plugins-catalog` を `check` に足す                                |
-| `plugins/focus/.andon/`                                    | `listing.json` と見本の図（SVG）                                         |
-| 紹介画面・更新情報・ツアー                                 | `welcome.ts` の `MORE`、`whats-new.ts`、ツアーのメニュー説明、画面の画像 |
+| 場所                                                        | 内容                                                                     |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `packages/dashboard/src/app/routes.ts`                      | `{ name: "plugins" }` と `routeSelection` の分岐                         |
+| `packages/dashboard/src/shared/store/reducer.ts`            | `{ type: "plugins"; open: boolean }`                                     |
+| `packages/dashboard/src/app/RouteOutlet.tsx`                | 遅延読み込みでページを表示                                               |
+| `packages/dashboard/src/features/plugins/`                  | 画面・スケルトン・状態の表示                                             |
+| `packages/dashboard/src/features/settings/SettingsPage.tsx` | カタログの入口と対応条件                                                 |
+| `packages/dashboard/src/shell/IntentPicker.tsx`             | この画面では作業の選択を自動で開かない（設定画面と同じ）                 |
+| `packages/shared-types/src/plugins.ts`                      | カタログ・状態・メッセージの型                                           |
+| `packages/shared-types/src/bundled-plugins.generated.json`  | カタログ（生成してコミットする）                                         |
+| `packages/vscode-extension/src/plugins-controller.ts`       | 操作の実行                                                               |
+| `packages/vscode-extension/src/native-plugin-inputs.ts`     | 探す場所の追加、CLI の環境変数の共通化                                   |
+| `packages/vscode-extension/src/dashboard-panel.ts`          | メッセージの受け渡し                                                     |
+| `scripts/build-bundled-plugins.ts`                          | 同梱物とカタログの生成。`build:extension` から呼ぶ                       |
+| `package.json`                                              | `check:plugins-catalog` を `check` に足す                                |
+| `plugins/focus/.andon/`                                     | `listing.json` と見本の図（SVG）                                         |
+| 紹介画面・更新情報・ツアー                                  | `welcome.ts` の `MORE`、`whats-new.ts`、ツアーのメニュー説明、画面の画像 |
 
 紹介画面（`welcome.ts` の `MORE`）の項目:
 
@@ -300,9 +291,9 @@ bun .claude/tools/aidlc-plugin-build.ts plugins/focus claude packages/vscode-ext
 | --------- | -------------------------------------------------------------------------------------------------------------------- |
 | `title`   | プラグイン                                                                                                           |
 | `summary` | Jira チケットからテスト先行で実装まで進めるなど、目的に合った進め方を追加できます。                                  |
-| `where`   | 右上のメニューの「プラグイン」から開きます。                                                                         |
+| `where`   | 右上のメニューで「設定」を開き、「プラグインを管理」を選びます。                                                     |
 | `what`    | 導入前に、必要な準備と、変わるステージ・成果物の図の例を確認できます。導入したプラグインは無効にすることもできます。 |
-| `open`    | プラグインを開く                                                                                                     |
+| `open`    | 設定を開く                                                                                                           |
 
 ## 進め方
 
@@ -338,7 +329,7 @@ bun .claude/tools/aidlc-plugin-build.ts plugins/focus claude packages/vscode-ext
 | 操作の実行                 | `packages/vscode-extension/src/plugins-controller.ts`                                                                   |
 | メッセージの型             | `packages/shared-types/src/plugins.ts`                                                                                  |
 | 画面                       | `packages/dashboard/src/features/plugins/`（`usePluginsHost.ts`）                                                       |
-| コマンドパレット           | `andon.openPlugins`（ダッシュボードを開くときの画面の指定に `plugins` を足した）                                        |
+| 画面の入口                 | 専用コマンドは廃止し、設定のプラグイン欄に統合                                                                          |
 
 残る注意点:
 
@@ -349,10 +340,10 @@ bun .claude/tools/aidlc-plugin-build.ts plugins/focus claude packages/vscode-ext
 
 | 部品     | 内容                                                                                                                     |
 | -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 開く先   | `ONBOARDING_TARGETS` と `targetActions` に `plugins` を足した。更新情報のボタンと紹介画面から開ける                      |
+| 開く先   | 更新情報と紹介画面の移動先は `settings`                                                                                  |
 | 紹介画面 | `welcome.ts` の `MORE` で「ドキュメント」の次に置いた。画像の撮り方が他と違うため、`note` を画像の下に表示するようにした |
-| 更新情報 | `whats-new.ts` の `plugins-page`。ボタンは「プラグインを開く」                                                           |
-| ツアー   | メニューの説明に「プラグイン」を足した                                                                                   |
+| 更新情報 | `whats-new.ts` の `plugins-page`。ボタンは「設定を開く」                                                                 |
+| ツアー   | プラグインは設定から開くと案内                                                                                           |
 | 画像     | `docs/introducing/images/07-plugins.webp`。撮り方は `docs/introducing/README.md` の撮影記録                              |
 
 最初の画像はブラウザ版の表示（導入ボタンなし）を撮った。拡張の画面は VS Code のテーマ変数を前提にしており、変数がないまま拡張を装うと配色が崩れるためである。2026年10月29日の撮り直しでは、VS Code 標準の Light Modern テーマの値を `--vscode-*` 変数に設定し、ほかの画像と同じく拡張の中の表示（導入ボタンあり）を撮った。撮り直す場合は、同じファイル名で置き換え、撮影記録と `welcome.ts` の `note` を直す。

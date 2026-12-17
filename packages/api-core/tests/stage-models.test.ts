@@ -22,6 +22,8 @@ it("serves installed model settings even before a workflow has an active intent"
   const service = createGuideService({ versionGate: null, workspaceRoot: root });
   const result = await routeRead(service.readContext, new URL("http://localhost/api/stage-models"));
   expect(result?.status).toBe(200);
+  const usage = await routeRead(service.readContext, new URL("http://localhost/api/stage-models?observedOnly=true"));
+  expect(usage?.body).toMatchObject({ok:true,value:{harnesses:[], observed:{}}});
   expect(result?.body).toMatchObject({
     ok: true,
     value: {
@@ -61,7 +63,7 @@ it("uses the selected record instead of the active cursor and never changes the 
   await writeFile(ledgerPath, content);
   const service = createGuideService({ versionGate: null, workspaceRoot: root, initialSelected: "second" });
   try {
-    const url = new URL("http://localhost/api/stage-models");
+    const url = new URL("http://localhost/api/stage-models?observedOnly=true");
     const selected = await routeRead(service.readContext, url);
     expect(selected?.body).toMatchObject({
       ok: true,

@@ -6,7 +6,7 @@ import {
   readAllWorkspaceAidlcVersions,
   type WorkspaceAidlcVersion,
 } from "@andon/reader-core";
-import { compareSemver, parseSemver } from "./update-release.ts";
+import { compareSemver, parseSemver } from "./semver.ts";
 
 /** A pin with no remaining tool files can be initialized with the first tool installation. */
 export function canInitializeWorkflowsPin(

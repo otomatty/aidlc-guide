@@ -42,7 +42,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { inlineCode } from "../packages/official-docs/src/diff-report.ts";
 import { MAPPED_STAGE_SLUGS } from "../packages/official-docs/src/stage-map.ts";
-import { compareSemver, parseSemver } from "../packages/vscode-extension/src/update-release.ts";
+import { compareSemver, parseSemver } from "../packages/vscode-extension/src/semver.ts";
 import {
   type AgentsDeclaration,
   expectedSourceVersion,

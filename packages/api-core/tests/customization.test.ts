@@ -531,3 +531,20 @@ it("exports Guide JSON without a capable engine but never hides other validation
     service.export({ ...edit(), format: "guide", selectedItemIds: [item.id] }),
   ).rejects.toMatchObject({ code: "engine-unavailable" });
 });
+
+it.each([false, undefined, "false"])(
+  "retains readable items but refuses a stale save without explicit support (%s)",
+  async (canApply) => {
+    const { service, catalog, calls } = await fixture();
+    if (canApply === undefined) Reflect.deleteProperty(catalog, "capabilities");
+    else Object.assign(catalog.capabilities, { canApply });
+    const view = await service.catalog("default");
+    expect(view.items).toEqual(catalog.items);
+    expect(view.capabilities.canApply).toBe(false);
+    await expect(service.save(saveRequest())).rejects.toMatchObject({
+      code: "engine-capability-missing",
+    });
+    expect(calls.map((call) => call.action)).toEqual(["catalog", "catalog"]);
+    expect(await service.activeOperation()).toBeNull();
+  },
+);

@@ -12,6 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { FormSelect } from "@/shared/form-select";
+import { inVsCodeWebview } from "@/services/vscode-api.ts";
 import { cn } from "@/lib/utils";
 import type { DocsQaState } from "@/features/docs/hooks/useDocsQa.ts";
 
@@ -45,20 +46,20 @@ const MODE_TEXT: Record<
 > = {
   docs: {
     placeholder: "質問を入力（Ctrl+Enter で送信）",
-    help: "質問と関連する文書の抜粋を、選んだツールへ送信します。ツール側の利用枠を使用します。",
+    help: "質問・文書の抜粋・直近の会話を選んだツールへ送信し、その利用枠を使います。",
     error: "質問機能を確認してください",
     submit: "質問する",
   },
   customize: {
     placeholder: "変えたい設定を入力（Ctrl+Enter で送信）",
-    help: "依頼と現在の設定の内容を、選んだツールへ送信します。変更は差分を確認して「適用」を押すまで保存されません。",
+    help: "依頼・現在の設定・直近の会話を選んだツールへ送信します。変更は差分を確認して「適用」を押すまで保存されません。",
     error: "カスタマイズの相談を確認してください",
     submit: "依頼する",
   },
 };
 
 const NO_CHAT_TOOL =
-  "拡張機能で選択しているツールに、AI チャットで使えるもの（Claude Code・Cursor・GitHub Copilot）がありません。設定の「ツール追加」で追加できます。";
+  "拡張機能で選択しているツールに、AI チャットで使えるもの（Claude Code・Cursor・GitHub Copilot）がありません。「設定」→「セットアップを開く」→「ツールを追加」で追加できます。";
 
 function toolStatus(qa: DocsQaState): { text: string; available: boolean } {
   if (qa.tools === null) return { text: "ツールの利用状況を確認しています…", available: false };
@@ -303,6 +304,11 @@ export function DocsComposer({
       </form>
       <p id="docs-question-help" className="text-center text-xs text-muted-foreground">
         {text.help}
+        {inVsCodeWebview() ? (
+          <span className="block">
+            会話と下書きはこのワークスペースのフォルダーごとに保存します。同じフォルダーでは案件を変えても会話が続きます。機密情報は入力しないでください。
+          </span>
+        ) : null}
       </p>
     </div>
   );

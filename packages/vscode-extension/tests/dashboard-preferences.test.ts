@@ -1,7 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionContext } from "vscode";
 
-const mocks = vi.hoisted(() => ({ receive: vi.fn(), post: vi.fn(), warn: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  receive: vi.fn(),
+  post: vi.fn(),
+  warn: vi.fn(),
+  reveal: vi.fn(),
+  onDispose: vi.fn(),
+}));
 vi.mock("vscode", () => ({
   commands: {},
   env: {},
@@ -11,7 +17,8 @@ vi.mock("vscode", () => ({
     showWarningMessage: mocks.warn,
     createWebviewPanel: () => ({
       webview: { html: "", onDidReceiveMessage: mocks.receive, postMessage: mocks.post },
-      onDidDispose: vi.fn(),
+      reveal: mocks.reveal,
+      onDidDispose: mocks.onDispose,
     }),
   },
 }));
@@ -34,7 +41,6 @@ vi.mock("../src/open-official-doc.ts", () => ({
   OFFICIAL_DOCS_LOCALE_KEY: "locale",
 }));
 vi.mock("../src/workflows-update-panel.ts", () => ({ maybePromptWorkflowsUpdate: vi.fn() }));
-vi.mock("../src/write-global-vsix.ts", () => ({ registerApplyLatestCommand: vi.fn() }));
 
 import { openDashboardPanel } from "../src/dashboard-panel.ts";
 
@@ -67,7 +73,35 @@ function open(context: ExtensionContext): (message: unknown) => Promise<void> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.receive.mockReturnValue({ dispose: vi.fn() });
   globalValues.clear();
+});
+
+function closePanel() {
+  mocks.onDispose.mock.calls.pop()?.[0]();
+}
+
+afterEach(closePanel);
+
+describe("dashboard navigation", () => {
+  it("reveals the open panel, delivers requested pages once, and releases it on close", async () => {
+    const { context } = workspace();
+    const receive = open(context);
+    openDashboardPanel(context, "dashboard-project", { open: "whats-new" });
+    expect(mocks.post).not.toHaveBeenCalled();
+    await receive({ type: "ready" });
+    expect(mocks.post).toHaveBeenCalledWith({ type: "onboarding", state: expect.objectContaining({ open: "whats-new" }) });
+    mocks.post.mockClear();
+    open(context);
+    expect(mocks.post).not.toHaveBeenCalled();
+    openDashboardPanel(context, "dashboard-project", { open: "welcome" });
+    expect(mocks.post).toHaveBeenCalledExactlyOnceWith({ type: "onboarding", state: expect.objectContaining({ open: "welcome" }) });
+    expect(mocks.reveal).toHaveBeenCalledTimes(3);
+    expect(mocks.receive).toHaveBeenCalledTimes(1);
+    closePanel();
+    open(context);
+    expect(mocks.receive).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("docs conversation host persistence", () => {
@@ -78,10 +112,21 @@ describe("docs conversation host persistence", () => {
       draft: "続き",
     };
     await open(context)({ type: "docs-conversation", state });
-    expect(context.globalState.update).toHaveBeenCalledWith("andon.docsConversation", state);
+    expect(context.workspaceState.update).toHaveBeenCalledWith("andon.docsConversation:dashboard-project", state);
+    expect(context.globalState.update).not.toHaveBeenCalled();
 
+    closePanel();
     await open(context)({ type: "ready" });
     expect(mocks.post).toHaveBeenCalledWith({ type: "docs-conversation", state });
+  });
+
+  it("does not send legacy shared data to a new project", async () => {
+    const legacy = { turns: [], draft: "previous unrelated project" };
+    globalValues.set("andon.docsConversation", legacy);
+    const { context } = workspace();
+    await open(context)({ type: "ready" });
+    expect(mocks.post).toHaveBeenCalledWith({ type: "docs-conversation", state: { turns: [], draft: "" } });
+    expect(globalValues.get("andon.docsConversation")).toEqual(legacy);
   });
 
   it("sends an empty conversation when nothing valid is stored", async () => {
@@ -96,7 +141,7 @@ describe("docs conversation host persistence", () => {
 
   it("warns without rejecting when the conversation cannot be saved", async () => {
     const { context } = workspace();
-    vi.mocked(context.globalState.update).mockRejectedValueOnce(new Error("unavailable"));
+    vi.mocked(context.workspaceState.update).mockRejectedValueOnce(new Error("unavailable"));
     await expect(
       open(context)({ type: "docs-conversation", state: { turns: [], draft: "x" } }),
     ).resolves.toBeUndefined();
@@ -128,6 +173,7 @@ describe("dashboard disclosure workspace preference", () => {
     expect(update).toHaveBeenCalledExactlyOnceWith(KEY, true);
     expect(context.globalState.update).not.toHaveBeenCalled();
 
+    closePanel();
     const second = open(context);
     await second({ type: "ready" });
     expect(mocks.post).toHaveBeenLastCalledWith({ type: "now-disclosure", expanded: true });
