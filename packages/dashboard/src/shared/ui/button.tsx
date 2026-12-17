@@ -22,7 +22,7 @@ const VARIANTS: Record<ButtonVariant, { variant: string; color?: string; classNa
   destructive: { variant: "light", color: "red" },
   link: {
     variant: "transparent",
-    className: "h-auto px-0 font-normal underline underline-offset-4",
+    className: "h-auto min-h-6 max-w-full px-0 font-normal underline underline-offset-2",
   },
   dashed: { variant: "default", className: "border-dashed" },
 };
@@ -74,7 +74,16 @@ function Button({ className, variant = "default", size = "default", ...props }: 
       color={look.color}
       size={SIZES[size]}
       className={cn(look.className, className)}
-      classNames={{ label: cn("gap-1.5", ICON_FIT) }}
+      classNames={{
+        // Auto-height links need space for Japanese glyphs. Mantine's label
+        // sets nowrap itself, so wrapping on the outer button has no effect.
+        label: cn(
+          "gap-1.5",
+          ICON_FIT,
+          variant === "link" &&
+            "leading-normal whitespace-normal wrap-anywhere [text-box-trim:none]",
+        ),
+      }}
       {...props}
     />
   );

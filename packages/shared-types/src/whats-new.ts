@@ -13,6 +13,12 @@ import type { WhatsNewEntry } from "./onboarding.ts";
  */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: "readable-link-labels",
+    date: "2026-12-17",
+    title: "工程のリンクを読みやすくしました",
+    body: "担当エージェント名などの日本語が欠ける問題を修正しました。エディターの幅が狭いときは、長い成果物名が折り返されます。",
+  },
+  {
     id: "project-private-conversations",
     date: "2026-12-16",
     title: "AI への質問と下書きをフォルダーごとに分けました",
