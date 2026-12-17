@@ -316,9 +316,6 @@ describe("parseOnboardingSnapshot", () => {
     expect(
       parseOnboardingSnapshot({ version: "0.35.0", record: stored, open: "whats-new" })?.open,
     ).toBe("whats-new");
-    expect(
-      parseOnboardingSnapshot({ version: "0.35.0", record: stored, open: "plugins" })?.open,
-    ).toBe("plugins");
   });
 
   it.each([
@@ -327,6 +324,7 @@ describe("parseOnboardingSnapshot", () => {
     { version: 35, record: stored },
     { version: "0.35.0", record: null },
     { version: "0.35.0", record: stored, open: "tour" },
+    { version: "0.35.0", record: stored, open: "plugins" },
   ])("rejects %j", (value) => {
     expect(parseOnboardingSnapshot(value)).toBeNull();
   });

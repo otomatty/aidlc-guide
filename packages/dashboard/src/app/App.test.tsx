@@ -26,6 +26,12 @@ afterEach(() => {
 
 function stubApi(): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn(async (input: string) => {
+    if (input === "/api/stage-models?observedOnly=true") {
+      return Response.json({
+        ok: true,
+        value: { harnesses: [], observed: { "code-generation": ["recorded-model"] } },
+      });
+    }
     if (input === "/api/official-docs/manifest") {
       const value: OfficialDocsManifest = {
         sourceVersion: "aidlc 2.8.1",
@@ -159,7 +165,7 @@ describe("App bootstrap (P-UI-2)", () => {
     const panel = await screen.findByTestId("detail-panel");
     const heading = within(panel).getByRole("heading", { level: 2 });
     expect(heading.textContent).toContain("3.5 code-generation");
-    expect(within(heading).getByText("awaiting approval")).toBeDefined();
+    expect(within(heading).getByText("承認待ち")).toBeDefined();
     // Home content is parked; the shared header stays visible.
     expect(document.querySelector(".app-home")?.hasAttribute("data-parked")).toBe(true);
     expect(document.querySelector(".app-home")?.getAttribute("aria-hidden")).toBe("true");
@@ -189,6 +195,35 @@ describe("App bootstrap (P-UI-2)", () => {
     await userEvent.click(await screen.findByTestId("header-home"));
     expect(screen.queryByTestId("docs-shell")).toBeNull();
     expect(document.querySelector(".app-home")?.hasAttribute("data-parked")).toBe(false);
+  });
+
+  it("keeps model lookups off the list and overview, showing only recorded usage in the details", async () => {
+    const fetchApi = stubApi();
+    render(<App bootstrap={Promise.resolve({ ok: true as const, value: payload() })} />);
+    const stage = await screen.findByTestId("stage-rail-item-code-generation");
+    const modelCalls = () =>
+      fetchApi.mock.calls.filter(([url]) => String(url).startsWith("/api/stage-models"));
+    expect(screen.queryByRole("checkbox", { name: "モデル情報を表示" })).toBeNull();
+    expect(stage.textContent).not.toMatch(/モデル|個別記録なし/);
+    await userEvent.click(stage);
+    const details = await screen.findByRole("tab", { name: "時間・使用記録" });
+    expect(modelCalls()).toHaveLength(0);
+    await userEvent.click(details);
+    expect(await screen.findByText("recorded-model")).toBeDefined();
+    expect(modelCalls().map(([url]) => url)).toEqual(["/api/stage-models?observedOnly=true"]);
+    await userEvent.click(await screen.findByTestId("panel-back"));
+    expect(screen.queryByText("recorded-model")).toBeNull();
+  });
+
+  it("only reaches plugin management through settings and returns there", async () => {
+    stubApi();
+    render(<App bootstrap={Promise.resolve({ ok: true as const, value: payload() })} />);
+    await userEvent.click(await screen.findByTestId("header-menu-trigger"));
+    await userEvent.click(await screen.findByTestId("settings-open"));
+    await userEvent.click(await screen.findByTestId("settings-plugins-open"));
+    expect(await screen.findByTestId("plugins-panel")).toBeDefined();
+    await userEvent.click(screen.getByRole("button", { name: "設定に戻る" }));
+    expect(await screen.findByRole("main", { name: "設定" })).toBeDefined();
   });
 
   it("opens settings as the main page and returns home with navigation focus", async () => {
@@ -291,12 +326,26 @@ describe("NowStrip states", () => {
     const toggle = screen.getByTestId("now-toggle");
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(toggle.textContent).toContain("code-generation");
-    expect(toggle.textContent).toContain("awaiting approval");
+    expect(toggle.textContent).toContain("承認待ち");
+    expect(toggle.textContent).toContain("進捗 3 / 6");
     expect(screen.queryByRole("button", { name: /スコープ/ })).toBeNull();
     toggle.focus();
     await userEvent.keyboard("{Enter}");
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(await screen.findByTestId("done-total")).toBeDefined();
+  });
+
+  it("does not suggest measurable progress when there are no stages", () => {
+    render(
+      <NowStrip
+        state={{
+          kind: "success",
+          value: workflow({ currentStage: null, gate: null, done: 0, total: 0 }),
+        }}
+        onRetry={() => {}}
+      />,
+    );
+    expect(screen.getByTestId("now-toggle").textContent).not.toContain("進捗");
   });
 
   it("does not call a finished or missing current stage in progress", () => {

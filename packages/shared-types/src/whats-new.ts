@@ -1,7 +1,7 @@
 import type { WhatsNewEntry } from "./onboarding.ts";
 
 /**
- * Andon's own user-facing changes, newest first, shown in the 更新情報
+ * AI-DLC Guide's own user-facing changes, newest first, shown in the 更新情報
  * sheet and announced after an update.
  *
  * Entries are keyed by id and date rather than by version: the release
@@ -12,6 +12,27 @@ import type { WhatsNewEntry } from "./onboarding.ts";
  * check. Never rename or reuse a shipped id — stored seen-sets refer to it.
  */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
+  {
+    id: "project-private-conversations",
+    date: "2026-12-16",
+    title: "AI への質問と下書きをフォルダーごとに分けました",
+    body: "別のプロジェクトの会話や旧版の共有履歴は引き継ぎません。同じワークスペースで同じフォルダーを開くと、前回の続きから質問できます。",
+    action: { label: "ドキュメントを開く", target: "docs" },
+  },
+  {
+    id: "simpler-navigation",
+    date: "2026-12-16",
+    title: "ツール追加とプラグイン管理を「設定」にまとめました",
+    body: "ツールは「セットアップ」から追加できます。拡張の更新はエディターの拡張機能画面で確認してください。効果測定は右上のメニュー、実際に使用したモデルの記録は各工程の「時間・使用記録」にあります。設定を保存できない環境ではカスタマイズを閲覧専用にしました。",
+    action: { label: "設定を開く", target: "settings" },
+  },
+  {
+    id: "ai-dlc-guide-name",
+    date: "2026-12-16",
+    title: "名前を「AI-DLC Guide」に戻しました",
+    body: "旧 Andon for AI-DLC は「AI-DLC Guide: Open」で開けます。拡張 ID と設定はそのままです。ステージの状態を日本語で表示し、標準の全 33 工程で「Open in Docs」から該当する解説を開けるようにしました。",
+    action: { label: "はじめにを開く", target: "welcome" },
+  },
   {
     id: "workflows-2-12-0",
     date: "2026-12-15",
@@ -140,8 +161,8 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     id: "plugins-page",
     date: "2026-10-15",
     title: "プラグインで、決まった進め方を追加できます",
-    body: "右上のメニューに「プラグイン」を追加しました。同梱の focus は、Jira のチケットからテストを先に書いて実装まで進め、成果物を AI が描いた図で説明します。導入前に、必要な準備と変わるステージを確認できます。導入・無効化は VS Code / Cursor の拡張から行います。",
-    action: { label: "プラグインを開く", target: "plugins" },
+    body: "プラグインは現在「設定」で管理できます。同梱の focus は、Jira のチケットからテストを先に書いて実装まで進め、成果物を AI が描いた図で説明します。導入前に、必要な準備と変わるステージを確認できます。導入・無効化は VS Code / Cursor の拡張から行います。",
+    action: { label: "設定を開く", target: "settings" },
   },
   {
     id: "artifact-svg-diagrams",

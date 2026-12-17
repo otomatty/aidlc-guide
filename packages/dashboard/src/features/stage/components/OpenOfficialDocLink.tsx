@@ -1,5 +1,5 @@
 import { BookOpenIcon } from "lucide-react";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { fetchOfficialDocsStageMap } from "@/services/api.ts";
 import { buildOpenOfficialDocMessage, openOfficialDocInIde } from "@/services/docs.ts";
@@ -33,6 +33,7 @@ export function OpenOfficialDocLink({
 }: OpenOfficialDocLinkProps): ReactNode {
   const locale = useAppState().officialDocsLocale;
   const dispatch = useDispatch();
+  const [failedSlug, setFailedSlug] = useState<string | null>(null);
   // Bump on each activate / slug change / unmount so a slow map fetch cannot
   // post after the user left this StageCard or started a newer click (#35).
   const activationGen = useRef(0);
@@ -50,12 +51,16 @@ export function OpenOfficialDocLink({
 
   const onActivate = (): void => {
     const gen = ++activationGen.current;
-    void fetchOfficialDocsStageMap(slug).then((result) => {
+    setFailedSlug(null);
+    void fetchOfficialDocsStageMap(slug, locale).then((result) => {
       if (gen !== activationGen.current) return;
       // Only a successful ReadResult may open Shell. Transport/API errors must
       // not be treated as unmapped (locale-only) — that hides the failure and
       // lands the wrong document (NFR reliability; Codex P2 on PR #35).
-      if (!("ok" in result) || !result.ok) return;
+      if (!("ok" in result) || !result.ok) {
+        setFailedSlug(slug);
+        return;
+      }
       const message = buildOpenOfficialDocMessage(locale, result.value);
       if (openOfficialDocInIde(message)) return;
       // No VS Code host (the development server): open the same page here.
@@ -79,6 +84,11 @@ export function OpenOfficialDocLink({
       {sourceVersion === undefined ? null : (
         <span className="text-xs text-muted-foreground">（sync: {sourceVersion}）</span>
       )}
+      {failedSlug === slug ? (
+        <span role="alert" className="text-sm text-destructive">
+          工程の解説を開けませんでした。もう一度「Open in Docs」を押してください。
+        </span>
+      ) : null}
     </p>
   );
 }

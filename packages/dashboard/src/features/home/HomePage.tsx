@@ -2,7 +2,7 @@ import { LoadingSuspense } from "@/shared/loading/LoadingSequence.tsx";
 import { AreaBoundary } from "@/shell/AreaBoundary.tsx";
 import { MatrixSkeleton } from "@/features/home/components/MatrixSkeleton.tsx";
 import { OnboardingTip } from "@/features/onboarding/components/OnboardingTip.tsx";
-import { StageModelsRail } from "@/features/home/components/StageModelsRail.tsx";
+import { StageRail } from "@/features/home/components/StageRail.tsx";
 import { useAppState } from "@/store/context.tsx";
 import { timingsForDisplayedIntent } from "@/store/select-timing.ts";
 import { viewValue } from "@/store/state.ts";
@@ -20,6 +20,15 @@ export function HomePage({
   purposes,
 }: HomePageProps): ReactNode {
   const state = useAppState();
+  // NowStrip handles these workspace-wide states once. Keep area-specific
+  // failures independent so an unreadable workflow cannot hide a valid matrix.
+  if (
+    (state.workflow.kind === "empty" &&
+      (state.workflow.reason === "no-selected-intent" ||
+        state.workflow.reason === "no-active-intent")) ||
+    (state.workflow.kind === "error" && state.workflow.unsupportedVersion !== undefined)
+  )
+    return null;
   return (
     <main className="grid grid-cols-1 items-start gap-5 p-4" aria-labelledby="stage-list-heading">
       <h1 id="stage-list-heading" className="text-page-title font-bold">
@@ -27,8 +36,7 @@ export function HomePage({
       </h1>
       <OnboardingTip area="home" />
       <AreaBoundary name="stage-rail">
-        <StageModelsRail
-          usageRefresh={state.usageRefresh}
+        <StageRail
           key={`${viewValue(state.intents)?.space ?? ""}/${viewValue(state.intents)?.selected ?? viewValue(state.intents)?.active ?? ""}`}
           state={state.workflow}
           onSelect={onSelectStage}

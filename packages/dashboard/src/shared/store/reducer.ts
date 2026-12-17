@@ -185,7 +185,8 @@ function reduce(state: AppState, action: Action): AppState {
       return action.open ? go(state, { name: "settings" }) : leaveNamed(state, "settings");
 
     case "plugins":
-      return action.open ? go(state, { name: "plugins" }) : leaveNamed(state, "plugins");
+      if (action.open) return go(state, { name: "plugins" });
+      return state.route.name === "plugins" ? go(state, { name: "settings" }) : state;
 
     case "customization":
       return action.open
@@ -222,7 +223,6 @@ function reduce(state: AppState, action: Action): AppState {
         autoShow: open === undefined ? "armed" : "idle",
       });
       if (open === "welcome") return go(restored, WELCOME_ROUTE);
-      if (open === "plugins") return go(restored, { name: "plugins" });
       return open === "whats-new" ? openWhatsNew(restored) : restored;
     }
 

@@ -13,7 +13,7 @@ import {
   SETUP_RELEASE,
   useNative,
 } from "./native-setup.ts";
-import { compareSemver, parseSemver } from "./update-release.ts";
+import { compareSemver, parseSemver } from "./semver.ts";
 import { acquireWorkflowsOperation, WORKFLOWS_BUSY_MESSAGE } from "./workflows-operation.ts";
 
 export type CliManagementHooks = {
@@ -275,7 +275,7 @@ export function inspectCliManagement(
       status: ready ? "ready" : "missing",
       message: ready
         ? `このマシンの CLI を利用できます。プロジェクトの固定バージョン ${requested} は維持します。`
-        : `このプロジェクトの固定バージョンは ${requested} です。Andon から導入できる CLI ${SETUP_RELEASE} を準備できます。固定バージョンは変更しません。`,
+        : `このプロジェクトの固定バージョンは ${requested} です。AI-DLC Guide から導入できる CLI ${SETUP_RELEASE} を準備できます。固定バージョンは変更しません。`,
     };
   }
   if (requested !== SETUP_RELEASE)

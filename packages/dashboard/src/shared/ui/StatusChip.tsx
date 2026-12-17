@@ -13,13 +13,13 @@ export interface StatusPresentation {
 }
 
 export const STATUS_PRESENTATION: Readonly<Record<ChipStatus, StatusPresentation>> = {
-  completed: { token: "--color-status-done", symbol: "✔", label: "completed" },
-  "in-progress": { token: "--color-status-progress", symbol: "◐", label: "in progress" },
-  "awaiting-approval": { token: "--color-status-gate", symbol: "◔", label: "awaiting approval" },
-  revising: { token: "--color-status-revising", symbol: "◑", label: "revising" },
-  "not-started": { token: "--color-status-idle", symbol: "○", label: "not started" },
-  skipped: { token: "--color-status-skip", symbol: "⊘", label: "skipped" },
-  unparseable: { token: "--destructive", symbol: "⚠", label: "unparseable" },
+  completed: { token: "--color-status-done", symbol: "✓", label: "完了" },
+  "in-progress": { token: "--color-status-progress", symbol: "◐", label: "進行中" },
+  "awaiting-approval": { token: "--color-status-gate", symbol: "◔", label: "承認待ち" },
+  revising: { token: "--color-status-revising", symbol: "◑", label: "修正中" },
+  "not-started": { token: "--color-status-idle", symbol: "○", label: "未着手" },
+  skipped: { token: "--color-status-skip", symbol: "⊘", label: "スキップ" },
+  unparseable: { token: "--destructive", symbol: "⚠", label: "解析不可" },
 };
 
 export const CHIP_STATUSES = Object.keys(STATUS_PRESENTATION) as ChipStatus[];
@@ -35,6 +35,7 @@ export function StatusChip({ status }: { status: ChipStatus }): ReactNode {
     <Badge
       component="span"
       variant="light"
+      size="lg"
       color={`var(${token})`}
       className="chip"
       data-status={status}

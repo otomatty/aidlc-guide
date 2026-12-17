@@ -155,6 +155,7 @@ export function ImportDialog({
 export type { ExportSelection } from "@/features/customization/types.ts";
 export function ExportDialog({
   open,
+  canExportPlugin,
   items,
   busy,
   error,
@@ -167,9 +168,11 @@ export function ExportDialog({
   error?: string | null;
   onClose: () => void;
   onExport: (selection: ExportSelection) => void;
+  canExportPlugin: boolean;
 }) {
   const [selected, setSelected] = useState<string[]>([]);
-  const [format, setFormat] = useState<"guide" | "plugin">("guide");
+  const [preferredFormat, setFormat] = useState<"guide" | "plugin">("guide");
+  const format = canExportPlugin ? preferredFormat : "guide";
   const [name, setName] = useState("team-customization");
   const [version, setVersion] = useState("0.1.0");
   const [confirmed, setConfirmed] = useState(false);
@@ -202,21 +205,25 @@ export function ExportDialog({
           </Alert>
         ) : null}
         <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor="export-format">配布形式</FieldLabel>
-            <FormSelect
-              id="export-format"
-              value={format}
-              onChange={(value) => {
-                setFormat(value as typeof format);
-                setConfirmed(false);
-              }}
-              options={[
-                { value: "guide", label: "Andon用の設定ファイル" },
-                { value: "plugin", label: "標準プラグイン（ZIP）" },
-              ]}
-            />
-          </Field>
+          {canExportPlugin ? (
+            <Field>
+              <FieldLabel htmlFor="export-format">配布形式</FieldLabel>
+              <FormSelect
+                id="export-format"
+                value={format}
+                onChange={(value) => {
+                  setFormat(value as typeof format);
+                  setConfirmed(false);
+                }}
+                options={[
+                  { value: "guide", label: "AI-DLC Guide 用の設定ファイル" },
+                  { value: "plugin", label: "標準プラグイン（ZIP）" },
+                ]}
+              />
+            </Field>
+          ) : (
+            <p className="text-sm">AI-DLC Guide 用の設定ファイルを JSON 形式で書き出します。</p>
+          )}
           <TextControl label="配布名" value={name} onChange={setName} />
           <TextControl label="配布バージョン" value={version} onChange={setVersion} />
           <FieldSet>

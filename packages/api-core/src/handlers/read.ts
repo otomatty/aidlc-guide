@@ -186,7 +186,9 @@ export async function routeRead(ctx: ReadContext, url: URL): Promise<RouteResult
   if (route === "/api/stage-models") {
     const record = await ctx.recordDir();
     return mapResultRoute(
-      await readStageModels(ctx.workspaceRoot, "ok" in record ? record.value : null),
+      await readStageModels(ctx.workspaceRoot, "ok" in record ? record.value : null, {
+        observedOnly: url.searchParams.get("observedOnly") === "true",
+      }),
     );
   }
   // Deliberately its own route, not a key on /api/workflow: a full audit parse
@@ -237,7 +239,9 @@ export async function routeRead(ctx: ReadContext, url: URL): Promise<RouteResult
 
   const officialStage = OFFICIAL_DOCS_STAGE.exec(route);
   if (officialStage?.[1] !== undefined) {
-    return mapResultRoute(officialDocsStageMap(decodeURIComponent(officialStage[1])));
+    return mapResultRoute(
+      officialDocsStageMap(decodeURIComponent(officialStage[1]), url.searchParams.get("locale")),
+    );
   }
 
   const officialToc = OFFICIAL_DOCS_TOC.exec(route);

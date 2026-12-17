@@ -379,9 +379,9 @@ describe("reducer / settings navigation", () => {
 });
 
 describe("reducer / plugins", () => {
-  it("opens the plugins page and closes it back home", () => {
+  it("returns from plugin management to settings", () => {
     const open = reducer(initialState, { type: "plugins", open: true });
     expect(open.route).toEqual({ name: "plugins" });
-    expect(reducer(open, { type: "plugins", open: false }).route).toEqual({ name: "home" });
+    expect(reducer(open, { type: "plugins", open: false }).route).toEqual({ name: "settings" });
   });
 });

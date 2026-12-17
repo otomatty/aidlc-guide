@@ -25,7 +25,7 @@ export interface WelcomeShot {
 }
 
 export interface WelcomeFeature extends WelcomeShot {
-  target: "docs" | "plugins" | "customization" | "effectiveness";
+  target: "docs" | "settings" | "customization" | "effectiveness";
   summary: string;
   open: string;
 }
@@ -34,15 +34,14 @@ export interface WelcomeFeature extends WelcomeShot {
 export const SHOT_WIDTH = 1536;
 export const SHOT_HEIGHT = 960;
 
-export const CAPTURED_ON = "2026年10月30日";
+export const CAPTURED_ON = "2026年12月16日";
 
 export const BASICS: readonly WelcomeShot[] = [
   {
     id: "workflow",
     src: workflowImage,
     title: "今どこまで進んだか、ひと目で確認",
-    where:
-      "左上の Space で作業スペース、その隣で案件を選ぶと、現在のステージと工程ごとの状態が並びます。",
+    where: "左上で作業スペース（Space）と案件を選ぶと、現在のステージと工程ごとの状態が並びます。",
     what: "現在のステージを開くと、フェーズや完了数、残り時間も確認できます。",
     alt: "現在のステージと、工程ごとの状態を並べたステージ一覧の画面",
     note: "完了した案件の表示例です。あなたのプロジェクトの状態ではありません。",
@@ -52,13 +51,13 @@ export const BASICS: readonly WelcomeShot[] = [
     src: stageImage,
     title: "次に何を確認するかがわかる",
     where: "工程を選ぶと、目的・入力・出力・担当エージェント・ゲート要求を読めます。",
-    what: "「ゲート要求」を確認してから成果物を読み、AI-DLCのチャットで承認や修正の依頼を伝えます。",
+    what: "「ゲート要求」を確認してから成果物を読み、AI-DLC のチャットで承認や修正の依頼を伝えます。",
     alt: "工程の目的、出力、ゲート要求を表示したステージ詳細の画面",
   },
   {
     id: "artifact",
     src: artifactImage,
-    title: "AIが作った文書を、その場で読む",
+    title: "AI が作った文書を、その場で読む",
     where: "工程の出力から、設計書や質問事項などの本文を開けます。",
     what: "編集したい場合は「エディタで編集」からファイルへ移動できます。",
     alt: "工程の成果物の本文をプレビューした画面",
@@ -72,7 +71,7 @@ export const MORE: readonly WelcomeFeature[] = [
     src: documentsImage,
     title: "ドキュメント",
     summary:
-      "進め方や用語、AI-DLCの運用Tipsを調べられます。対応するAIツールで、文書について質問することもできます。",
+      "進め方や用語、AI-DLCの運用Tipsを調べられます。対応する AI ツールで、文書について質問することもできます。",
     where: "右上のメニューの「ドキュメント」から開きます。",
     what: "「ページを探す」でページ名から探せます。初めてなら「はじめて読むなら」を上から順に読み、目的別のカードからページを直接開けます。見つからないときは「AIに質問する」から、チャット画面で内蔵の文書をもとにAIへ質問できます。",
     alt: "ページの検索、はじめて読む順のページ、AIに質問するボタンを並べたドキュメント画面",
@@ -80,15 +79,15 @@ export const MORE: readonly WelcomeFeature[] = [
   },
   {
     id: "plugins",
-    target: "plugins",
+    target: "settings",
     src: pluginsImage,
     title: "プラグイン",
     summary:
       "Jira のチケットからテストを先に書いて実装まで進めるなど、目的に合った進め方を追加できます。",
-    where: "右上のメニューの「プラグイン」から開きます。",
-    what: "導入前に、必要な準備と、変わるステージ・成果物の図の例を確認できます。導入したプラグインは無効にすることもできます。",
+    where: "右上のメニューで「設定」を開き、「プラグインを管理」を選びます。",
+    what: "導入前に、必要な準備と変わるステージ、成果物の例を確認できます。導入できないときは、ボタンの横にある「必要なものを確認」で条件を調べられます。",
     alt: "focus プラグインの導入状態と導入ボタン、変わるステージの一覧を表示したプラグイン画面",
-    open: "プラグインを開く",
+    open: "設定を開く",
   },
   {
     id: "customization",
@@ -96,9 +95,9 @@ export const MORE: readonly WelcomeFeature[] = [
     src: customizationImage,
     title: "カスタマイズ",
     summary:
-      "チームのルールや、実行する工程の構成を確認できます。設定の保存には対応するAI-DLC本体が必要です。",
+      "チームのルールや、実行する工程の構成を確認できます。設定の保存には対応する AI-DLC 本体が必要です。",
     where: "右上のメニューの「カスタマイズ」から開きます。",
-    what: "開発ルール・ナレッジ・工程・エージェント・品質チェックをフォームで編集できます。",
+    what: "対応する環境では、開発ルールや工程をフォームで編集できます。「閲覧のみ」のときは、設定の原文を読んだり、現在の設定を JSON に書き出したりできます。",
     alt: "スコープやステージなどの設定カテゴリを並べたカスタマイズ画面",
     open: "カスタマイズを開く",
   },

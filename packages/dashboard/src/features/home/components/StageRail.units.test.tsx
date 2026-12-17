@@ -162,9 +162,9 @@ describe("StageRail — stage-major Units (plan A)", () => {
       /^unit-cell-/,
     );
     expect(cells.map((cell) => [cell.textContent, cell.getAttribute("title")])).toEqual([
-      ["✔", "u1: completed"],
-      ["◐", "u2: in progress"],
-      ["○", "u3: not started"],
+      ["✓", "u1: 完了"],
+      ["◐", "u2: 進行中"],
+      ["○", "u3: 未着手"],
     ]);
   });
 
@@ -174,7 +174,7 @@ describe("StageRail — stage-major Units (plan A)", () => {
     expect(
       within(screen.getByTestId("unit-progress-code-generation")).getByTestId("unit-statuses")
         .textContent,
-    ).toBe("u1: completed、u2: in progress、u3: not started");
+    ).toBe("u1: 完了、u2: 進行中、u3: 未着手");
   });
 
   it("names the Unit being worked on in the current stage's row", () => {
@@ -272,7 +272,7 @@ describe("StageRail — unit-major Units (plan B)", () => {
     expect(screen.queryByTestId("unit-step-u1-functional-design")).toBeNull();
     const step = screen.getByTestId("unit-step-u2-code-generation");
     expect(step.getAttribute("aria-current")).toBe("step");
-    expect(within(step).getByText("in progress")).toBeDefined();
+    expect(within(step).getByText("進行中")).toBeDefined();
     expect(screen.getByTestId("unit-step-u2-functional-design").getAttribute("aria-current")).toBe(
       null,
     );
@@ -290,9 +290,9 @@ describe("StageRail — unit-major Units (plan B)", () => {
         onRetry={noop}
       />,
     );
-    expect(within(screen.getByTestId("unit-group-u1")).getByText("completed")).toBeDefined();
-    expect(within(screen.getByTestId("unit-group-u2")).getByText("in progress")).toBeDefined();
-    expect(within(screen.getByTestId("unit-group-u3")).getByText("not started")).toBeDefined();
+    expect(within(screen.getByTestId("unit-group-u1")).getByText("完了")).toBeDefined();
+    expect(within(screen.getByTestId("unit-group-u2")).getByText("進行中")).toBeDefined();
+    expect(within(screen.getByTestId("unit-group-u3")).getByText("未着手")).toBeDefined();
   });
 
   it("opens and closes a Unit, and selects a step's stage", async () => {
@@ -308,7 +308,7 @@ describe("StageRail — unit-major Units (plan B)", () => {
     await userEvent.click(screen.getByTestId("unit-group-u1"));
     expect(screen.getByTestId("unit-group-u1").getAttribute("aria-expanded")).toBe("true");
     expect(
-      within(screen.getByTestId("unit-step-u1-nfr-design")).getByText("skipped"),
+      within(screen.getByTestId("unit-step-u1-nfr-design")).getByText("スキップ"),
     ).toBeDefined();
     await userEvent.click(screen.getByTestId("unit-step-u1-nfr-design"));
     expect(onSelect).toHaveBeenCalledWith("nfr-design");
@@ -400,7 +400,7 @@ describe("StageRail — unit-major Units (plan B)", () => {
     expect(within(construction).getByText("ステージごとの承認")).toBeDefined();
     const gate = within(construction).getByTestId("stage-rail-item-functional-design");
     expect(gate.getAttribute("aria-current")).toBe("step");
-    expect(within(gate).getByText("awaiting approval")).toBeDefined();
+    expect(within(gate).getByText("承認待ち")).toBeDefined();
     expect(within(construction).getByTestId("stage-rail-item-code-generation")).toBeDefined();
   });
 

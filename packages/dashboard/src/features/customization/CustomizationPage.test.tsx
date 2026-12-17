@@ -18,7 +18,9 @@ it("rejects imports above the shared JSON limit before reading them", async () =
     size: { value: 70 * 1024 * 1024 + 1 },
     text: { value: read },
   });
-  fireEvent.change(screen.getByLabelText("Andon設定ファイル"), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText("AI-DLC Guide の設定ファイル"), {
+    target: { files: [file] },
+  });
   expect(await screen.findByText("設定ファイルは70 MB以下にしてください。")).toBeTruthy();
   expect(read).not.toHaveBeenCalled();
   expect(analyze).not.toHaveBeenCalled();
@@ -65,7 +67,9 @@ it("passes a Guide export above 25 MB to server validation", async () => {
   const text = JSON.stringify(content);
   const file = new File([text], "export.json", { type: "application/json" });
   Object.defineProperty(file, "text", { value: async () => text });
-  fireEvent.change(screen.getByLabelText("Andon設定ファイル"), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText("AI-DLC Guide の設定ファイル"), {
+    target: { files: [file] },
+  });
   await waitFor(() => expect(analyze).toHaveBeenCalled());
   expect(analyze.mock.calls[0]?.[0].package).toEqual(content);
 });
@@ -76,10 +80,12 @@ it("explains malformed Guide JSON in Japanese before saving or analyzing the imp
   await openRule();
   const file = new File(["invalid"], "invalid.json", { type: "application/json" });
   Object.defineProperty(file, "text", { value: async () => "invalid" });
-  fireEvent.change(screen.getByLabelText("Andon設定ファイル"), { target: { files: [file] } });
+  fireEvent.change(screen.getByLabelText("AI-DLC Guide の設定ファイル"), {
+    target: { files: [file] },
+  });
   expect(
     await screen.findByText(
-      "設定ファイルのJSONを読み取れません。Andonから書き出した有効なJSONファイルを選択してください。",
+      "設定ファイルのJSONを読み取れません。AI-DLC Guide から書き出した有効なJSONファイルを選択してください。",
     ),
   ).toBeTruthy();
   expect(analyze).not.toHaveBeenCalled();
@@ -208,7 +214,7 @@ describe("customization page", () => {
     }
     fireEvent.click(screen.getByRole("button", { name: "カスタマイズ" }));
     await userEvent.click(screen.getByRole("button", { name: "その他の操作" }));
-    await userEvent.click(await screen.findByRole("menuitem", { name: "プラグインを管理" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "プラグイン定義" }));
     fireEvent.click(screen.getByRole("link", { name: "新しいプラグイン" }));
     fireEvent.change(screen.getByLabelText("プラグイン名"), {
       target: { value: "changed-plugin" },
@@ -292,6 +298,57 @@ async function openRule() {
   fireEvent.click(await screen.findByRole("link", { name: "Development rules" }));
   return screen.findByLabelText("本文・作業方針");
 }
+
+it("only offers browsing and JSON export when the engine cannot apply changes", async () => {
+  savedCatalog.capabilities.canApply = false;
+  savedCatalog.capabilities.canExportPlugin = false;
+  savedCatalog.capabilities.reason = "設定の保存には対応エンジンが必要です。";
+  savedCatalog.diagnostics = [
+    {
+      code: "engine-capability-missing",
+      message: savedCatalog.capabilities.reason,
+      severity: "warning",
+    },
+  ];
+  const settings = vi.fn();
+  render(<CustomizationPage open onAskAi={vi.fn()} onSettings={settings} />);
+  expect(await screen.findByText("閲覧のみ")).toBeDefined();
+  expect(screen.getAllByText(savedCatalog.capabilities.reason)).toHaveLength(1);
+  expect(screen.queryByText(/標準スコープを複製/)).toBeNull();
+  expect(screen.queryByTestId("customization-ask-ai")).toBeNull();
+  expect(screen.queryByLabelText("文書原本")).toBeNull();
+  expect(screen.queryByLabelText("AI-DLC Guide の設定ファイル")).toBeNull();
+  await userEvent.click(screen.getByRole("link", { name: "開発ルール" }));
+  expect(screen.queryByRole("button", { name: /追加/ })).toBeNull();
+  await userEvent.click(screen.getByRole("link", { name: "Development rules" }));
+  expect(screen.getByTestId("customization-source").textContent).toBe(rule.content);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("button", { name: "削除" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "その他の操作" }));
+  expect(screen.queryByRole("menuitem", { name: "設定ファイルを読み込む" })).toBeNull();
+  await userEvent.click(await screen.findByRole("menuitem", { name: "書き出す" }));
+  expect(await screen.findByText(/JSON 形式/)).toBeDefined();
+  expect(screen.queryByRole("combobox", { name: "配布形式" })).toBeNull();
+  expect(customizationApi.save).not.toHaveBeenCalled();
+});
+
+it("presents scope membership without any editing or duplication actions", async () => {
+  savedCatalog.capabilities.canApply = false;
+  savedCatalog.capabilities.available = false;
+  const settings = vi.fn();
+  render(<CustomizationPage open onSettings={settings} />);
+  await userEvent.click(await screen.findByRole("link", { name: "スコープ" }));
+  expect(screen.queryByRole("button", { name: /追加|複製/ })).toBeNull();
+  const scope = items.find((item) => item.kind === "scope")!;
+  await userEvent.click(screen.getByRole("link", { name: scope.title }));
+  expect(screen.queryByRole("button", { name: /複製|削除/ })).toBeNull();
+  expect(screen.queryByLabelText("スコープ名")).toBeNull();
+  await userEvent.click(screen.getByRole("tab", { name: "実行するステージ" }));
+  expect(screen.queryByRole("button", { name: /ステージを追加/ })).toBeNull();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "設定を開く" }));
+  expect(settings).toHaveBeenCalledOnce();
+});
 
 it("retains the input after a rejected save and shows the validation reason", async () => {
   vi.mocked(customizationApi.save).mockRejectedValue(

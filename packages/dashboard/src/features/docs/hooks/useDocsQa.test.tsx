@@ -36,7 +36,7 @@ const GUIDE: DocsQaCitation = {
   target: { kind: "guide", path: "getting-started.md", locale: "ja" },
   title: "拡張機能のはじめかた",
   headings: ["初期設定"],
-  version: "Andon 1.0.0",
+  version: "AI-DLC Guide 1.0.0",
   hash: "guide-revision-1",
   startLine: 7,
   endLine: 7,
@@ -274,6 +274,22 @@ afterEach(() => {
 });
 
 describe("document questions and verified source navigation", () => {
+  it("explains folder-scoped history and included context before the first question in the IDE", async () => {
+    vi.stubGlobal("acquireVsCodeApi", () => ({ postMessage: vi.fn() }));
+    try {
+      stubApi({ citations: [GUIDE] });
+      showDocs();
+      const input = await screen.findByRole("textbox", { name: "質問" });
+      const help = document.getElementById(input.getAttribute("aria-describedby") ?? "");
+      expect(help?.textContent).toContain("このワークスペースのフォルダーごとに保存");
+      expect(help?.textContent).toContain("同じフォルダーでは案件を変えても会話が続きます");
+      expect(help?.textContent).toContain("機密情報は入力しないでください");
+      expect(help?.textContent).toContain("直近の会話");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("opens a Tips citation in workflow navigation and keeps its evidence highlight", async () => {
     const tip: DocsQaCitation = {
       ...GUIDE,

@@ -114,3 +114,50 @@ it("ignores a stale refresh that arrives after the user starts typing", async ()
   await refresh;
   expect(editor.getSnapshot().items[0]?.content).toBe("local");
 });
+
+it("locks edits on a capability-only change and preserves pending edits for export", async () => {
+  const remote = structuredClone(catalog);
+  const editor = new EditorController({ catalog: async () => structuredClone(remote) });
+  await editor.load();
+  editor.edit({ ...item, content: "pending" });
+  remote.capabilities.canApply = false;
+  await editor.refresh();
+  expect(editor.getSnapshot().catalog?.capabilities.canApply).toBe(false);
+  editor.edit({ ...item, content: "blocked" });
+  editor.remove(item.id);
+  expect(editor.getSnapshot().items[0]?.content).toBe("pending");
+  expect(editor.request().changes).toMatchObject([
+    { operation: "replace", item: { content: "pending" } },
+  ]);
+  await editor.load();
+  editor.setItems([]);
+  expect(editor.getSnapshot().dirtyIds).toEqual([]);
+  expect(editor.getSnapshot().items[0]?.content).toBe("original");
+  remote.capabilities.canApply = true;
+  await editor.refresh();
+  editor.edit({ ...item, content: "allowed" });
+  expect(editor.getSnapshot().items[0]?.content).toBe("allowed");
+});
+
+it("uses the latest save capability on a conflicting refresh and still requires review", async () => {
+  const remote = structuredClone(catalog);
+  const editor = new EditorController({ catalog: async () => structuredClone(remote) });
+  await editor.load();
+  editor.edit({ ...item, content: "pending" });
+  remote.capabilities.canApply = false;
+  await editor.refresh();
+  remote.configurationRevision = "changed-elsewhere";
+  await editor.refresh();
+  editor.edit({ ...item, content: "blocked" });
+  expect(editor.getSnapshot().items[0]?.content).toBe("pending");
+  remote.capabilities.canApply = true;
+  await editor.refresh();
+  editor.edit({ ...item, content: "resumed" });
+  expect(editor.getSnapshot().items[0]?.content).toBe("resumed");
+  expect(() => editor.request()).toThrow("比較してから保存");
+  editor.resolveConflict(new Set([item.id]));
+  expect(editor.request()).toMatchObject({
+    expectedConfigurationRevision: "changed-elsewhere",
+    changes: [{ operation: "replace", item: { content: "resumed" } }],
+  });
+});

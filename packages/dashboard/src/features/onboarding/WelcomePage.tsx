@@ -39,6 +39,8 @@ function useWelcomeActions(): { primary: WelcomeAction; secondary: WelcomeAction
       },
       secondary: stageList,
     };
+  if (workflow.kind === "empty" && workflow.reason === "no-selected-intent")
+    return { primary: { ...stageList, label: "案件を選ぶ" }, secondary: null };
   if (workflow.kind === "empty" && workflow.reason === "no-active-intent")
     return {
       primary: {
@@ -54,7 +56,7 @@ function useWelcomeActions(): { primary: WelcomeAction; secondary: WelcomeAction
   return { primary: stageList, secondary: null };
 }
 
-/** はじめに — what Andon shows, read on a real capture, then tried on real data. */
+/** はじめに — walk through actual screen captures, then try it on a project. */
 export default function WelcomePage(): ReactNode {
   const state = useAppState();
   const dispatch = useDispatch();
@@ -66,6 +68,9 @@ export default function WelcomePage(): ReactNode {
   const inIde = inVsCodeWebview();
   const { record } = state.onboarding;
   const hasWorkflow = state.workflow.kind === "success" || state.workflow.kind === "partial";
+  const needsCheck =
+    (state.workflow.kind === "error" && state.workflow.unsupportedVersion === undefined) ||
+    (state.workflow.kind === "empty" && state.workflow.reason === "state-missing");
 
   useEffect(() => {
     heading.current?.focus({ preventScroll: true });
@@ -107,11 +112,11 @@ export default function WelcomePage(): ReactNode {
           tabIndex={-1}
           className="text-page-title font-bold text-balance outline-none"
         >
-          AIと進める開発の、現在地と次の一手がわかる。
+          AI-DLC Guide へようこそ
         </h1>
         <p className="max-w-2xl leading-relaxed text-muted-foreground">
-          AIDLC
-          Andonでは、AI-DLCの進捗・成果物・進め方をエディター内で確認できます。AIとのチャットで開発を進めながら、ここで状況や確認事項を把握できます。
+          作業を再開するときは、まず今のステージを確認しましょう。工程を選ぶと、承認前に確かめることと、AI
+          が作った設計書やレビュー結果を一緒に読めます。
         </p>
         {actions(
           primary,
@@ -245,7 +250,7 @@ export default function WelcomePage(): ReactNode {
                 {secondary.label}
               </Button>
             )}
-            {inIde && !hasWorkflow ? (
+            {inIde && needsCheck ? (
               <Button
                 type="button"
                 variant="outline"

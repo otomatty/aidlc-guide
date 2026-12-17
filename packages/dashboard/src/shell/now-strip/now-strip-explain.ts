@@ -189,7 +189,7 @@ export function explainGate(gate: StageStatus | null): FieldExplain {
       definition: "人間の承認が必要な止まり所です。ゲート中は次ステージへ進みません。",
       current: "ゲート状態はありません（現在ステージなし、または未適用）。",
       bullets: [
-        "典型は awaiting approval（承認待ち）",
+        "「承認待ち」なら、成果物を確認します",
         "承認・差し戻しは aidlc-workflows 本体側の操作",
         "この Dashboard は状態の可視化が主目的",
       ],
@@ -200,9 +200,9 @@ export function explainGate(gate: StageStatus | null): FieldExplain {
     definition: "人間の承認が必要な止まり所です。ゲート中は次ステージへ進みません。",
     current: `現在ステージの状態は「${label}」です。`,
     bullets: [
-      "awaiting approval = 成果物を確認して承認する番",
-      "revising = 差し戻し後の再作業中",
-      "承認操作は /aidlc セッション側（Andon は読み取り中心）",
+      "承認待ちのときは、成果物を確認します",
+      "修正中のときは、差し戻した内容を AI が直しています",
+      "承認や修正の依頼は、作業を進めているチャットで伝えます",
     ],
   };
 }

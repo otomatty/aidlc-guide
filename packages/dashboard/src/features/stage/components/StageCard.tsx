@@ -10,7 +10,7 @@ export interface StageCardProps {
   doc: StageDoc;
   ioPaths?: StageIoPaths | null;
   /** Open a resolved I/O Markdown path in the dashboard preview (issue #32). */
-  onPreviewIo?: (path: string) => void;
+  onPreviewIo?: (path: string, trigger: HTMLButtonElement) => void;
 }
 
 /**
@@ -36,7 +36,7 @@ function List({
   items: string[];
   paths: Record<string, string | null> | null;
   docs: Record<string, ArtifactDoc>;
-  onPreviewIo?: (path: string) => void;
+  onPreviewIo?: (path: string, trigger: HTMLButtonElement) => void;
   /** Where the guided tour points (features/onboarding/tour/steps.ts). */
   onboardingAnchor?: string;
 }): ReactNode {
@@ -59,14 +59,13 @@ function List({
                     type="button"
                     variant="link"
                     data-testid={`io-open-${item}`}
-                    onClick={() => {
-                      onPreviewIo(path);
-                    }}
+                    className="h-auto max-w-full text-left whitespace-normal wrap-anywhere"
+                    onClick={(event) => onPreviewIo(path, event.currentTarget)}
                   >
                     <span className="font-mono">{item}</span>
                   </Button>
                 ) : (
-                  <span className="font-mono text-muted-foreground">{item}</span>
+                  <span className="font-mono wrap-anywhere text-muted-foreground">{item}</span>
                 )}
                 {description === null ? null : (
                   <p
@@ -120,7 +119,13 @@ export function StageCard({ doc, ioPaths = null, onPreviewIo }: StageCardProps):
         <CardDescription>{doc.purpose}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
-        <div className="grid gap-5 md:grid-cols-2">
+        <div
+          className={
+            doc.inputs.length === 0
+              ? "grid gap-5 md:grid-cols-stage-outputs"
+              : "grid gap-5 md:grid-cols-2"
+          }
+        >
           <List
             label="入力"
             items={doc.inputs}
@@ -142,7 +147,7 @@ export function StageCard({ doc, ioPaths = null, onPreviewIo }: StageCardProps):
             <SectionLabel>担当エージェント</SectionLabel>
             <AgentLink agentId={doc.agent} label={doc.agentDisplayName} />
           </div>
-          <div data-onboarding="gate-requirement">
+          <div className="border-l-2 border-primary pl-4" data-onboarding="gate-requirement">
             <SectionLabel>ゲート要求</SectionLabel>
             <p>{doc.gateRequirement}</p>
           </div>

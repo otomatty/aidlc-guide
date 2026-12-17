@@ -43,6 +43,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     outDir: mode === "webview" ? "../vscode-extension/media/dashboard" : "dist",
     emptyOutDir: true,
+    license: mode === "webview" ? { fileName: "THIRD_PARTY_NOTICES.md" } : false,
     target: "es2022",
     sourcemap: false,
     rolldownOptions: {

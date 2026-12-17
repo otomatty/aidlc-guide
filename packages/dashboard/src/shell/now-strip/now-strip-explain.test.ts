@@ -98,7 +98,7 @@ describe("now-strip-explain", () => {
 
   it("explains gate statuses and the null case", () => {
     expect(explainGate(null).current).toMatch(/ありません/);
-    expect(explainGate("awaiting-approval").current).toMatch(/awaiting approval/);
+    expect(explainGate("awaiting-approval").current).toMatch(/承認待ち/);
   });
 
   it("explains the done/total progress pair", () => {

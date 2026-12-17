@@ -69,7 +69,7 @@ describe("DetailPanel", () => {
     setup();
     await userEvent.click(screen.getByTestId("trigger"));
     const heading = screen.getByRole("heading", { level: 2 });
-    const chip = within(heading).getByText("awaiting approval");
+    const chip = within(heading).getByText("承認待ち");
     expect(chip.closest("[data-status]")?.getAttribute("data-status")).toBe("awaiting-approval");
   });
 
@@ -106,17 +106,19 @@ describe("DetailPanel", () => {
     await userEvent.click(screen.getByTestId("trigger"));
     expect(screen.getByRole("tab", { name: "概要" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("tabpanel", { name: "概要" }).textContent).toContain("目的");
-    expect(screen.queryByRole("tabpanel", { name: "時間" })).toBeNull();
+    expect(screen.queryByRole("tabpanel", { name: "時間・使用記録" })).toBeNull();
     expect(screen.queryByTestId("next-step-callout")).toBeNull();
 
-    await userEvent.click(screen.getByRole("tab", { name: "時間" }));
-    expect(screen.getByRole("tabpanel", { name: "時間" }).textContent).toContain("時間の内訳");
+    await userEvent.click(screen.getByRole("tab", { name: "時間・使用記録" }));
+    expect(screen.getByRole("tabpanel", { name: "時間・使用記録" }).textContent).toContain(
+      "時間の内訳",
+    );
     expect(screen.queryByRole("tabpanel", { name: "概要" })).toBeNull();
 
     await userEvent.keyboard("{ArrowLeft}{Enter}");
     expect(screen.getByRole("tab", { name: "概要" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("tabpanel", { name: "概要" }).textContent).toContain("目的");
-    expect(screen.queryByRole("tabpanel", { name: "時間" })).toBeNull();
+    expect(screen.queryByRole("tabpanel", { name: "時間・使用記録" })).toBeNull();
   });
 
   it("shows a local error inside the panel without taking the page down", async () => {
@@ -169,8 +171,10 @@ describe("DetailPanel", () => {
     setup();
     await userEvent.click(screen.getByTestId("trigger"));
 
-    await userEvent.click(screen.getByRole("tab", { name: "時間" }));
-    expect(screen.getByRole("tabpanel", { name: "時間" }).textContent).toContain("時間の内訳");
+    await userEvent.click(screen.getByRole("tab", { name: "時間・使用記録" }));
+    expect(screen.getByRole("tabpanel", { name: "時間・使用記録" }).textContent).toContain(
+      "時間の内訳",
+    );
 
     await userEvent.click(screen.getByTestId("panel-next-stage"));
     expect(screen.getByRole("heading", { name: /3\.6 build-and-test/, level: 2 })).toBeDefined();
@@ -212,7 +216,7 @@ describe("DetailPanel back navigation", () => {
     await userEvent.click(screen.getByTestId("trigger"));
     const panel = screen.getByTestId("detail-panel");
     const back = within(panel).getByRole("button", { name: "ステージ一覧に戻る" });
-    const chip = within(panel).getByText("awaiting approval");
+    const chip = within(panel).getByText("承認待ち");
     expect(back.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(panel).queryByRole("button", { name: "閉じる" })).toBeNull();
     expect(screen.queryByTestId("panel-stage-list")).toBeNull();

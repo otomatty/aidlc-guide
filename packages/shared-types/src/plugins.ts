@@ -24,10 +24,7 @@ export interface PluginInstallState {
 export type PluginAction = "install" | "enable" | "disable" | "update";
 
 /** The existing extension screens a prerequisite can send the reader to. */
-export type PluginPrerequisiteAction =
-  | "open-workflows-setup"
-  | "open-workflows-install"
-  | "open-workflows-update";
+export type PluginPrerequisiteAction = "open-workflows-setup" | "open-workflows-update";
 
 export interface PluginPrerequisite {
   id:

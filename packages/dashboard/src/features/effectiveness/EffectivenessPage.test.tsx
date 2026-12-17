@@ -189,12 +189,16 @@ describe("effectiveness observations", () => {
     expect(screen.getByRole("button", { name: "比較条件" }).hasAttribute("disabled")).toBe(false);
   });
 
-  it("opens directly from the picker without selecting an intent", async () => {
+  it("opens only from the main menu even before selecting an intent", async () => {
     const calls = stubMetrics(() => ({ ok: true, value: payload() }));
     render(<Harness selected={null} />);
     expect(screen.getByTestId("intent-dialog")).toBeTruthy();
     expect(calls).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "効果測定を見る" }));
+    expect(screen.queryByRole("button", { name: "効果測定を見る" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByTestId("intent-dialog")).toBeNull());
+    await userEvent.click(screen.getByRole("button", { name: "メニュー" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "効果測定" }));
     expect(await screen.findByTestId("effectiveness-card-完成案件")).toBeTruthy();
     expect(screen.queryByTestId("intent-dialog")).toBeNull();
     await userEvent.click(screen.getByText("変更通知"));

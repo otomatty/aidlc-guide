@@ -51,7 +51,6 @@ vi.mock("../src/mcp-register.ts", () => ({
 vi.mock("../src/setup-panel.ts", () => ({
   maybePromptSetup: mocks.setup,
   openSetupPanel: vi.fn(),
-  openWorkflowsInstallPanel: vi.fn(),
 }));
 vi.mock("../src/setup-state.ts", () => ({
   inspectSetup: mocks.inspect,
@@ -108,6 +107,29 @@ describe("deactivation", () => {
   );
 });
 describe("first-run activation", () => {
+  it.each(["andon.open", "andon.setup", "andon.registerMcp", "andon.updateWorkflows"])(
+    "offers to open a folder for %s in an empty window",
+    async (command) => {
+      mocks.info.mockResolvedValueOnce("フォルダーを開く");
+      await activate({ subscriptions: [] } as unknown as ExtensionContext);
+      await mocks.register.mock.calls.find(([name]) => name === command)?.[1]();
+      expect(mocks.info).toHaveBeenCalledWith(
+        expect.stringContaining("AI-DLC Guide"),
+        "フォルダーを開く",
+      );
+      expect(mocks.execute).toHaveBeenCalledExactlyOnceWith("vscode.openFolder");
+      expect(mocks.setup).not.toHaveBeenCalled();
+    },
+  );
+
+  it("keeps an empty window untouched when the folder prompt is dismissed", async () => {
+    mocks.info.mockResolvedValueOnce(undefined);
+    await activate({ subscriptions: [] } as unknown as ExtensionContext);
+    await mocks.register.mock.calls.find(([name]) => name === "andon.open")?.[1]();
+    expect(mocks.info).toHaveBeenCalledOnce();
+    expect(mocks.execute).not.toHaveBeenCalled();
+  });
+
   it("opens setup for an explicitly selected open workspace and rejects other roots", async () => {
     const { openSetupPanel } = await import("../src/setup-panel.ts");
     mocks.workspace.workspaceFolders = [
@@ -171,7 +193,7 @@ describe("first-run activation", () => {
       expect(openSetupPanel).not.toHaveBeenCalled();
       expect(openDashboardPanel).not.toHaveBeenCalled();
       expect(mocks.info).toHaveBeenCalledExactlyOnceWith(
-        "Andon: 登録済みの文書参照連携を更新しました。AI セッションを再起動してください。",
+        "AI-DLC Guide: 登録済みの文書参照連携を更新しました。AI セッションを再起動してください。",
       );
     },
   );
@@ -291,46 +313,11 @@ describe("first-run activation", () => {
     expect(openWorkflowsUpdatePanel).not.toHaveBeenCalled();
     expect(mocks.error).toHaveBeenCalled();
   });
-  it("opens workflows installation for the invoking dashboard's workspace", async () => {
-    const { openWorkflowsInstallPanel } = await import("../src/setup-panel.ts");
-    mocks.workspace.workspaceFolders = [
-      { uri: { fsPath: "primary" } },
-      { uri: { fsPath: "dashboard-project" } },
-    ];
-    const context = { subscriptions: [] } as unknown as ExtensionContext;
-    await activate(context);
-    const install = mocks.register.mock.calls.find(
-      (call) => call[0] === "andon.installWorkflows",
-    )?.[1];
-    install("dashboard-project");
-    expect(openWorkflowsInstallPanel).toHaveBeenCalledWith(context, "dashboard-project");
-    install();
-    expect(openWorkflowsInstallPanel).toHaveBeenLastCalledWith(context, "primary");
-  });
-  it.each([undefined, "removed", { path: "project" }])(
-    "refuses installation when the requested workspace is unavailable: %s",
-    async (root) => {
-      const { openWorkflowsInstallPanel } = await import("../src/setup-panel.ts");
-      await activate({ subscriptions: [] } as unknown as ExtensionContext);
-      const install = mocks.register.mock.calls.find(
-        (call) => call[0] === "andon.installWorkflows",
-      )?.[1];
-      install(root);
-      expect(openWorkflowsInstallPanel).not.toHaveBeenCalled();
-      expect(mocks.error).toHaveBeenCalled();
-    },
-  );
-  it("does not open workflows installation in restricted mode", async () => {
-    const { openWorkflowsInstallPanel } = await import("../src/setup-panel.ts");
-    mocks.workspace.workspaceFolders = [{ uri: { fsPath: "untrusted" } }];
-    mocks.workspace.isTrusted = false;
+  it("does not register side-loading or duplicate entry points", async () => {
     await activate({ subscriptions: [] } as unknown as ExtensionContext);
-    const install = mocks.register.mock.calls.find(
-      (call) => call[0] === "andon.installWorkflows",
-    )?.[1];
-    install();
-    expect(openWorkflowsInstallPanel).not.toHaveBeenCalled();
-    expect(mocks.error).toHaveBeenCalled();
+    for (const id of ["andon.installWorkflows", "andon.openPlugins", "andon.checkUpdate"]) {
+      expect(mocks.register.mock.calls.map(([name]) => name)).not.toContain(id);
+    }
   });
   it("invalidates pending startup when the primary folder changes or is removed", async () => {
     let finishA: (value: { incomplete: boolean }) => void = () => {};
@@ -360,7 +347,6 @@ describe("onboarding entry points", () => {
   it.each([
     ["andon.showWelcome", "welcome"],
     ["andon.showWhatsNew", "whats-new"],
-    ["andon.openPlugins", "plugins"],
   ])("%s opens the dashboard on %s after setup", async (command, view) => {
     const { openDashboardPanel } = await import("../src/dashboard-panel.ts");
     mocks.workspace.workspaceFolders = [{ uri: { fsPath: "project" } }];
@@ -391,7 +377,7 @@ describe("onboarding entry points", () => {
       updated: true,
     };
     mocks.startOnboarding.mockResolvedValue(start);
-    mocks.updateNotice.mockReturnValue("Andon を 0.35.0 に更新しました。");
+    mocks.updateNotice.mockReturnValue("AI-DLC Guide を 0.35.0 に更新しました。");
     mocks.info.mockResolvedValue("更新情報を見る");
     const context = { subscriptions: [] } as unknown as ExtensionContext;
     await activate(context);
@@ -401,14 +387,14 @@ describe("onboarding entry points", () => {
     expect(mocks.startOnboarding).toHaveBeenCalledExactlyOnceWith(context, "0.35.0");
     expect(mocks.updateNotice).toHaveBeenCalledWith(start, "0.35.0");
     expect(mocks.info).toHaveBeenCalledWith(
-      "Andon を 0.35.0 に更新しました。",
+      "AI-DLC Guide を 0.35.0 に更新しました。",
       "更新情報を見る",
     );
   });
 
   it("does not open anything when the update notice is dismissed", async () => {
     mocks.workspace.workspaceFolders = [{ uri: { fsPath: "project" } }];
-    mocks.updateNotice.mockReturnValue("Andon を 0.35.0 に更新しました。");
+    mocks.updateNotice.mockReturnValue("AI-DLC Guide を 0.35.0 に更新しました。");
     mocks.info.mockResolvedValue(undefined);
     await activate({ subscriptions: [] } as unknown as ExtensionContext);
     await vi.waitFor(() => expect(mocks.info).toHaveBeenCalled());
@@ -416,7 +402,7 @@ describe("onboarding entry points", () => {
   });
 
   it("does not announce an update without an open folder to show it in", async () => {
-    mocks.updateNotice.mockReturnValue("Andon を 0.35.0 に更新しました。");
+    mocks.updateNotice.mockReturnValue("AI-DLC Guide を 0.35.0 に更新しました。");
     await activate({ subscriptions: [] } as unknown as ExtensionContext);
     await vi.waitFor(() => expect(mocks.startOnboarding).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 0));

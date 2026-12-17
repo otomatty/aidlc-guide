@@ -176,7 +176,7 @@ export class GuideSession {
       () => closingSessions.delete(closing),
       (error) => {
         // Disposable callers cannot await failure. Keep it for deactivation too.
-        console.error("Andon session shutdown failed", error);
+        console.error("AI-DLC Guide session shutdown failed", error);
       },
     );
     return closing;
@@ -241,5 +241,5 @@ export async function closeAllSessions(): Promise<void> {
   const results = await Promise.allSettled(pending);
   for (const closing of pending) closingSessions.delete(closing);
   const errors = results.flatMap((result) => (result.status === "rejected" ? [result.reason] : []));
-  if (errors.length > 0) throw new AggregateError(errors, "Failed to close Andon sessions");
+  if (errors.length > 0) throw new AggregateError(errors, "Failed to close AI-DLC Guide sessions");
 }

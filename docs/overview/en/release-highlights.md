@@ -38,7 +38,7 @@ Changes that affect scripts are listed below. See the [2.11.5 release notes](rel
 - On Claude Code and Codex CLI, `aidlc engine plugin sync` exits 0 in a project with no installed plugins and nothing composed.
 - `aidlc doctor --json` and `--quiet` can count more warnings, and `status` can become `warning`. On Kiro, `aidlc config models --quiet` adds model warning lines, and `--json` adds `agentModels`.
 
-Andon targets 2.11.5 for installs and updates. It uses the new harness names in the Kiro setup, update and rollback commands, with “Kiro” and “Kiro CLI (V2)” as the display names. Review status and progress reflect jumps that preserve team Unit work and reopens that include skipped stages. Unit diaries are excluded from artifact counts. When opened in a Git worktree, Andon follows the main checkout's space and work. The new Doctor diagnostics are available in Japanese.
+AI-DLC Guide targets 2.11.5 for installs and updates. It uses the new harness names in the Kiro setup, update and rollback commands, with “Kiro” and “Kiro CLI (V2)” as the display names. Review status and progress reflect jumps that preserve team Unit work and reopens that include skipped stages. Unit diaries are excluded from artifact counts. When opened in a Git worktree, AI-DLC Guide follows the main checkout's space and work. The new Doctor diagnostics are available in Japanese.
 
 ## 2.11.4
 
@@ -172,4 +172,4 @@ The [2.8.6 entry](releases/2.8.6.md) is retained upstream as superseded developm
 
 Run `aidlc update`, then `aidlc config --yes` in each project and `aidlc doctor`. To pin the release, use `install.sh --version 2.9.0` or `install.ps1 -Version 2.9.0`. Manual-copy users replace the complete `runtime/<harness>/` tree from `aidlc-copy-runtime-2.9.0.tar.gz` and use Bun. Migrate scripts from the removed standalone `aidlc-utility.ts change-control` route to `aidlc engine config set change-control <strict|relaxed>`. Unknown `config-change` flags now fail. Pre-2.9 reviews remain `unverifiable` for commit provenance until their next Unit review writes committed evidence. See the [2.9.0 entry](releases/2.9.0.md) and [installation guide](guide/18-install-and-lifecycle.md).
 
-The version badge identifies the bundled documentation, independently of the framework installed in the selected workspace and the AIDLC Guide extension version.
+The version badge identifies the bundled documentation, independently of the framework installed in the selected workspace and the AI-DLC Guide extension version.

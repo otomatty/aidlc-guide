@@ -57,7 +57,7 @@ describe("StageRail (FR-4.2 / FR-4.5)", () => {
     expect(labels[1]).toContain("1.2 market-research");
     expect(labels[2]).toContain("1.3 feasibility");
     expect(
-      within(screen.getByTestId("stage-rail-item-market-research")).getByText("skipped"),
+      within(screen.getByTestId("stage-rail-item-market-research")).getByText("スキップ"),
     ).toBeDefined();
   });
 
@@ -159,7 +159,7 @@ describe("StageRail (FR-4.2 / FR-4.5)", () => {
       />,
     );
     const item = screen.getByTestId("stage-rail-item-build-and-test");
-    expect(within(item).getByText("unparseable")).toBeDefined();
+    expect(within(item).getByText("解析不可")).toBeDefined();
     expect(screen.queryByText(/unknown mark \[~\]/)).toBeNull();
   });
 

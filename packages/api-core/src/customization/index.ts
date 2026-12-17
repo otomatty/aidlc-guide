@@ -86,6 +86,21 @@ export class CustomizationService {
           "エンジンの設定一覧が不正です。",
           502,
         );
+      // Keep readable items from an older engine, but never infer permission to write.
+      if (typeof catalog.capabilities?.canApply !== "boolean") {
+        return {
+          ...catalog,
+          capabilities: {
+            available: true,
+            engineVersion: catalog.engineVersion,
+            protocolVersion: 0,
+            canApply: false,
+            canExportPlugin: false,
+            canRecover: false,
+            reason: "エンジンが設定の保存に対応しているか確認できません。",
+          },
+        };
+      }
       return catalog;
     } catch (error) {
       if (
@@ -103,7 +118,10 @@ export class CustomizationService {
       fail("item-not-found", "項目が見つかりません。", 404)
     );
   }
-  private async snapshot(body: Record<string, unknown>): Promise<CustomizationSnapshot> {
+  private async snapshot(
+    body: Record<string, unknown>,
+    mode: "preview" | "save" = "preview",
+  ): Promise<CustomizationSnapshot> {
     this.assertEditable();
     if (!identifier(body.spaceId) || typeof body.expectedConfigurationRevision !== "string")
       return fail("bad-request", "対象スペースと設定のバージョンを指定してください。");
@@ -112,6 +130,12 @@ export class CustomizationService {
       return fail(
         "configuration-changed",
         "設定が別の画面で更新されました。現在の設定と比較してください。",
+        409,
+      );
+    if (mode === "save" && !catalog.capabilities.canApply)
+      return fail(
+        "engine-capability-missing",
+        catalog.capabilities.reason ?? "現在の環境では設定を保存できません。",
         409,
       );
     const items = applyChanges(catalog.items, parseChanges(body.changes));
@@ -171,7 +195,7 @@ export class CustomizationService {
       if (existing) return await this.recoverReceipt(existing);
       if (await this.activeOperation())
         return fail("operation-active", "中断した保存の結果を確認してください。", 409);
-      const snapshot = await this.snapshot(body);
+      const snapshot = await this.snapshot(body, "save");
       const local = localDiagnostics(snapshot.items);
       if (local.some((entry) => entry.severity === "error"))
         throw new CustomizationError(

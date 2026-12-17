@@ -457,7 +457,7 @@ describe("native setup", () => {
     await expect(
       configureNative({ ...native, version: "2.11.5" }, "/project", "kiro", log, runner),
     ).rejects.toThrow(
-      "プロジェクトの aidlc-workflows は、この PC の AI-DLC より新しいバージョンです。Andon と AI-DLC 本体を更新してください。",
+      "プロジェクトの aidlc-workflows は、この PC の AI-DLC より新しいバージョンです。AI-DLC Guide と AI-DLC 本体を更新してください。",
     );
     expect(runner).toHaveBeenCalledOnce();
     expect(log.mock.calls.flat().join("\n")).not.toContain("--pin");

@@ -1,7 +1,7 @@
 import type { DocsQaCitation, DocsQaTarget } from "@andon/shared-types";
 import type { ExtensionContext } from "vscode";
 
-/** Persist docs Q&A conversation (turns + draft) in the extension host via globalState. */
+/** The legacy, unscoped global key must never be used as a fallback. */
 export const DOCS_CONVERSATION_KEY = "andon.docsConversation";
 
 export interface DocsConversationTurn {
@@ -19,6 +19,9 @@ export interface DocsConversationState {
   turns: DocsConversationTurn[];
   draft: string;
 }
+
+// A multi-root workspace can change its primary folder without changing its workspaceState.
+const conversationKey = (root: string) => `${DOCS_CONVERSATION_KEY}:${root}`;
 
 const EMPTY: DocsConversationState = { turns: [], draft: "" };
 
@@ -68,14 +71,16 @@ export function parseDocsConversation(value: unknown): DocsConversationState {
 
 /** Load the saved conversation; corrupt or missing storage yields an empty thread. */
 export function loadDocsConversation(
-  context: Pick<ExtensionContext, "globalState">,
+  context: Pick<ExtensionContext, "workspaceState">,
+  workspaceRoot: string,
 ): DocsConversationState {
-  return parseDocsConversation(context.globalState.get(DOCS_CONVERSATION_KEY));
+  return parseDocsConversation(context.workspaceState.get(conversationKey(workspaceRoot)));
 }
 
-/** Persist turns and draft to globalState only (never workspace files). */
+/** Persist only in this workspace’s extension storage, never in project files. */
 export async function saveDocsConversation(
-  context: Pick<ExtensionContext, "globalState">,
+  context: Pick<ExtensionContext, "workspaceState">,
+  workspaceRoot: string,
   state: DocsConversationState,
 ): Promise<void> {
   const payload: DocsConversationState = {
@@ -92,5 +97,5 @@ export async function saveDocsConversation(
     })),
     draft: state.draft,
   };
-  await context.globalState.update(DOCS_CONVERSATION_KEY, payload);
+  await context.workspaceState.update(conversationKey(workspaceRoot), payload);
 }

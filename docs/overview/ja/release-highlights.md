@@ -2,7 +2,7 @@
 
 最新の [2.12.0 の更新履歴](releases/2.12.0.md)と [2.11.5](releases/2.11.5.md)・[2.11.4](releases/2.11.4.md)・[2.11.3](releases/2.11.3.md)・[2.11.2](releases/2.11.2.md)・[2.11.1](releases/2.11.1.md)・[2.11.0](releases/2.11.0.md)・[2.10.0](releases/2.10.0.md)・[2.9.0](releases/2.9.0.md) は全文を日本語で収録しています。過去版の履歴原文は英語を維持しています。
 
-このページは AIDLC Guide がまとめた日本語の改善点ガイドです。公式 CHANGELOG の全文訳ではありません。各版のリンクから、同梱した原文の変更内容・修正・移行手順を確認できます。
+このページは AI-DLC Guide がまとめた日本語の改善点ガイドです。公式 CHANGELOG の全文訳ではありません。各版のリンクから、同梱した原文の変更内容・修正・移行手順を確認できます。
 
 [すべての更新履歴を開く](changelog.md)
 
@@ -42,7 +42,7 @@
 - Claude Code と Codex CLI では、プラグインが未導入で何も compose していないプロジェクトでの `aidlc engine plugin sync` は終了コード 0 を返します。
 - `aidlc doctor --json` と `--quiet` の警告件数が増え、`status` が `warning` になる場合があります。Kiro の `aidlc config models --quiet` にモデルの警告行が加わり、`--json` には `agentModels` が加わります。
 
-Andon は導入・更新の対象を 2.11.5 にし、Kiro の導入・更新・元に戻すコマンドを新しいハーネス名に合わせました。表示名は「Kiro」と「Kiro CLI (V2)」です。チームの Unit の作業を保つジャンプと、スキップ済みステージを含む差し戻しをレビュー判定と進み具合に反映し、Unit フォルダー内の観察日誌を成果物に数えません。Git worktree で開いたときはメインのチェックアウトのスペースと作業に従い、Doctor の新しい診断を日本語で表示します。
+AI-DLC Guide は導入・更新の対象を 2.11.5 にし、Kiro の導入・更新・元に戻すコマンドを新しいハーネス名に合わせました。表示名は「Kiro」と「Kiro CLI (V2)」です。チームの Unit の作業を保つジャンプと、スキップ済みステージを含む差し戻しをレビュー判定と進み具合に反映し、Unit フォルダー内の観察日誌を成果物に数えません。Git worktree で開いたときはメインのチェックアウトのスペースと作業に従い、Doctor の新しい診断を日本語で表示します。
 
 ## 2.11.4 で変わったこと
 
@@ -86,7 +86,7 @@ Andon は導入・更新の対象を 2.11.5 にし、Kiro の導入・更新・�
 
 更新は `aidlc update` の後、各プロジェクトで `aidlc config --yes` を実行します（進行中の作業はそのまま続きます）。手動コピーでは `aidlc-copy-runtime-2.11.3.tar.gz` の `runtime/<harness>/` 全体を置き換えます。スクリプトに影響する変更は 3 つです。Windows では `aidlc.exe` が書かれた後、以前のリリースの `install.ps1` や `aidlc uninstall` では、そのリリースのインストールや完全な削除ができなくなるため、切り替えは `aidlc use <version>` を使います。承認した計画が名指ししていないシステムパッケージのインストールは、無人の実行でも保留されるため、CI のツールは AI-DLC が始まる前にインストールします。opencode 向けの `aidlc config runtime --check` は、1.18.29 より古い opencode 1 で失敗します。
 
-Andon では、プロジェクトやエンジンの版が対応版（2.11.5）と違うと「バージョン確認」の画面を表示し、必要な更新を案内します。
+AI-DLC Guide では、プロジェクトやエンジンの版が対応版（2.11.5）と違うと「バージョン確認」の画面を表示し、必要な更新を案内します。
 
 ## 2.11.2 で変わったこと
 
@@ -106,7 +106,7 @@ Andon では、プロジェクトやエンジンの版が対応版（2.11.5）�
 
 更新は `aidlc update` の後、各プロジェクトで `aidlc config --yes` を実行します（進行中の作業はそのまま続きます）。手動コピーでは `aidlc-copy-runtime-2.11.2.tar.gz` の `runtime/<harness>/` 全体を置き換えます。スクリプトに影響する変更は 3 つです。ネイティブの `aidlc` もあるマシンで、コピーしたプロジェクト自身の `config` を `--from` なしで実行する場合は `--download` か `--from` が必要になりました。AI-DLC を動かすスクリプトや CI ジョブは `AIDLC_UNATTENDED=1` を設定します。Claude Code では Amazon Bedrock の回答が Git の対象外の `.claude/settings.local.json` に書かれるため、AWS のプロファイルは `harness.json` ではなく `aidlc config providers --show --json` から読みます。
 
-Andon では、プロジェクトやエンジンの版が対応版（2.11.2）と違うと「バージョン確認」の画面を表示し、必要な更新を案内します。
+AI-DLC Guide では、プロジェクトやエンジンの版が対応版（2.11.2）と違うと「バージョン確認」の画面を表示し、必要な更新を案内します。
 
 ## 2.11.1 で変わったこと
 
@@ -128,7 +128,7 @@ Andon では、プロジェクトやエンジンの版が対応版（2.11.2）�
 
 更新は `aidlc update` の後、各プロジェクトで `aidlc config --yes` を実行します（進行中の作業はそのまま続きます）。手動コピーでは `aidlc-copy-runtime-2.11.1.tar.gz` の `runtime/<harness>/` 全体を置き換えます。Claude Code または Codex で AI-DLC のプラグインを使う場合は、新しいカタログのフォルダーを `/plugin marketplace add <folder>` または `codex plugin marketplace add <folder>` で一度だけ追加します。プラグインをビルド・インストールするスクリプトでは、AI-DLC が同梱しないプラグインの名前が `aidlc-<name>@aidlc-plugins` から `<name>@<catalogue>` に変わりました。
 
-AIDLC Guide では、プロジェクトやエンジンの版が対応版（2.11.1）と違うと「バージョン確認」の画面を表示し、必要な更新を案内します。
+AI-DLC Guide では、プロジェクトやエンジンの版が対応版（2.11.1）と違うと「バージョン確認」の画面を表示し、必要な更新を案内します。
 
 ## 2.11.0 で変わったこと
 
@@ -227,4 +227,4 @@ AIDLC Guide では、プロジェクトやエンジンの版が対応版（2.11.
 
 旧 `aidlc-utility.ts change-control` 経路は削除されました。スクリプトは `aidlc engine config set change-control <strict|relaxed>` へ変更してください。`config-change` の未知のフラグはエラーになります。2.9.0 より前のレビューはコミット済みソース証拠がなく、来歴照合では次の Unit レビューまで `unverifiable` です。詳細は[2.9.0 の更新履歴](releases/2.9.0.md)と[導入・更新ガイド](guide/18-install-and-lifecycle.md)を確認してください。
 
-表示している版数は AIDLC Guide に同梱したドキュメントの版数です。対象ワークスペースへのインストール済みバージョンや、AIDLC Guide 拡張自体のバージョンとは別です。
+表示している版数は AI-DLC Guide に同梱したドキュメントの版数です。対象ワークスペースへのインストール済みバージョンや、AI-DLC Guide 拡張自体のバージョンとは別です。

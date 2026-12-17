@@ -1,6 +1,7 @@
-# 調べ物は MCP に逃がす
+# MCP で進捗と成果物を調べる
 
-> 対象: 本線の AI-DLC セッションを汚したくない開発者  
+> 作業中のチャットとは別のセッションから進捗を確認したい方へ
+>
 > 関連: [はじめに](./getting-started.md) · パッケージ詳細は [packages/mcp-server/README.md](../../packages/mcp-server/README.md)
 
 ## このガイドでできるようになること
@@ -11,25 +12,11 @@ MCP はワークフロー状態を進めたり、インテントを切り替え�
 
 ## 準備（MCP）
 
-1. [はじめに](./getting-started.md) の Setup、または **`Andon: Register MCP`**
-2. プロジェクトルートの `.mcp.json` に `andon` が入っていることを確認
-3. Claude Code を再起動し、`/mcp` で `andon` が見えること
-4. `bun` が PATH にあること（サーバは `bun run packages/mcp-server/...` で起動する）
+1. `bun --version` で Bun を起動できることを確認します。
+2. 信頼できるプロジェクトでコマンドパレットを開き、**`AI-DLC Guide: Register MCP`** を実行します。
+3. Claude Code / Cursor の AI セッションを再起動します。Claude Code では `/mcp` に `andon` が表示されることを確認します。
 
-最小の登録例:
-
-```json
-{
-  "mcpServers": {
-    "andon": {
-      "command": "bun",
-      "args": ["run", "packages/mcp-server/src/index.ts"]
-    }
-  }
-}
-```
-
-別リポジトリを見たいときは `cwd` に対象ワークスペースを指定します（詳細は mcp-server README）。
+登録時にプロジェクトの MCP 設定と文書参照用の Skill を更新します。配布版では拡張に同梱した `dist/aidlc-mcp.mjs` を起動します。手動で設定する場合や開発中のソースから起動する場合は [MCP の README](https://github.com/otomatty/andon-for-aidlc/tree/main/packages/mcp-server) を参照してください。
 
 ## MCP ツール（何を聞くか）
 

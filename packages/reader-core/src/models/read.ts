@@ -234,13 +234,14 @@ async function observedModels(
 export function readStageModels(
   root: string,
   record: string | null,
+  options: { observedOnly?: boolean } = {},
 ): Promise<ReadResult<StageModelsPayload>> {
   return withResult(async () => {
     const warnings: string[] = [];
     const budget: PersonaBudget = { remaining: MAX_PERSONA_READS, warned: false };
     const [claude, cursor, observed] = await Promise.all([
-      harnessModels(root, "claude", warnings, budget),
-      harnessModels(root, "cursor", warnings, budget),
+      options.observedOnly ? null : harnessModels(root, "claude", warnings, budget),
+      options.observedOnly ? null : harnessModels(root, "cursor", warnings, budget),
       observedModels(root, record, warnings),
     ]);
     return {

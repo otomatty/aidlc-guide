@@ -28,7 +28,7 @@ import { useAppState, useDispatch } from "@/store/context.tsx";
 
 const TITLES: Record<Exclude<VersionGate["status"], "ok">, string> = {
   "project-older": "プロジェクトの更新が必要です",
-  "project-newer": "Andon の更新が必要です",
+  "project-newer": "AI-DLC Guide の更新が必要です",
   "engine-mismatch": "この PC への aidlc の導入が必要です",
   "engine-newer": "プロジェクトのバージョンの固定が必要です",
   unknown: "バージョンを確認できません",
@@ -39,13 +39,13 @@ const TITLES: Record<Exclude<VersionGate["status"], "ok">, string> = {
 function actionNote(action: VersionGateAction, gate: VersionGate): string | null {
   switch (action) {
     case "update-project":
-      return "更新すると .claude/ や .aidlc-version など、リポジトリで共有するファイルが変わります。変わるファイルは実行前に確認でき、更新後はコミットが必要です。チームのメンバーは pull した後、Andon の案内に従えば揃えられます。";
+      return "更新すると .claude/ や .aidlc-version など、リポジトリで共有するファイルが変わります。変わるファイルは実行前に確認でき、更新後はコミットが必要です。チームのメンバーは pull した後、AI-DLC Guide の案内に従えば揃えられます。";
     case "install-engine":
       return "共有するファイルは変わりません。この PC だけに導入します。";
     case "pin-project":
       return `固定すると .aidlc-version が作られ、このプロジェクトは ${gate.target} で動きます。リポジトリで共有するファイルなのでコミットが必要です。この PC の既定バージョンはそのまま使えます。既定を ${gate.target} に戻す方法も、更新画面から選べます（固定していない他のプロジェクトにも影響します）。`;
     case "update-guide":
-      return "対応する Andon が出ていれば、更新すると使えるようになります。Andon がプロジェクトを古いバージョンに戻すことはありません。";
+      return "拡張機能の詳細で AI-DLC Guide の更新を確認してください。プロジェクトのファイルは変わりません。";
     default:
       return null;
   }
@@ -87,7 +87,7 @@ function GateNotice({ gate, onRecheck }: { gate: VersionGate; onRecheck: () => v
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <dl className="grid grid-cols-2 gap-x-4 gap-y-1" aria-label="バージョン">
-            <dt>Andon の対応版</dt>
+            <dt>AI-DLC Guide の対応版</dt>
             <dd>{gate.target}</dd>
             {gate.tools.map((tool) => (
               <div key={tool.id} className="contents">
@@ -130,7 +130,7 @@ function GateNotice({ gate, onRecheck }: { gate: VersionGate; onRecheck: () => v
           )}
           {inIde ? null : (
             <p>
-              更新は VS Code / Cursor の Andon から行います。IDE
+              更新は VS Code / Cursor の AI-DLC Guide から行います。IDE
               でこのプロジェクトを開き、表示される案内に従ってください。
             </p>
           )}
@@ -182,7 +182,7 @@ export function VersionGateShell({
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden" data-testid="version-gate-shell">
       <header className="flex items-center gap-2 border-b p-2">
-        <span className="font-medium">Andon</span>
+        <span className="font-medium">AI-DLC Guide</span>
         <nav aria-label="ブロック中に使える画面" className="ml-auto flex gap-1">
           <Button
             type="button"

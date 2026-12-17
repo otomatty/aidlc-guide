@@ -229,7 +229,7 @@ export function pluginPrerequisites(facts: PrerequisiteFacts): PluginPrerequisit
       detail: facts.claude
         ? ""
         : "セットアップの「ツールを追加」で Claude Code を追加してください。",
-      ...(facts.claude ? {} : { action: "open-workflows-install" as const }),
+      ...(facts.claude ? {} : { action: "open-workflows-setup" as const }),
     },
     {
       id: "claude-only",

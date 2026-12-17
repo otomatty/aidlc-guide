@@ -1,6 +1,7 @@
 import { WORKFLOWS_TARGET_VERSION, type WorkflowsManagementState } from "@andon/shared-types";
-import { DownloadIcon, PlusIcon, RefreshCwIcon } from "lucide-react";
+import { DownloadIcon, PuzzleIcon, RefreshCwIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useDispatch } from "@/store/context.tsx";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,8 +15,9 @@ import {
 import { IconTile } from "@/components/ui/icon-tile";
 import { inVsCodeWebview, vsCodeApi } from "@/services/vscode-api.ts";
 
-/** 初回の環境構築と、利用開始後の更新・ツール追加を分ける設定ページ。 */
+/** セットアップとプラグインの入口、プロジェクトの更新・修復をまとめた設定画面。 */
 export function SettingsPage(): ReactNode {
+  const dispatch = useDispatch();
   const inIde = inVsCodeWebview();
   const heading = useRef<HTMLHeadingElement>(null);
   const [workflows, setWorkflows] = useState<WorkflowsManagementState | null>(null);
@@ -54,36 +56,61 @@ export function SettingsPage(): ReactNode {
       <h1 id="settings-heading" className="text-page-title font-bold" ref={heading} tabIndex={-1}>
         設定
       </h1>
-      <section aria-labelledby="settings-setup-title">
-        <Card size="lg">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-3">
-              <IconTile>
-                <DownloadIcon />
-              </IconTile>
-              <h2 id="settings-setup-title">セットアップ</h2>
-            </CardTitle>
-            <CardDescription>
-              {inIde
-                ? "初めてAI-DLCを使う方や、既存プロジェクトに参加する方のために、このマシンのCLIと作業環境を準備します。"
-                : "セットアップはVS Code / Cursorの拡張機能で行います。IDEで対象のプロジェクトを開き、Andonの設定からセットアップしてください。"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p>CLIの導入、プロジェクトの準備、Doctorによる確認を進めます。</p>
-          </CardContent>
-          {inIde ? (
-            <CardFooter>
+      <div className="grid gap-4 md:grid-cols-2">
+        <section aria-labelledby="settings-setup-title">
+          <Card size="lg" className="h-full">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-3">
+                <IconTile>
+                  <DownloadIcon />
+                </IconTile>
+                <h2 id="settings-setup-title">セットアップ</h2>
+              </CardTitle>
+              <CardDescription>
+                {inIde
+                  ? "初めて使う方や既存プロジェクトに参加する方は、ここで CLI と作業環境を準備します。設定済みの場合は「ツールを追加」を選べます。"
+                  : "IDE で対象のプロジェクトを開き、VS Code または Cursor の拡張機能でセットアップしてください。"}
+              </CardDescription>
+            </CardHeader>
+            {inIde ? (
+              <CardFooter className="mt-auto">
+                <Button
+                  type="button"
+                  onClick={() => vsCodeApi()?.postMessage({ type: "open-workflows-setup" })}
+                >
+                  セットアップを開く
+                </Button>
+              </CardFooter>
+            ) : null}
+          </Card>
+        </section>
+        <section aria-labelledby="settings-plugins-title">
+          <Card size="lg" className="h-full">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-3">
+                <IconTile>
+                  <PuzzleIcon />
+                </IconTile>
+                <h2 id="settings-plugins-title">プラグイン</h2>
+              </CardTitle>
+              <CardDescription>
+                同梱のプラグインと導入条件を確認できます。試験版の focus は Claude Code
+                だけを使うプロジェクト向けです。
+              </CardDescription>
+            </CardHeader>
+            <CardFooter className="mt-auto">
               <Button
                 type="button"
-                onClick={() => vsCodeApi()?.postMessage({ type: "open-workflows-setup" })}
+                variant="outline"
+                data-testid="settings-plugins-open"
+                onClick={() => dispatch({ type: "plugins", open: true })}
               >
-                セットアップを開く
+                {inIde ? "プラグインを管理" : "プラグインを見る"}
               </Button>
             </CardFooter>
-          ) : null}
-        </Card>
-      </section>
+          </Card>
+        </section>
+      </div>
       <section aria-labelledby="settings-workflows-update-title">
         <Card size="lg">
           <CardHeader>
@@ -95,8 +122,8 @@ export function SettingsPage(): ReactNode {
             </CardTitle>
             <CardDescription>
               {inIde
-                ? "このPCとプロジェクトを、Andonの対応版にそろえます。Andon拡張の更新確認もこちらで行います。"
-                : "更新はVS Code / Cursorの拡張機能で行います。IDEでAndonを開き、設定から更新画面へ進んでください。"}
+                ? "この PC とプロジェクトを、AI-DLC Guide の対応版にそろえます。拡張機能自体の更新はエディターの拡張機能画面で確認してください。"
+                : "更新はVS Code / Cursorの拡張機能で行います。IDE で AI-DLC Guide を開き、設定から更新画面へ進んでください。"}
             </CardDescription>
           </CardHeader>
           {inIde ? (
@@ -149,34 +176,6 @@ export function SettingsPage(): ReactNode {
                 onClick={() => vsCodeApi()?.postMessage({ type: "get-workflows-management" })}
               >
                 状態を再確認
-              </Button>
-            </CardFooter>
-          ) : null}
-        </Card>
-      </section>
-      <section aria-labelledby="settings-workflows-tools-title">
-        <Card size="lg">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-3">
-              <IconTile>
-                <PlusIcon />
-              </IconTile>
-              <h2 id="settings-workflows-tools-title">ツール追加</h2>
-            </CardTitle>
-            <CardDescription>
-              {inIde
-                ? "設定済みのプロジェクトに、Claude CodeやCursorなどのツールを追加します。追加するツールは複数選べます。"
-                : "ツール追加はVS Code / Cursorの拡張機能で行います。IDEで対象のプロジェクトを開き、Andonの設定から追加してください。"}
-            </CardDescription>
-          </CardHeader>
-          {inIde ? (
-            <CardFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => vsCodeApi()?.postMessage({ type: "open-workflows-install" })}
-              >
-                ツール追加を開く
               </Button>
             </CardFooter>
           ) : null}

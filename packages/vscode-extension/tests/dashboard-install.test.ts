@@ -1,10 +1,11 @@
 import path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionContext } from "vscode";
 
 const mocks = vi.hoisted(() => ({
   execute: vi.fn(),
   receive: vi.fn(),
+  onDispose: vi.fn(),
   gateAction: vi.fn(),
   pluginsReceive: vi.fn(),
   pluginsDeps: [] as unknown[],
@@ -25,7 +26,7 @@ vi.mock("vscode", () => ({
     createWebviewPanel: () => {
       const panel = {
         webview: { html: "", onDidReceiveMessage: mocks.receive },
-        onDidDispose: vi.fn(),
+        onDidDispose: mocks.onDispose,
       };
       mocks.panels.push(panel);
       return panel;
@@ -54,7 +55,6 @@ vi.mock("../src/workflows-update-panel.ts", () => ({
   maybePromptWorkflowsUpdate: vi.fn(),
   runVersionGateAction: mocks.gateAction,
 }));
-vi.mock("../src/write-global-vsix.ts", () => ({ registerApplyLatestCommand: vi.fn() }));
 vi.mock("../src/plugins-controller.ts", () => ({
   createPluginsController: (deps: unknown) => {
     mocks.pluginsDeps.push(deps);
@@ -64,10 +64,17 @@ vi.mock("../src/plugins-controller.ts", () => ({
 
 import { openDashboardPanel } from "../src/dashboard-panel.ts";
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.receive.mockReturnValue({ dispose: vi.fn() });
+});
+
+afterEach(() => {
+  for (const [close] of mocks.onDispose.mock.calls) close();
+});
 
 describe("dashboard panel tab", () => {
-  it("shows the Andon icon on the editor tab", () => {
+  it("shows the AI-DLC Guide icon on the editor tab", () => {
     openDashboardPanel(
       { extensionPath: "extension", subscriptions: [] } as unknown as ExtensionContext,
       "dashboard-project",
@@ -105,17 +112,13 @@ describe("dashboard workflows installation", () => {
       "dashboard-project",
     );
   });
-  it("uses the host's dashboard workspace even when the message supplies a different path", async () => {
+  it("ignores the retired second installation action", async () => {
     openDashboardPanel(
       { extensionPath: "extension", subscriptions: [] } as unknown as ExtensionContext,
       "dashboard-project",
     );
-    const receive = mocks.receive.mock.calls[0]?.[0];
-    await receive({ type: "open-workflows-install", workspaceRoot: "unrelated-project" });
-    expect(mocks.execute).toHaveBeenCalledExactlyOnceWith(
-      "andon.installWorkflows",
-      "dashboard-project",
-    );
+    await mocks.receive.mock.calls[0]?.[0]({ type: "open-workflows-install" });
+    expect(mocks.execute).not.toHaveBeenCalled();
   });
 
   it("runs the version check's action for the host's dashboard root", async () => {

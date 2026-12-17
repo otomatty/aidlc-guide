@@ -4,6 +4,7 @@ import type { ExtensionContext } from "vscode";
 const mocks = vi.hoisted(() => ({
   show: vi.fn(),
   warn: vi.fn(),
+  error: vi.fn(),
   create: vi.fn(),
   status: vi.fn(),
   gate: vi.fn(),
@@ -13,11 +14,12 @@ vi.mock("vscode", () => ({
   window: {
     showInformationMessage: mocks.show,
     showWarningMessage: mocks.warn,
+    showErrorMessage: mocks.error,
     createWebviewPanel: mocks.create,
   },
   commands: { executeCommand: mocks.execute },
   env: {},
-  Uri: {},
+  Uri: { file: (fsPath: string) => ({ fsPath }) },
   ViewColumn: { One: 1 },
   workspace: {
     isTrusted: true,
@@ -63,6 +65,7 @@ beforeEach(() => {
 const context = () =>
   ({
     extensionPath: "extension",
+    extension: { id: "otomatty.andon-for-aidlc" },
     workspaceState: { get: vi.fn(), update: vi.fn() },
   }) as unknown as ExtensionContext;
 
@@ -134,7 +137,7 @@ describe("workspace update prompts", () => {
     mocks.warn.mockResolvedValue(undefined);
     await maybePromptWorkflowsUpdate(context(), "a");
     expect(mocks.warn).toHaveBeenCalledWith(
-      "Andon を使うには更新が必要です。プロジェクトの aidlc-workflows 2.8.0 は古いバージョンです。",
+      "AI-DLC Guide を使うには更新が必要です。プロジェクトの aidlc-workflows 2.8.0 は古いバージョンです。",
       expect.stringMatching(/^プロジェクトを .+ に更新$/),
     );
     expect(mocks.warn.mock.calls[0]).toHaveLength(2);
@@ -149,13 +152,32 @@ describe("workspace update prompts", () => {
     expect(mocks.warn).toHaveBeenCalledOnce();
   });
 
-  it("sends a newer project to the Guide's own update", async () => {
+  it("opens the installed extension page for a newer project", async () => {
     const { maybePromptWorkflowsUpdate } = await import("../src/workflows-update-panel.ts");
     mocks.gate.mockReturnValue(blocked("project-newer"));
-    mocks.warn.mockResolvedValue("Andon を更新");
+    mocks.warn.mockResolvedValue("拡張機能の詳細を開く");
     await maybePromptWorkflowsUpdate(context(), "a");
-    expect(mocks.execute).toHaveBeenCalledWith("andon.checkUpdate");
+    expect(mocks.execute).toHaveBeenCalledWith("extension.open", "otomatty.andon-for-aidlc");
     expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("finds the local installation when extension.open cannot reach the gallery", async () => {
+    const { runVersionGateAction } = await import("../src/workflows-update-panel.ts");
+    mocks.execute.mockRejectedValueOnce(new Error("offline"));
+    await runVersionGateAction(context(), "a", "update-guide");
+    expect(mocks.execute.mock.calls).toEqual([
+      ["extension.open", "otomatty.andon-for-aidlc"],
+      ["workbench.extensions.search", "@installed AI-DLC Guide"],
+    ]);
+    expect(mocks.error).not.toHaveBeenCalled();
+  });
+
+  it("provides manual directions if neither editor command is available", async () => {
+    const { runVersionGateAction } = await import("../src/workflows-update-panel.ts");
+    mocks.execute.mockRejectedValueOnce(new Error("offline")).mockRejectedValueOnce(new Error("unavailable"));
+    await runVersionGateAction(context(), "a", "update-guide");
+    expect(mocks.error).toHaveBeenCalledWith(expect.stringContaining("「AI-DLC Guide」を検索"));
+    expect(mocks.execute).toHaveBeenCalledTimes(2);
   });
 
   it("leaves a project without aidlc to setup", async () => {
@@ -200,7 +222,7 @@ describe("workspace update prompts", () => {
     mocks.show.mockResolvedValue(undefined);
     await maybePromptWorkflowsUpdate(context(), "a");
     expect(mocks.show).toHaveBeenCalledWith(
-      "Andon: 前回の更新は未完了です。全ツールの更新を再実行してください。",
+      "AI-DLC Guide: 前回の更新は未完了です。全ツールの更新を再実行してください。",
       "アップデートする",
     );
   });

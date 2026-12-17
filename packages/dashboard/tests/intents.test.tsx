@@ -136,7 +136,7 @@ describe("IntentPicker", () => {
     );
     await userEvent.click(screen.getByTestId("intent-picker-trigger"));
     await userEvent.click(screen.getByRole("button", { name: /251201-spike/ }));
-    await waitFor(() => expect(screen.getByTestId("intent-picker-trigger").textContent).toBe("未選択"));
+    await waitFor(() => expect(screen.getByTestId("intent-picker-trigger").textContent).toBe("案件を選ぶ"));
     expect(screen.getByText("Space が変更されました。表示中の一覧から選び直してください。")).toBeDefined();
     expect(postJson).toHaveBeenCalledExactlyOnceWith("/api/select-intent", { intent: "251201-spike", expectedSpace: "default" });
     expect(screen.getByRole("dialog", { name: "インテント一覧" })).toBeDefined();
@@ -161,6 +161,25 @@ describe("IntentPicker", () => {
     expect(screen.getByRole("dialog", { name: "インテント一覧" })).toBeDefined();
     expect(within(screen.getByTestId("intent-list")).getByText("a")).toBeDefined();
   });
+
+  it.each(["docs", "customization"] as const)(
+    "keeps %s accessible before selecting a record, with manual switching still available",
+    async (name) => {
+      render(
+        <StoreProvider
+          preloaded={{
+            route: { name },
+            intents: { kind: "success", value: { ...INTENTS, selected: null } },
+          }}
+        >
+          <IntentPicker />
+        </StoreProvider>,
+      );
+      expect(screen.queryByTestId("intent-dialog")).toBeNull();
+      await userEvent.click(screen.getByTestId("intent-picker-trigger"));
+      expect(screen.getByRole("dialog", { name: "インテント一覧" })).toBeDefined();
+    },
+  );
 });
 
 describe("empty state (US-15 AC)", () => {
@@ -193,6 +212,9 @@ describe("empty state (US-15 AC)", () => {
     const dialog = await screen.findByRole("dialog", { name: "インテント一覧" });
     expect(screen.getAllByTestId("intent-dialog")).toHaveLength(1);
     expect(screen.getAllByTestId("intent-picker-trigger")).toHaveLength(1);
+    expect(screen.getAllByText("インテントを選んでください")).toHaveLength(1);
+    expect(screen.queryByText("成果物マトリクス")).toBeNull();
+    expect(within(dialog).queryByRole("button", {name:"効果測定を見る"})).toBeNull();
     await userEvent.click(within(dialog).getByRole("button", { name: "251201-spike" }));
 
     expect(postJson).toHaveBeenCalledExactlyOnceWith("/api/select-intent", {
@@ -239,6 +261,44 @@ describe("empty state (US-15 AC)", () => {
 });
 
 describe("degradation (BR-UI-4)", () => {
+  it("explains an unsupported record once and offers the picker instead of three futile retries", async () => {
+    const unsupported = { unsupported: true as const, version: "7" };
+    setTransport({
+      getJson: async (path) => ({
+        reached: true,
+        body: path === "/api/intents" ? { ok: true, value: INTENTS } : unsupported,
+      }),
+      postJson: vi.fn(),
+      subscribe: () => () => {},
+    });
+    render(<App bootstrap={Promise.resolve(unsupported)} />);
+    await screen.findByText(/左上の案件名から/);
+    expect(screen.getAllByText(/State Version 7 は未対応/)).toHaveLength(1);
+    expect(screen.queryByTestId("retry")).toBeNull();
+    expect(screen.queryByText("ステージ一覧")).toBeNull();
+    expect(screen.queryByText("成果物マトリクス")).toBeNull();
+    await userEvent.click(screen.getByTestId("intent-picker-trigger"));
+    expect(screen.getByRole("button", { name: "251201-spike" })).toBeDefined();
+  });
+
+  it("does not repeat the start instructions across empty areas", async () => {
+    const empty = { error: true as const, reason: "no-active-intent" };
+    setTransport({
+      getJson: async (path) => ({
+        reached: true,
+        body: path === "/api/intents"
+          ? { ok: true, value: { ...INTENTS, active: null, all: [], selected: null } }
+          : empty,
+      }),
+      postJson: vi.fn(),
+      subscribe: () => () => {},
+    });
+    render(<App bootstrap={Promise.resolve(empty)} />);
+    await screen.findByText("アクティブなインテントがありません");
+    expect(screen.queryByText("ステージ一覧")).toBeNull();
+    expect(screen.queryByText("成果物マトリクス")).toBeNull();
+  });
+
   it("renders the rest of the app when the intents payload is unusable", async () => {
     stubApi({ error: true, reason: "state-unreadable" });
     render(<App bootstrap={Promise.resolve({ ok: true as const, value: payload() })} />);

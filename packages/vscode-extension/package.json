@@ -1,26 +1,53 @@
 {
   "name": "andon-for-aidlc",
-  "displayName": "Andon for AI-DLC",
-  "description": "Visualize aidlc-workflows state and artifacts inside VS Code / Cursor.",
+  "displayName": "AI-DLC Guide",
+  "description": "aidlc-workflows の進捗と承認待ちをひと目で把握。工程ごとの成果物を開き、日本語のガイドで確認点を調べられます。",
   "version": "0.6.0",
   "publisher": "otomatty",
-  "private": true,
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/otomatty/andon-for-aidlc.git"
+    "url": "https://github.com/otomatty/andon-for-aidlc.git",
+    "directory": "packages/vscode-extension"
+  },
+  "homepage": "https://github.com/otomatty/andon-for-aidlc#readme",
+  "bugs": {
+    "url": "https://github.com/otomatty/andon-for-aidlc/issues"
   },
   "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#10233D",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.100.0"
   },
   "categories": [
-    "Other"
+    "Visualization"
   ],
+  "keywords": [
+    "ai-dlc",
+    "aidlc",
+    "aidlc-workflows",
+    "workflow",
+    "dashboard",
+    "artifacts",
+    "Claude Code",
+    "Cursor",
+    "開発支援",
+    "進捗管理"
+  ],
+  "capabilities": {
+    "virtualWorkspaces": false,
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  },
   "activationEvents": [
-    "onStartupFinished",
     "workspaceContains:aidlc/",
+    "workspaceContains:.aidlc-version",
     "workspaceContains:.claude/skills/aidlc",
+    "workspaceContains:.cursor/skills/aidlc",
     "workspaceContains:.claude/skills/andon-docs",
     "workspaceContains:.cursor/skills/andon-docs"
   ],
@@ -30,47 +57,32 @@
       {
         "command": "andon.open",
         "title": "Open",
-        "category": "Andon"
+        "category": "AI-DLC Guide"
       },
       {
         "command": "andon.setup",
         "title": "Setup",
-        "category": "Andon"
+        "category": "AI-DLC Guide"
       },
       {
         "command": "andon.showWelcome",
         "title": "Show Welcome",
-        "category": "Andon"
+        "category": "AI-DLC Guide"
       },
       {
         "command": "andon.showWhatsNew",
         "title": "Show What's New",
-        "category": "Andon"
-      },
-      {
-        "command": "andon.openPlugins",
-        "title": "Open Plugins",
-        "category": "Andon"
+        "category": "AI-DLC Guide"
       },
       {
         "command": "andon.registerMcp",
         "title": "Register MCP",
-        "category": "Andon"
-      },
-      {
-        "command": "andon.checkUpdate",
-        "title": "Check for Updates",
-        "category": "Andon"
-      },
-      {
-        "command": "andon.installWorkflows",
-        "title": "Install Workflows",
-        "category": "Andon"
+        "category": "AI-DLC Guide"
       },
       {
         "command": "andon.updateWorkflows",
         "title": "Update Workflows",
-        "category": "Andon"
+        "category": "AI-DLC Guide"
       }
     ]
   },

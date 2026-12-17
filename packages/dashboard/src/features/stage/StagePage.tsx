@@ -21,6 +21,7 @@ import { StageDetailSkeleton } from "@/features/stage/components/StageDetailSkel
 import { PanelBody, PanelShell } from "@/shell/PanelShell.tsx";
 import { StageArtifacts } from "@/features/stage/components/StageArtifacts.tsx";
 import { StageCard } from "@/features/stage/components/StageCard.tsx";
+import { RecordedModels } from "./components/RecordedModels.tsx";
 import { StageTimingDetails } from "@/features/stage/components/StageTimingDetails.tsx";
 import { StatusChip } from "@/shared/ui/StatusChip.tsx";
 import { adjacentStages } from "@/features/stage/utils/adjacent-stages.ts";
@@ -38,7 +39,18 @@ export function DetailPanel(): ReactNode {
   const state = useAppState();
   const dispatch = useDispatch();
   const [activeUnit, setActiveUnit] = useState<string | null>(null);
-  const [ioPreviewPath, setIoPreviewPath] = useState<string | null>(null);
+  const [ioPreview, setIoPreview] = useState<{ path: string; trigger: HTMLButtonElement } | null>(
+    null,
+  );
+  const previewRef = useRef<HTMLElement>(null);
+
+  // The preview can be entirely below the fold. Move once per user request,
+  // including a second click on the same file, never on background refresh.
+  useEffect(() => {
+    if (!ioPreview) return;
+    previewRef.current?.focus({ preventScroll: true });
+    previewRef.current?.scrollIntoView?.({ block: "start" });
+  }, [ioPreview]);
 
   const selection = routeSelection(state.route);
   const slug = slugOf(selection);
@@ -60,13 +72,13 @@ export function DetailPanel(): ReactNode {
     if (slug === null) {
       seededSlug.current = null;
       setActiveUnit(null);
-      setIoPreviewPath(null);
+      setIoPreview(null);
       return;
     }
     if (seededSlug.current !== slug) {
       seededSlug.current = slug;
       setActiveUnit(initialArtifactUnit);
-      setIoPreviewPath(null);
+      setIoPreview(null);
     }
   }, [slug, initialArtifactUnit]);
 
@@ -195,7 +207,7 @@ export function DetailPanel(): ReactNode {
         <Tabs key={`details-${slug}`} defaultValue="overview">
           <TabsList aria-label="ステージ詳細">
             <TabsTrigger value="overview">概要</TabsTrigger>
-            <TabsTrigger value="timing">時間</TabsTrigger>
+            <TabsTrigger value="timing">時間・使用記録</TabsTrigger>
           </TabsList>
           <TabsPanel value="overview">
             {doc === undefined || doc.kind === "loading" ? (
@@ -205,10 +217,19 @@ export function DetailPanel(): ReactNode {
             ) : doc.kind === "empty" ? (
               <p className="text-sm text-muted-foreground">{doc.hint}</p>
             ) : (
-              <StageCard doc={doc.value} ioPaths={ioPaths} onPreviewIo={setIoPreviewPath} />
+              <StageCard
+                doc={doc.value}
+                ioPaths={ioPaths}
+                onPreviewIo={(path, trigger) => setIoPreview({ path, trigger })}
+              />
             )}
           </TabsPanel>
           <TabsPanel value="timing">
+            <RecordedModels
+              key={`${viewValue(state.intents)?.space ?? ""}/${viewValue(state.intents)?.selected ?? viewValue(state.intents)?.active ?? ""}/${slug}`}
+              slug={slug}
+              refresh={state.usageRefresh}
+            />
             <StageTimingDetails
               view={currentTiming}
               policy={timings?.policy}
@@ -224,8 +245,15 @@ export function DetailPanel(): ReactNode {
           </TabsPanel>
         </Tabs>
 
-        {ioPreviewPath === null ? null : (
-          <IoArtifactPreview path={ioPreviewPath} onClose={() => setIoPreviewPath(null)} />
+        {ioPreview === null ? null : (
+          <IoArtifactPreview
+            ref={previewRef}
+            path={ioPreview.path}
+            onClose={() => {
+              setIoPreview(null);
+              ioPreview.trigger.focus();
+            }}
+          />
         )}
 
         {artifacts === null ? null : emptyCellOnly && artifacts.cells[0] !== undefined ? (

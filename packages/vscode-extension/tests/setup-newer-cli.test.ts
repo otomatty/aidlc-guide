@@ -31,7 +31,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("vscode", () => ({
   commands: { executeCommand: vi.fn() },
   env: { appName: "Cursor" },
-  Uri: {},
+  Uri: { file: (fsPath: string) => ({ fsPath }) },
   ViewColumn: { One: 1 },
   window: { createWebviewPanel: mocks.create, showErrorMessage: vi.fn() },
   workspace: Object.assign(mocks.workspace, {

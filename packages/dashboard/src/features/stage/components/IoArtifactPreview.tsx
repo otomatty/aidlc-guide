@@ -1,6 +1,6 @@
 import { LoadingSequence } from "@/shared/loading/LoadingSequence.tsx";
 import { PencilIcon, XIcon } from "lucide-react";
-import { lazy, type ReactNode, Suspense } from "react";
+import { lazy, type ReactNode, type Ref, Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { useFetchView } from "@/hooks/useFetchView.ts";
 import { fetchArtifact } from "@/services/api.ts";
@@ -19,6 +19,7 @@ function basename(path: string): string {
 }
 
 export interface IoArtifactPreviewProps {
+  ref?: Ref<HTMLElement>;
   path: string;
   onClose: () => void;
 }
@@ -27,7 +28,7 @@ export interface IoArtifactPreviewProps {
  * In-dashboard preview for a StageCard I/O Markdown path (issue #32).
  * Browse stays in the webview; an explicit edit action opens VS Code as a tab.
  */
-export function IoArtifactPreview({ path, onClose }: IoArtifactPreviewProps): ReactNode {
+export function IoArtifactPreview({ ref, path, onClose }: IoArtifactPreviewProps): ReactNode {
   const view = useFetchView(() => fetchArtifact(path), [path]);
   const markdown = view?.kind === "success" || view?.kind === "partial" ? view.value : null;
   const canEdit = canOpenDocsInIde();
@@ -35,12 +36,17 @@ export function IoArtifactPreview({ path, onClose }: IoArtifactPreviewProps): Re
   return (
     <LoadingSequence>
       <section
-        className="mt-5 border-t pt-4"
+        ref={ref}
+        tabIndex={-1}
+        className="mt-5 min-h-artifact-preview scroll-mt-4 border-t pt-4 focus:outline-none"
         aria-label="成果物プレビュー"
         data-testid="io-artifact-preview"
       >
         <div className="mb-3 flex flex-wrap items-center gap-2" data-testid="io-preview-toolbar">
-          <span className="font-mono text-xs text-muted-foreground" data-testid="io-preview-path">
+          <span
+            className="font-mono text-sm font-semibold wrap-anywhere"
+            data-testid="io-preview-path"
+          >
             {basename(path)}
           </span>
           {canEdit ? (

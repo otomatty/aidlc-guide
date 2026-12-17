@@ -182,6 +182,9 @@ describe("OpenOfficialDocLink / StageCard a11y", () => {
     await waitFor(() => {
       expect(host.posted()).toEqual([{ type: "open-official-doc", locale: "en" }]);
     });
+    expect(String(vi.mocked(fetch).mock.calls[0]?.[0])).toBe(
+      "/api/official-docs/stage/code-generation?locale=en",
+    );
   });
 
   it("does not open Shell when stage-map fetch errors (not unmapped)", async () => {
@@ -201,6 +204,7 @@ describe("OpenOfficialDocLink / StageCard a11y", () => {
     await waitFor(() => {
       expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(0);
     });
+    expect((await screen.findByRole("alert")).textContent).toContain("もう一度");
     expect(host.posted()).toEqual([]);
   });
 

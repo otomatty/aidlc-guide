@@ -73,7 +73,7 @@ describe("はじめに page", () => {
     expect(
       within(page).getByRole("heading", {
         level: 1,
-        name: "AIと進める開発の、現在地と次の一手がわかる。",
+        name: "AI-DLC Guide へようこそ",
       }),
     ).toBeDefined();
     const basics = within(page).getByRole("region", { name: "まず押さえる3つのこと" });
@@ -86,7 +86,19 @@ describe("はじめに page", () => {
         /完了した案件の表示例です。あなたのプロジェクトの状態ではありません。/,
       ),
     ).toBeDefined();
-    expect(within(page).getByText(/2026年10月30日時点の実際の画面です/)).toBeDefined();
+    expect(within(page).getByText(/2026年12月16日時点の実際の画面です/)).toBeDefined();
+    expect(page.textContent).not.toContain("Andon");
+  });
+
+  it("leads a workspace with multiple records to the project chooser", async () => {
+    webview();
+    renderWelcome({
+      workflow: { kind: "empty", hint: "選択してください", reason: "no-selected-intent" },
+    });
+    expect(screen.queryByRole("button", { name: "セットアップを確認する" })).toBeNull();
+    const [choose] = screen.getAllByRole("button", { name: "案件を選ぶ" });
+    await userEvent.click(choose as HTMLElement);
+    expect(probe()).toMatchObject({ route: "home" });
   });
 
   it("focuses its heading so keyboard and screen reader users start at the top", () => {
@@ -158,7 +170,7 @@ describe("はじめに page", () => {
     expect(probe()).toMatchObject({ route: "effectiveness" });
   });
 
-  it("introduces the plugins page and opens it", async () => {
+  it("explains how to manage plugins from settings", async () => {
     renderWelcome();
     const more = screen.getByRole("region", { name: "必要になったら使う機能" });
     const triggers = within(more)
@@ -169,8 +181,8 @@ describe("はじめに page", () => {
     );
     await userEvent.click(within(more).getByRole("button", { name: /^プラグイン/ }));
     expect(await within(more).findByText(/導入前に、必要な準備と/)).toBeDefined();
-    await userEvent.click(await within(more).findByRole("button", { name: "プラグインを開く" }));
-    expect(probe()).toMatchObject({ route: "plugins" });
+    await userEvent.click(await within(more).findByRole("button", { name: "設定を開く" }));
+    expect(probe()).toMatchObject({ route: "settings" });
   });
 
   it("opens the change list from the page", async () => {

@@ -14,7 +14,7 @@ import {
   nextGateTarget,
 } from "@andon/shared-types";
 import { Progress } from "@mantine/core";
-import { memo, type ReactNode } from "react";
+import { type CSSProperties, memo, type ReactNode } from "react";
 import {
   Accordion,
   AccordionContent,
@@ -205,7 +205,11 @@ function NowStripImpl({
           <PreflightWizard hint={state.hint}>{intentPicker}</PreflightWizard>
         ) : (
           <EmptyState
-            hint={state.hint}
+            hint={
+              state.reason === "no-selected-intent"
+                ? "左上の「案件を選ぶ」から、進捗や成果物を確認したい案件を開けます。"
+                : state.hint
+            }
             showCreateHint={state.reason === "no-active-intent"}
             title={
               state.reason === "no-selected-intent"
@@ -216,6 +220,16 @@ function NowStripImpl({
             {intentPicker}
           </EmptyState>
         )
+      ) : state.kind === "error" && state.unsupportedVersion !== undefined ? (
+        <EmptyState
+          title="この案件の進捗を表示できません"
+          hint={state.detail}
+          showCreateHint={false}
+        >
+          <p>
+            左上の案件名から別の案件を選べます。元の文書は VS Code のエクスプローラーで開けます。
+          </p>
+        </EmptyState>
       ) : state.kind === "error" ? (
         <AreaError detail={state.detail} onRetry={onRetry} />
       ) : (
@@ -226,15 +240,36 @@ function NowStripImpl({
         >
           <AccordionItem value="current">
             <AccordionTrigger data-testid="now-toggle" className="min-w-0 items-center gap-2">
-              <span className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="shrink-0">現在のステージ：</span>
-                <span className="truncate font-mono" data-testid="now-current-stage">
+              <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <span className="shrink-0 text-sm text-muted-foreground">現在のステージ</span>
+                <span className="min-w-0 font-mono wrap-anywhere" data-testid="now-current-stage">
                   {state.value.currentStage ??
                     (state.value.total > 0 && state.value.done >= state.value.total
                       ? "ワークフロー完了"
                       : "現在のステージなし")}
                 </span>
                 {status === undefined ? null : <StatusChip status={status} />}
+                {state.value.total > 0 ? (
+                  <span
+                    className="ml-auto inline-flex items-center gap-3 text-sm font-medium whitespace-nowrap text-muted-foreground tabular-nums"
+                    title="対象ステージの進捗です。集計方法は開いて「完了」を確認してください。"
+                  >
+                    進捗 {state.value.done} / {state.value.total}
+                    <span
+                      aria-hidden="true"
+                      className="hidden h-1.5 w-28 overflow-hidden rounded-full bg-muted-foreground/20 sm:block"
+                    >
+                      <span
+                        className="block h-full w-(--done-percent) rounded-full bg-status-done"
+                        style={
+                          {
+                            "--done-percent": `${Math.min(100, (state.value.done / state.value.total) * 100)}%`,
+                          } as CSSProperties
+                        }
+                      />
+                    </span>
+                  </span>
+                ) : null}
               </span>
             </AccordionTrigger>
             <AccordionContent>

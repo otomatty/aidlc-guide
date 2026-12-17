@@ -7,13 +7,16 @@ import {
   TriangleAlertIcon,
 } from "lucide-react";
 import {
+  getDefaults,
   lexer,
   type MarkedToken,
   type Token,
+  Tokenizer,
   type Tokens,
   type TokensList,
   walkTokens,
 } from "marked";
+import { ANSWER_PREFIX } from "@andon/shared-types";
 import { Component, type ErrorInfo, Fragment, memo, type ReactNode, useMemo } from "react";
 import { canOpenDocsInIde, openFileInIde, safeHref } from "@/services/docs.ts";
 import { CodeBlock } from "./CodeBlock.tsx";
@@ -509,18 +512,38 @@ function blocks(tokens: readonly Token[], markers?: EvidenceMarkers): ReactNode[
   return tokens.map((token, index) => block(token, `${token.type}-${index}`, markers));
 }
 
+// In question files an answer like "[Answer]: A" is content. CommonMark
+// otherwise consumes it (and any repeated answers) as a link definition.
+// A local tokenizer leaves code blocks, source lines and other documents alone.
+class QuestionTokenizer extends Tokenizer {
+  override def(source: string): Tokens.Def | undefined {
+    return source.startsWith(ANSWER_PREFIX) ? undefined : super.def(source);
+  }
+}
+
 function Rendered({
   markdown,
   evidence,
+  questions,
 }: {
   markdown: string;
   evidence?: MarkdownEvidence;
+  questions: boolean;
 }): ReactNode {
   // Re-lexing a full document (up to PLAIN_PREVIEW_LIMIT) on unrelated store
   // dispatches is the dashboard's single biggest render cost — memoise on the
   // text itself (≤2s change-reflect budget, NFR-3).
   const source = useMemo(() => markdown.replace(/\r\n?/g, "\n"), [markdown]);
-  const tokens = useMemo(() => withoutTaskCheckboxes(lexer(source)), [source]);
+  const tokens = useMemo(
+    () =>
+      withoutTaskCheckboxes(
+        lexer(
+          source,
+          questions ? { ...getDefaults(), tokenizer: new QuestionTokenizer() } : undefined,
+        ),
+      ),
+    [source, questions],
+  );
   const startLine = evidence?.startLine;
   const endLine = evidence?.endLine;
   const label = evidence?.label;
@@ -605,7 +628,11 @@ function MarkdownSurfaceImpl({
     >
       <RenderBoundary markdown={markdown}>
         <DocumentPathContext.Provider value={documentPath ?? null}>
-          <Rendered markdown={markdown} evidence={evidence} />
+          <Rendered
+            markdown={markdown}
+            evidence={evidence}
+            questions={documentPath?.endsWith("-questions.md") === true}
+          />
         </DocumentPathContext.Provider>
       </RenderBoundary>
     </div>

@@ -1,5 +1,6 @@
 import { ChevronDownIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import { showsNowStrip } from "@/app/routes.ts";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,21 +20,18 @@ export function IntentPicker(): ReactNode {
   const intents = viewValue(state.intents);
   const selected = intents?.selected ?? null;
   const all = intents?.all ?? [];
-  const shouldAutoOpen =
-    intentChoicePending(intents) &&
-    state.route.name !== "effectiveness" &&
-    state.route.name !== "settings" &&
-    state.route.name !== "plugins" &&
-    state.route.name !== "welcome";
+  const recordPage = showsNowStrip(state.route);
+  const shouldAutoOpen = recordPage && intentChoicePending(intents);
   const [open, setOpen] = useState(shouldAutoOpen);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (shouldAutoOpen) setOpen(true);
-  }, [shouldAutoOpen]);
+    else if (!recordPage) setOpen(false);
+  }, [shouldAutoOpen, recordPage]);
 
-  const label = selected ?? "未選択";
+  const label = selected ?? (all.length > 0 ? "案件を選ぶ" : "未選択");
 
   const onSelect = async (name: string): Promise<void> => {
     if (!intents) return;
@@ -61,8 +59,9 @@ export function IntentPicker(): ReactNode {
       <Button
         type="button"
         variant="outline"
-        className="max-w-full"
+        className="max-w-full max-sm:w-full max-sm:justify-between"
         title={label}
+        aria-label={selected === null ? "案件を選ぶ" : `案件を選ぶ：${selected}`}
         data-testid="intent-picker-trigger"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -70,7 +69,7 @@ export function IntentPicker(): ReactNode {
           setOpen(true);
         }}
       >
-        <span className="truncate font-mono font-medium">{label}</span>
+        <span className="truncate font-mono leading-normal font-medium">{label}</span>
         <ChevronDownIcon data-icon="inline-end" className="text-muted-foreground" />
       </Button>
 
@@ -78,18 +77,8 @@ export function IntentPicker(): ReactNode {
         <DialogContent data-testid="intent-dialog">
           <DialogHeader>
             <DialogTitle>インテント一覧</DialogTitle>
-            <DialogDescription>表示するインテントを選んでください</DialogDescription>
+            <DialogDescription>進捗と成果物を確認する案件を選びます。</DialogDescription>
           </DialogHeader>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setOpen(false);
-              dispatch({ type: "effectiveness", open: true });
-            }}
-          >
-            効果測定を見る
-          </Button>
           {all.length === 0 ? (
             <p className="text-muted-foreground">インテントは見つかりませんでした。</p>
           ) : (
@@ -101,20 +90,22 @@ export function IntentPicker(): ReactNode {
                 const isSelected = name === selected;
                 const content = (
                   <>
-                    <span aria-hidden="true">{isSelected ? "✔" : "○"}</span> {name}
+                    <span aria-hidden="true">{isSelected ? "✔" : "○"}</span>{" "}
+                    <span className="min-w-0 wrap-anywhere">{name}</span>
                     {isSelected ? <span className="text-muted-foreground">（表示中）</span> : null}
                   </>
                 );
                 return (
                   <li
-                    className="rounded-lg border px-3 py-2 text-sm data-[selected=true]:border-primary data-[selected=true]:bg-muted data-[selected=true]:font-semibold"
+                    className="text-sm data-[selected=true]:font-semibold"
                     key={name}
                     data-selected={isSelected}
                     data-active={isSelected}
                   >
                     <button
                       type="button"
-                      className="flex w-full items-center gap-1 text-left"
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-wait aria-pressed:border-primary aria-pressed:bg-muted"
+                      aria-pressed={isSelected}
                       disabled={pending !== null || state.spaceSwitchPending}
                       onClick={() => {
                         void onSelect(name);
@@ -127,7 +118,11 @@ export function IntentPicker(): ReactNode {
               })}
             </ul>
           )}
-          {error !== null ? <p className="text-destructive">{error}</p> : null}
+          {error !== null ? (
+            <p role="alert" className="text-destructive">
+              {error}
+            </p>
+          ) : null}
         </DialogContent>
       </Dialog>
     </div>

@@ -28,7 +28,7 @@ export type ViewState<T> =
    * to re-derive it from `hint` text.
    */
   | { kind: "empty"; hint: string; reason?: string }
-  | { kind: "error"; detail: string }
+  | { kind: "error"; detail: string; unsupportedVersion?: string }
   | { kind: "partial"; value: T; notes: string[] }
   | { kind: "success"; value: T };
 

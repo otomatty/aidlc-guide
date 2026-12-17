@@ -1,13 +1,12 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { act, render, screen, waitFor, within } from "@tests/render.tsx";
+import { act, render, screen, waitFor } from "@tests/render.tsx";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { routeRead } from "../../../../../api-core/src/handlers/read.ts";
 import { createGuideService, type GuideService } from "../../../../../api-core/src/service.ts";
-import { StageModelsRail } from "@/features/home/components/StageModelsRail.tsx";
+import { RecordedModels } from "./RecordedModels.tsx";
 import { createBrowserTransport, setTransport } from "@/services/transport/index.ts";
-import { workflow } from "@tests/fixtures.ts";
 
 let root: string;
 let service: GuideService;
@@ -55,16 +54,12 @@ afterEach(async () => {
 });
 
 it("reflects on-disk usage through the real reader, API and UI without writing a recording itself", async () => {
-  const props = { onSelect: vi.fn(), onRetry: vi.fn() };
-  const view = render(
-    <StageModelsRail key="first" {...props} state={{ kind: "success", value: workflow() }} />,
-  );
+  const props = { slug: "code-generation" };
+  const view = render(<RecordedModels key="first" {...props} refresh={0} />);
   await act(async () => {
     await lastRead;
   });
-  expect(
-    within(screen.getByTestId("stage-rail-item-code-generation")).getByText("担当: デフォルト"),
-  ).toBeDefined();
+  expect(view.container.textContent).toBe("");
 
   // A producer's file is a fixture here. No runtime hook or auto-save writer is simulated.
   const ledgerPath = join(root, "aidlc/.aidlc-sessions/usage-ledger.json");
@@ -81,31 +76,23 @@ it("reflects on-disk usage through the real reader, API and UI without writing a
     },
   });
   await writeFile(ledgerPath, content);
-  view.rerender(
-    <StageModelsRail key="first" {...props} state={{ kind: "success", value: workflow() }} />,
-  );
-  expect(await screen.findByText("担当: fable-5.1")).toBeDefined();
-  expect(screen.queryByText("担当: other-model")).toBeNull();
+  view.rerender(<RecordedModels key="first" {...props} refresh={1} />);
+  expect(await screen.findByText("fable-5.1")).toBeDefined();
+  expect(screen.queryByText("other-model")).toBeNull();
 
   expect((await service.selectIntent("second", "default")).status).toBe(200);
-  view.rerender(
-    <StageModelsRail key="second" {...props} state={{ kind: "success", value: workflow() }} />,
-  );
-  expect(screen.queryByText("担当: fable-5.1")).toBeNull();
-  expect(await screen.findByText("担当: other-model")).toBeDefined();
+  view.rerender(<RecordedModels key="second" {...props} refresh={0} />);
+  expect(screen.queryByText("fable-5.1")).toBeNull();
+  expect(await screen.findByText("other-model")).toBeDefined();
   expect(screen.queryByLabelText("モデル設定の表示元")).toBeNull();
 
   await rm(ledgerPath);
-  view.rerender(
-    <StageModelsRail key="second" {...props} state={{ kind: "success", value: workflow() }} />,
-  );
-  await waitFor(() => expect(screen.queryByText("担当: other-model")).toBeNull());
+  view.rerender(<RecordedModels key="second" {...props} refresh={1} />);
+  await waitFor(() => expect(screen.queryByText("other-model")).toBeNull());
   await act(async () => {
     await lastRead;
   });
-  expect(
-    within(screen.getByTestId("stage-rail-item-code-generation")).getByText("担当: デフォルト"),
-  ).toBeDefined();
+  expect(view.container.textContent).toBe("");
   expect(post).not.toHaveBeenCalled();
   await expect(readFile(ledgerPath)).rejects.toMatchObject({ code: "ENOENT" });
 });

@@ -1,6 +1,6 @@
 # AI-DLC on Cursor
 
-This project uses **AI-DLC Workflows 2.12.0** (State Version **8** or **9**, 33 stages) in lockstep on two harnesses: Cursor (`.cursor/`) and Claude Code (`.claude/`). Both share the `aidlc/` workspace shell. Andon's (formerly AIDLC Guide) reader / docs-bridge target this same graph. Method files live in `aidlc/spaces/default/memory/` — edit those, not the harness trees. Do not install v1 `.aidlc-rule-details` alongside this tree.
+This project uses **AI-DLC Workflows 2.12.0** (State Version **8** or **9**, 33 stages) in lockstep on two harnesses: Cursor (`.cursor/`) and Claude Code (`.claude/`). Both share the `aidlc/` workspace shell. AI-DLC Guide's reader / docs-bridge target this same graph. Method files live in `aidlc/spaces/default/memory/` — edit those, not the harness trees. Do not install v1 `.aidlc-rule-details` alongside this tree.
 
 ## How to run
 
@@ -98,7 +98,7 @@ gh pr edit <number> --remove-label release:patch --remove-label release:minor --
 gh pr edit <number> --add-label release:skip
 ```
 
-PR titles are shown in the extension's update confirmation, so write them for users.
+PR titles appear in the GitHub release notes, so write them for users.
 
 ### 更新情報 (What's New)
 

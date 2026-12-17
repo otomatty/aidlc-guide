@@ -72,7 +72,7 @@ describe("UnitStageMatrix (FR-4.3)", () => {
     expect(screen.queryByTestId("legend-dialog")).toBeNull();
     await userEvent.click(screen.getByTestId("legend-open"));
     const dialog = screen.getByRole("dialog", { name: "凡例" });
-    expect(within(dialog).getByText("completed")).toBeDefined();
+    expect(within(dialog).getByText("完了")).toBeDefined();
     expect(within(dialog).getByText("対象外（このユニットに無いステージ）")).toBeDefined();
   });
 

@@ -15,7 +15,6 @@ import { formatStageLabel } from "@/data/stage-numbers.ts";
 import type { ViewState } from "@/store/state.ts";
 import { AreaError } from "@/shared/atoms.tsx";
 import { StageRailSkeleton } from "@/features/home/components/StageRailSkeleton.tsx";
-import { type ModelLoadState, StageModelLabel } from "./StageModelLabel.tsx";
 import {
   Accordion,
   AccordionContent,
@@ -63,11 +62,6 @@ export interface StageRailProps {
   markedSlug?: string;
   /** `null` until `/api/timings` lands — rows render without durations. */
   timings?: TimingsPayload | null;
-  observedModels?: Record<string, string[]>;
-  reviewedStages?: readonly string[];
-  supportedStages?: readonly string[];
-  modelLoadState?: ModelLoadState;
-  usageLoadState?: ModelLoadState;
 }
 
 type Duration = { text: string; estimated: boolean } | null;
@@ -97,11 +91,6 @@ function StageRailItem({
   isCurrent,
   tabbable,
   duration,
-  observed,
-  hasReviewer,
-  hasSupport,
-  modelLoadState,
-  usageLoadState,
   onSelect,
   onKeyDown,
   register,
@@ -114,11 +103,6 @@ function StageRailItem({
   isCurrent: boolean;
   tabbable: boolean;
   duration: Duration;
-  observed?: string[];
-  hasReviewer: boolean;
-  hasSupport: boolean;
-  modelLoadState?: ModelLoadState;
-  usageLoadState?: ModelLoadState;
   onSelect: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
   register: (element: HTMLButtonElement | null) => void;
@@ -133,7 +117,7 @@ function StageRailItem({
         className={cn(
           "flex w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2.5 py-1.5 text-left text-sm hover:bg-muted",
           "aria-[current=step]:bg-primary-light",
-          skipped && "opacity-60",
+          skipped && "text-muted-foreground",
         )}
         aria-current={isCurrent ? "step" : undefined}
         tabIndex={tabbable ? 0 : -1}
@@ -142,18 +126,10 @@ function StageRailItem({
         data-testid={`stage-rail-item-${stage.slug}`}
       >
         <span className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={cn("font-mono", isCurrent ? "font-bold" : "font-semibold")}>
-              {formatStageLabel(stage.slug)}
-            </span>
-            <StageModelLabel
-              stage={stage.slug}
-              observed={observed}
-              hasReviewer={hasReviewer}
-              hasSupport={hasSupport}
-              loadState={modelLoadState}
-              usageLoadState={usageLoadState}
-            />
+          <span
+            className={cn("font-mono wrap-anywhere", isCurrent ? "font-bold" : "font-semibold")}
+          >
+            {formatStageLabel(stage.slug)}
           </span>
           {units}
           {purpose === undefined || purpose === "" ? null : (
@@ -171,10 +147,7 @@ function StageRailItem({
         {duration === null ? null : (
           /* Trailing edge of the row, so durations read down as one scannable
              column. Tabular figures keep that column from jittering row to
-             row. A skipped row is already dimmed wholesale by the button's
-             `opacity-60`; muting the figure on top of that stacks two
-             reductions and costs real contrast, so it takes the row's dim
-             only. */
+             row. A skipped row already inherits the muted foreground. */
           <span
             className={cn(
               "ml-auto text-right text-xs font-normal tabular-nums md:w-26 md:shrink-0",
@@ -233,11 +206,6 @@ function StageRailImpl({
   purposes,
   markedSlug,
   timings,
-  observedModels,
-  reviewedStages,
-  supportedStages,
-  modelLoadState,
-  usageLoadState,
 }: StageRailProps): ReactNode {
   const [focused, setFocused] = useState(0);
   /** Units the person opened or closed; the rest follow {@link focusUnitOf}. */
@@ -432,11 +400,6 @@ function StageRailImpl({
       );
     return (
       <StageRailItem
-        observed={observedModels?.[stage.slug]}
-        hasReviewer={reviewedStages?.includes(stage.slug) ?? false}
-        hasSupport={supportedStages?.includes(stage.slug) ?? false}
-        modelLoadState={modelLoadState}
-        usageLoadState={usageLoadState}
         key={stage.slug}
         stage={stage}
         units={unitInfo}

@@ -41,13 +41,8 @@ import { onWorkflowsChanged, workflowsRepairKey } from "./workflows-operation.ts
 import { maybePromptWorkflowsUpdate, runVersionGateAction } from "./workflows-update-panel.ts";
 import { readNativeInstall } from "./native-setup.ts";
 import { createPluginsController, type PluginsController } from "./plugins-controller.ts";
-import { registerApplyLatestCommand } from "./write-global-vsix.ts";
-
-export { registerApplyLatestCommand };
-
-registerApplyLatestCommand();
-
 const PANEL_VIEW_TYPE = "andon.dashboard";
+const dashboards = new Map<string, (view?: OnboardingView) => void>();
 
 /** Actions a webview may ask for; anything else it posts is ignored. */
 const VERSION_GATE_ACTION_NAMES: ReadonlySet<string> = new Set(Object.values(VERSION_GATE_ACTIONS));
@@ -70,13 +65,14 @@ function wireWebview(
   officialDocsRoot: string,
   context: ExtensionContext,
   requestedView?: OnboardingView,
-): () => void {
+): { dispose: () => void; show: (view: OnboardingView) => void } {
   const lease = acquireSession(workspaceRoot, officialDocsRoot, persistSelectedIntent(context));
   const { session } = lease;
   const unsubscribe = session.subscribe(webview);
   let settingsReady = false;
   // A command asks for its view once; a webview reload must not reopen it.
   let pendingView = requestedView;
+  let ready = false;
   const sendOnboarding = () => {
     // Onboarding is an aid: unreadable storage must not stop the dashboard.
     try {
@@ -84,7 +80,7 @@ function wireWebview(
       pendingView = undefined;
       void webview.postMessage({ type: "onboarding", state });
     } catch (cause) {
-      console.warn("Andon: オンボーディングの状態を読み込めませんでした。", cause);
+      console.warn("AI-DLC Guide: オンボーディングの状態を読み込めませんでした。", cause);
     }
   };
   const sendWorkflowsState = () => {
@@ -143,13 +139,14 @@ function wireWebview(
 
     // Restore display preferences when the webview transport initializes.
     if (msg.type === "ready") {
+      ready = true;
       void webview.postMessage({
         type: "official-docs-locale",
         locale: getLastOfficialDocsLocale(context),
       });
       void webview.postMessage({
         type: "docs-conversation",
-        state: loadDocsConversation(context),
+        state: loadDocsConversation(context, workspaceRoot),
       });
       sendOnboarding();
       void webview.postMessage({
@@ -175,14 +172,14 @@ function wireWebview(
         await recordOnboardingEvent(context, extensionVersion(context), msg.event);
       } catch (cause) {
         // A lost flag only shows a tip or the change list once more.
-        console.warn("Andon: オンボーディングの状態を保存できませんでした。", cause);
+        console.warn("AI-DLC Guide: オンボーディングの状態を保存できませんでした。", cause);
       }
       return;
     }
 
     if (msg.type === "docs-conversation") {
       try {
-        await saveDocsConversation(context, parseDocsConversation(msg.state));
+        await saveDocsConversation(context, workspaceRoot, parseDocsConversation(msg.state));
       } catch {
         void window.showWarningMessage(
           "ドキュメントの会話を保存できませんでした。次回起動時に今回の会話が残らない可能性があります。",
@@ -207,11 +204,6 @@ function wireWebview(
 
     if (msg.type === "open-workflows-setup") {
       void commands.executeCommand("andon.setup", workspaceRoot);
-      return;
-    }
-
-    if (msg.type === "open-workflows-install") {
-      void commands.executeCommand("andon.installWorkflows", workspaceRoot);
       return;
     }
 
@@ -301,12 +293,18 @@ function wireWebview(
     }
   });
 
-  return () => {
-    unsubscribe();
-    unsubscribeWorkflows();
-    plugins?.dispose();
-    sub.dispose();
-    lease.dispose();
+  return {
+    show(view) {
+      pendingView = view;
+      if (ready) sendOnboarding();
+    },
+    dispose() {
+      unsubscribe();
+      unsubscribeWorkflows();
+      plugins?.dispose();
+      sub.dispose();
+      lease.dispose();
+    },
   };
 }
 
@@ -315,27 +313,46 @@ export function openDashboardPanel(
   workspaceRoot: string,
   options: DashboardPanelOptions = {},
 ): void {
-  registerApplyLatestCommand(context);
+  // Repeated Open commands should keep the reader's position and unsaved draft.
+  const reveal = dashboards.get(workspaceRoot);
+  if (reveal) return reveal(options.open);
   void maybePromptWorkflowsUpdate(context, workspaceRoot);
   // The webview may load the dashboard bundle, nothing else.
-  const panel = window.createWebviewPanel(PANEL_VIEW_TYPE, "Andon", ViewColumn.One, {
+  const panel = window.createWebviewPanel(PANEL_VIEW_TYPE, "AI-DLC Guide", ViewColumn.One, {
     enableScripts: true,
     retainContextWhenHidden: true,
     localResourceRoots: [Uri.file(mediaRoot(context))],
   });
   panel.iconPath = Uri.file(path.join(context.extensionPath, "media", "icon.png"));
 
-  void loadDashboardHtml(panel.webview, context).then((html) => {
-    panel.webview.html = html;
-  });
-
   const officialDocsRoot = resolveOfficialDocsRoot(context.extensionPath, workspaceRoot);
-  const teardown = wireWebview(
+  const dashboard = wireWebview(
     panel.webview,
     workspaceRoot,
     officialDocsRoot,
     context,
     options.open,
   );
-  panel.onDidDispose(teardown);
+  dashboards.set(workspaceRoot, (view) => {
+    panel.reveal();
+    if (view !== undefined) dashboard.show(view);
+  });
+  let disposed = false;
+  panel.onDidDispose(() => {
+    disposed = true;
+    dashboards.delete(workspaceRoot);
+    dashboard.dispose();
+  });
+  void loadDashboardHtml(panel.webview, context).then(
+    (html) => {
+      if (!disposed) panel.webview.html = html;
+    },
+    () => {
+      if (disposed) return;
+      panel.dispose();
+      void window.showErrorMessage(
+        "AI-DLC Guide の画面を読み込めません。拡張機能を再インストールしてください。",
+      );
+    },
+  );
 }

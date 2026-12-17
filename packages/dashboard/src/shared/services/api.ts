@@ -33,7 +33,7 @@ import { getTransport } from "@/services/transport/index.ts";
 const UNREACHABLE = "server-unreachable";
 
 export const fetchStageModels = (): Promise<ReadResult<StageModelsPayload>> =>
-  getResult("/api/stage-models");
+  getResult("/api/stage-models?observedOnly=true");
 
 function unreachable<T>(): ReadResult<T> {
   return { error: true, reason: UNREACHABLE };
@@ -158,8 +158,11 @@ export function fetchOfficialDocsPage(
 }
 
 /** `GET /api/official-docs/stage/:slug` — mapped StageDocRef or null (unmapped). */
-export const fetchOfficialDocsStageMap = (slug: string): Promise<ReadResult<StageDocRef | null>> =>
-  getResult(`/api/official-docs/stage/${encodeURIComponent(slug)}`);
+export const fetchOfficialDocsStageMap = (
+  slug: string,
+  locale: OfficialDocsLocale,
+): Promise<ReadResult<StageDocRef | null>> =>
+  getResult(`/api/official-docs/stage/${encodeURIComponent(slug)}?locale=${locale}`);
 
 export const fetchAgent = (id: string): Promise<ReadResult<AgentDoc>> =>
   getResult(`/api/agents/${encodeURIComponent(id)}`);

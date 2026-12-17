@@ -2,9 +2,12 @@ import type {
   ArtifactDoc,
   BridgeConfig,
   DeepLink,
+  OfficialDocsLocale,
   ReadResult,
   StageDoc,
+  StageDocRef,
 } from "@andon/shared-types";
+import { normalizeAnchor } from "@andon/shared-types";
 import rawAgentMap from "../data/agent-map.json";
 import rawArtifactMap from "../data/artifact-map.json";
 import rawMap from "../data/bridge-map.json";
@@ -93,9 +96,21 @@ export function stageIoOf(slug: string): StageIo | undefined {
   return entry === undefined ? undefined : { inputs: entry.inputs, outputs: entry.outputs };
 }
 
+function artifactStage(slug: string): ArtifactStageEntry | undefined {
+  return Object.hasOwn(artifactMap.stages, slug) ? artifactMap.stages[slug] : undefined;
+}
+
+/** Use the same localized heading that supplies the stage's artifact descriptions. */
+export function stageReferenceOf(slug: string, locale: OfficialDocsLocale): StageDocRef | null {
+  const entry = artifactStage(slug.trim());
+  if (!entry) return null;
+  const anchor = entry.anchors[locale];
+  return { path: entry.docPath, ...(anchor ? { anchor: normalizeAnchor(anchor) } : {}) };
+}
+
 /** Artifact descriptions for one stage, keyed by canonical artifact name. */
 export function artifactDocsOf(slug: string): Record<string, ArtifactDoc> {
-  const entry = Object.hasOwn(artifactMap.stages, slug) ? artifactMap.stages[slug] : undefined;
+  const entry = artifactStage(slug);
   return entry === undefined ? {} : artifactDocsOfEntry(entry);
 }
 

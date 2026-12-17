@@ -64,6 +64,7 @@ export function deriveViewState<T>(
   if ("unsupported" in result) {
     return {
       kind: "error",
+      unsupportedVersion: result.version,
       detail: `State Version ${result.version} は未対応です（このツールは Version ${supportedVersionsLabel()} を解析します）`,
     };
   }

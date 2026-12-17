@@ -180,9 +180,7 @@ jobs:
           test -f "$path"
           ls -l "$path"
 
-      # Which aidlc-workflows release this VSIX supports. The extension's update
-      # dialog reads it to warn before installing a Guide that would block the
-      # current project until it is updated (docs/maintenance/version-gate-design.md).
+      # Keep the supported-version metadata for users upgrading from earlier VSIX releases.
       - name: Write release metadata
         env:
           VERSION: ${{ needs.decide.outputs.version }}
@@ -266,7 +264,7 @@ jobs:
             gh release delete "$TAG" --yes
           fi
 
-          flags=(--target "$RELEASE_SHA" --title "Andon for AI-DLC ${VERSION}" --generate-notes)
+          flags=(--target "$RELEASE_SHA" --title "AI-DLC Guide ${VERSION}" --generate-notes)
           if [ "$PRERELEASE" = "true" ]; then
             flags+=(--prerelease)
           fi
