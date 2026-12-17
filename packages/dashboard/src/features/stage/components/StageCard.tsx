@@ -59,7 +59,7 @@ function List({
                     type="button"
                     variant="link"
                     data-testid={`io-open-${item}`}
-                    className="h-auto max-w-full text-left whitespace-normal wrap-anywhere"
+                    className="text-left"
                     onClick={(event) => onPreviewIo(path, event.currentTarget)}
                   >
                     <span className="font-mono">{item}</span>
