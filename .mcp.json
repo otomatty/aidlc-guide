@@ -27,11 +27,6 @@
     "aws-serverless": {
       "command": "uvx",
       "args": ["awslabs.aws-serverless-mcp-server@latest"]
-    },
-    "andon": {
-      "command": "bun",
-      "args": ["run", "c:/Users/saedg/.cursor/extensions/mcp-server/src/index.ts"],
-      "cwd": "c:/Users/saedg/apps/aidlc-guide"
     }
   }
 }
