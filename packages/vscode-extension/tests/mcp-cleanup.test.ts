@@ -232,7 +232,7 @@ describe("retired MCP cleanup", () => {
     });
   });
 
-  it("removes generated entries that point at the development MCP source", async () => {
+  it("keeps entries that point at the development MCP source", async () => {
     const root = await workspace();
     const cwd = root.replace(/\\/g, "/");
     const cursorDev = {
@@ -251,14 +251,12 @@ describe("retired MCP cleanup", () => {
     await writeJson(path.join(root, ".cursor/mcp.json"), {
       mcpServers: { andon: repoDev, keep: { command: "keep" } },
     });
+    const beforeClaude = await readFile(path.join(root, ".mcp.json"), "utf8");
+    const beforeCursor = await readFile(path.join(root, ".cursor/mcp.json"), "utf8");
 
-    expect(await cleanupRetiredMcp(root)).toEqual({ removed: true });
-    expect(JSON.parse(await readFile(path.join(root, ".mcp.json"), "utf8"))).toEqual({
-      mcpServers: { other: { command: "other" } },
-    });
-    expect(JSON.parse(await readFile(path.join(root, ".cursor/mcp.json"), "utf8"))).toEqual({
-      mcpServers: { keep: { command: "keep" } },
-    });
+    expect(await cleanupRetiredMcp(root)).toEqual({ removed: false });
+    expect(await readFile(path.join(root, ".mcp.json"), "utf8")).toBe(beforeClaude);
+    expect(await readFile(path.join(root, ".cursor/mcp.json"), "utf8")).toBe(beforeCursor);
   });
 
   it("keeps andon entries whose script path or keys are not the generated shape", async () => {

@@ -68,10 +68,9 @@ function prepareRegistrationPath(root: string, target: string): void {
   }
 }
 
-/** True when args[1] is the shipped bundle or the older development source path. */
+/** True only for the bundle path this extension shipped; development paths are left for manual removal. */
 function generatedScript(script: string): boolean {
-  const normalized = script.replace(/\\/g, "/");
-  return BUNDLE_PATH.test(normalized) || normalized.endsWith("/mcp-server/src/index.ts");
+  return BUNDLE_PATH.test(script.replace(/\\/g, "/"));
 }
 
 /** Match only the generated entry, including cwd and absence of custom options. */
