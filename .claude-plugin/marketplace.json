@@ -1,0 +1,11 @@
+{
+  "name": "andon-for-aidlc",
+  "owner": { "name": "otomatty" },
+  "plugins": [
+    {
+      "name": "aidlc-stage-pane",
+      "source": "./claude-plugins/aidlc-stage-pane",
+      "description": "AI-DLC のステージ進行状況を Claude Code のチャット横のパネルに表示する"
+    }
+  ]
+}

@@ -66,6 +66,8 @@ aidlc/.aidlc-customization/
 !.env.example
 # Local tool caches.
 .cache/
+# Claude Code writes these types when it loads a claude-plugins mod.
+claude-plugins/*/.claude-plugin/types/
 
 # BEGIN AI-DLC:gitignore
 # AI-DLC: local working files

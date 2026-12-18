@@ -94,6 +94,10 @@ flowchart TB
 
 右上のメニューから「はじめに」と「更新情報」を開けます。最初の案内を見直したい場合は、[画面ツアー・ヒントの使い方](docs/guides/onboarding.md)を参照してください。
 
+### Claude Code のパネル(Desktop / Web)
+
+Claude Desktop の Code タブ、Claude Code on the web、CLI では、チャット横のパネルに進行中の案件のステージ進捗を出せます。インストールと使い方は [AI-DLC ステージパネル](claude-plugins/aidlc-stage-pane/README.md) を参照してください。通常の Claude チャットではこのパネルは動きません。
+
 ## バージョンの確認と更新
 
 ```mermaid
