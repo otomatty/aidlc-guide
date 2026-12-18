@@ -7,8 +7,9 @@ const chunks = chapters
       `<a href="#${id}" class="chapter"><span class="disc">${ico(icon)}</span><div><small>第${i + 1}章</small><b>${title}</b></div></a>`,
   )
   .join("");
+const tools = `<div class="toolset"><button data-action="share" title="このページのリンクをコピー" aria-label="リンクをコピー">${ico("link")}</button><button data-action="print" title="このページを印刷" aria-label="印刷">${ico("print")}</button></div>`;
 const cover = `<article class="home page" data-id="home" data-title="AI-DLC Guide"><div class="hero"><div class="hero-copy">
-<div class="eyebrow">開発チームのための入門ガイド</div>
+<div class="title-row"><div class="eyebrow">開発チームのための入門ガイド</div>${tools}</div>
 <h1 tabindex="-1">AI-DLC <br><span>Guide</span></h1>
 <p>AIと人で、どう開発を進める？<br>送料の例で、依頼から運用まで学びます。</p>
 <div class="actions">${jump("basics", "はじめる", "primary large")}${jump("ready", "導入手順から読む", "textlink")}<a class="textlink" id="resume-link" hidden></a></div>
@@ -44,7 +45,6 @@ ${chapters
 const find = `<dialog id="find" aria-labelledby="searchHead"><div class="dtop"><h2 id="searchHead">ガイドを検索</h2><button data-close aria-label="閉じる">${ico("close")}</button></div>
 <div class="inside"><label class="searchbox">${ico("search")}<input id="q" type="search" autocomplete="off" maxlength="80" aria-label="検索語" placeholder="例　既存改修、承認、Unit"></label><p class="caption" id="matches" role="status"></p><div id="found"></div></div></dialog>`;
 const extras = `<dialog id="zoom" aria-label="拡大イラスト"><button data-close aria-label="閉じる">${ico("close")}</button><div></div></dialog><div id="message" role="status" hidden></div>`;
-const tools = `<div class="toolset"><button data-action="share" title="このページのリンクをコピー" aria-label="リンクをコピー">${ico("link")}</button><button data-action="print" title="このページを印刷" aria-label="印刷">${ico("print")}</button></div>`;
 const render = (p: Page, n?: number) => {
   const core = n !== undefined,
     chapter = core ? Math.floor(n / 3) : 0;

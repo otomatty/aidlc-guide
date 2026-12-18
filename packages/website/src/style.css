@@ -102,9 +102,6 @@ a {
   outline: 3px solid #d27a00;
   outline-offset: 4px;
 }
-h1:focus-visible {
-  outline: none;
-}
 ::selection {
   background: #ffeb92;
   color: var(--navy);
@@ -1692,6 +1689,16 @@ body:has(dialog[open]) {
   }
 }
 @media print {
+  @page {
+    margin: 12mm;
+  }
+  :focus-visible {
+    outline: none;
+  }
+  button[data-zoom] {
+    width: 100%;
+    break-inside: avoid;
+  }
   :root {
     --header: 0px;
     --footer: 0px;
@@ -1699,7 +1706,8 @@ body:has(dialog[open]) {
   }
   header,
   footer,
-  button,
+  button:not([data-zoom]),
+  button[data-zoom] span,
   .toolset,
   .actions,
   dialog,

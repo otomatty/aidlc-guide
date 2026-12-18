@@ -10,6 +10,7 @@ const normalize = (s: string) =>
     .replaceAll("ユニット", "unit")
     .replaceAll("ワークフロー", "workflow")
     .replaceAll("ステージ", "stage")
+    .replace(/stage\s+(?=\d)/g, "stage")
     .replaceAll("フェーズ", "phase")
     .replaceAll("ai-dlc", "aidlc");
 export const searchGuide = (entries: Entry[], q: string) => {

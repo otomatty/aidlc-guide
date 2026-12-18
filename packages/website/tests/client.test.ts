@@ -2,6 +2,18 @@
 import { expect, it, vi } from "vitest";
 import { documentHTML } from "../src/document";
 
+it("表紙を含む全ページにリンクのコピーと印刷の操作がある", () => {
+  const doc = new DOMParser().parseFromString(documentHTML(""), "text/html");
+  const pages = doc.querySelectorAll("article[data-id]");
+  expect(pages.length).toBeGreaterThan(0);
+  for (const page of pages) {
+    for (const action of ["share", "print"]) {
+      const buttons = page.querySelectorAll(`button[data-action="${action}"]`);
+      expect(buttons, `${page.getAttribute("data-id")} / ${action}`).toHaveLength(1);
+    }
+  }
+});
+
 it("Web 版は入門手順から図解に寄り道しても、最後に読んだステップに戻れる", async () => {
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   const body = new DOMParser().parseFromString(documentHTML(""), "text/html").body;
@@ -27,6 +39,7 @@ it("Web 版は入門手順から図解に寄り道しても、最後に読んだ
   await follow('header a[href="#atlas"]');
   await follow('.atlas a[href="#stage-2-7"]');
   expect(active()).toBe("stage-2-7");
+  expect(document.activeElement).toBe(document.querySelector("article:not([hidden]) h1"));
   expect(localStorage.getItem("aidlc.guide.step.v1")).toBe("ready");
   await follow('article:not([hidden]) [data-action="back"]');
   expect(active()).toBe("ready");

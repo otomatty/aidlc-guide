@@ -88,6 +88,8 @@ describe("学習ガイド", () => {
       ["承認後に進まない", "faq-stuck"],
       ["既存改修", "faq-brown"],
       ["ステージ 2.7", "stage-2-7"],
+      ["ステージ2.7", "stage-2-7"],
+      ["ＳＴＡＧＥ２．７", "stage-2-7"],
     ] as const) {
       expect(searchGuide(entries, q)[0]?.id).toBe(id);
     }

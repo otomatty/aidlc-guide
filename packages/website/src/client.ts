@@ -37,7 +37,7 @@ function go(id: string) {
   if (id === state.get().id) refresh(id);
   else location.hash = id;
 }
-function refresh(id: string) {
+function refresh(id: string, focusHeading = true) {
   for (const modal of all<HTMLDialogElement>("dialog[open]")) modal.close();
   const page = pages.get(id)!;
   for (const el of pages.values()) el.hidden = el !== page;
@@ -73,7 +73,7 @@ function refresh(id: string) {
     if (a.hash === "#" + tag) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
-  one("h1", page).focus({ preventScroll: true });
+  if (focusHeading) one("h1", page).focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
 function results(term: string) {
@@ -239,4 +239,4 @@ window.addEventListener("keydown", (e) => {
     go(to);
   }
 });
-refresh(readHash());
+refresh(readHash(), false);
