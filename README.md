@@ -1,5 +1,7 @@
 # AI-DLC Guide
 
+[Web 入門ガイド](packages/website/README.md)では、送料のルールを変更する例を通じて AI-DLC の進め方を 5 章 15 ステップで学べます。
+
 AI-DLC の作業を再開するとき、まず **どこまで進んだか、何を確認すればよいか** を VS Code / Cursor で見られます。ステージを選ぶと、目的・承認前の確認事項・実際の成果物を同じ画面でたどれます。
 
 [はじめに](docs/guides/getting-started.md) · [画面と使い方](packages/vscode-extension/README.md) · [VSIX をダウンロード](https://github.com/otomatty/andon-for-aidlc/releases/latest) · [不具合を報告](https://github.com/otomatty/andon-for-aidlc/issues)
@@ -163,6 +165,7 @@ flowchart TB
 | パッケージ（`packages/`） | 役割                                                                                                                |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `vscode-extension`        | VS Code / Cursor 拡張（第一サーフェス）                                                                             |
+| `website`                 | 開発チーム向けの静的な入門サイト。拡張とは独立してビルド・配信する                                                  |
 | `dashboard`               | React UI（拡張の Webview で表示）                                                                                   |
 | `api-core`                | 読取・カスタマイズ API（HTTP / postMessage 共通）                                                                   |
 | `dashboard-server`        | 開発用のローカルサーバー（Bun、`127.0.0.1`）。AI による画面確認とスクリーンショット撮影に使い、利用者には提供しない |
@@ -197,6 +200,8 @@ flowchart TB
 
 ```bash
 bun install --frozen-lockfile
+bun run dev:website         # 入門サイトをビルドして http://127.0.0.1:3000 で起動
+bun run build:website       # 入門サイトを packages/website/dist/ に生成
 bun run build:extension     # 拡張ホストでのデバッグ起動用
 bun run package:extension   # packages/vscode-extension/*.vsix を作成
 bun run test        # Vitest（素の `bun test` は dashboard を拾わない）

@@ -14,6 +14,10 @@ shared-types ← core-utils ← reader-core ← api-core ← dashboard-server / 
                 docs-bridge ─────┘       dashboard (wire 越しにのみ接続; reader-core を import しない)
 ```
 
+- **[website](website/README.md)** — 開発チーム向けの入門サイト。拡張の Webview や
+  ローカル API に依存しない。ビルド時にステージ定義（`.claude/tools/data/stage-graph.json`）と
+  公式文書の版（`docs/official-docs.manifest.json`）を参照する。
+  日本語の解説と作例は `website/src/content/`、図版は `website/public/img/` に置く。
 - **shared-types** — wire 契約: 型 + 依存ゼロの wire 定数・純粋プレゼンタ
   （`CURRENT_STATE_VERSION` / `CONSTRUCTION_DIRNAME` / `artifactPath` /
   `formatDuration` / `CURRENT_ATTEMPT_STATUSES` / `timingsMatchStage` /
@@ -66,7 +70,7 @@ shared-types ← core-utils ← reader-core ← api-core ← dashboard-server / 
   （実装への併置はしない）。`scripts/` だけは例外で `*.test.ts` を実装の隣に
   置く — 対象が1ファイル1目的のスクリプトで、`tests/` を作ると往復が増えるため。
 - **パッケージ README**: 単体で配布・起動されるパッケージ（
-  `mcp-server`）だけが個別 README を持つ。それ以外の概観はこのファイルに集約し、
+  `mcp-server`、`website` など）だけが個別 README を持つ。それ以外の概観はこのファイルに集約し、
   同じ説明を各パッケージへ複製しない。
 - **ライブワークスペース依存のテスト**: このリポジトリ自身の `aidlc/` 記録を読む
   テストは `scripts/live-intent.ts` が選出する記録を使う。CI 側で

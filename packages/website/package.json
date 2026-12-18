@@ -1,0 +1,19 @@
+{
+  "name": "@andon/website",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI-DLC Guide — 開発チーム向けの静的な入門サイト",
+  "scripts": {
+    "build": "bun run scripts/build.ts",
+    "dev": "bun run build && bun run src/server.ts",
+    "start": "bun run src/server.ts",
+    "standalone": "bun run scripts/build.ts --standalone"
+  },
+  "dependencies": {
+    "@hono/bun": "1.0.2",
+    "@tanstack/match-sorter-utils": "9.2.6",
+    "@tanstack/store": "0.11.3",
+    "hono": "^4.13.23"
+  }
+}

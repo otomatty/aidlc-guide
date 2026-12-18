@@ -25,8 +25,13 @@
     "scripts/**/*.ts",
     "vitest.config.ts"
   ],
-  // The dashboard is a browser package: different lib, no bun globals, and
-  // jsx. It gets its own tsc pass from the `check` script rather than dragging
-  // DOM types into every node package here.
-  "exclude": ["node_modules", "**/dist", "packages/dashboard", "packages/vscode-extension"]
+  // The dashboard and website each get their own tsc pass. Keep their DOM
+  // types out of the Node packages.
+  "exclude": [
+    "node_modules",
+    "**/dist",
+    "packages/dashboard",
+    "packages/vscode-extension",
+    "packages/website"
+  ]
 }
