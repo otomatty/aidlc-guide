@@ -46,6 +46,8 @@ const tickAtom = atom({ plugin: "aidlc-stage-pane", key: "tick" } as const, 0, {
   shape: "v1",
 });
 
+let generation = 0;
+
 const PHASE_ORDER = [
   "INITIALIZATION",
   "IDEATION",
@@ -130,12 +132,14 @@ async function chooseIntent($: Dollar): Promise<{
 }
 
 async function refresh($: Dollar): Promise<void> {
+  const mine = ++generation;
   try {
     const chosen = await chooseIntent($);
     const prev = await read($, snapshotAtom);
 
     if (chosen.dirName === null) {
       if (prev.source !== "none" || prev.intent !== null || prev.parsed !== null) {
+        if (mine !== generation) return;
         await update($, snapshotAtom, () => ({
           ...EMPTY,
           space: chosen.space,
@@ -147,6 +151,7 @@ async function refresh($: Dollar): Promise<void> {
     const path = statePath(chosen.space, chosen.dirName);
     const stat = await safe(() => $.fs.stat(path));
     if (!stat) {
+      if (mine !== generation) return;
       await update($, snapshotAtom, () => ({
         intent: chosen.dirName,
         source: chosen.source,
@@ -166,6 +171,7 @@ async function refresh($: Dollar): Promise<void> {
 
     const text = await readText($, path);
     const parsed = text === undefined ? null : parseAidlcState(text);
+    if (mine !== generation) return;
     await update($, snapshotAtom, () => ({
       intent: chosen.dirName,
       source: chosen.source,

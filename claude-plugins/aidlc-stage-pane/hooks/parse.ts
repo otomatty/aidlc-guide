@@ -119,7 +119,7 @@ function sectionBody(text: string, heading: string): string {
 }
 
 function fieldValue(body: string, label: string): string | undefined {
-  const re = new RegExp(`^- \\*\\*${escapeRegExp(label)}\\*\\*:\\s*(.*)$`, "m");
+  const re = new RegExp(`^- \\*\\*${escapeRegExp(label)}\\*\\*:[ \\t]*(.*)$`, "m");
   const match = body.match(re);
   if (!match) return undefined;
   const value = (match[1] ?? "").trim();

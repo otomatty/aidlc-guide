@@ -150,6 +150,20 @@ test("parses CRLF the same as LF", () => {
   expect(parsed.currentStage).toBe("build-and-test");
 });
 
+test("empty Depth and Next Action stay undefined and do not swallow the next line", () => {
+  const emptyFields = FIXTURE.replace("- **Depth**: Standard", "- **Depth**:").replace(
+    "- **Next Action**: Workflow complete",
+    "- **Next Action**:",
+  );
+  const parsed = parseAidlcState(emptyFields);
+  expect(parsed.depth).toBeUndefined();
+  expect(parsed.nextAction).toBeUndefined();
+
+  const crlf = parseAidlcState(emptyFields.replace(/\n/g, "\r\n"));
+  expect(crlf.depth).toBeUndefined();
+  expect(crlf.nextAction).toBeUndefined();
+});
+
 test("empty or garbage text does not throw", () => {
   expect(() => parseAidlcState("")).not.toThrow();
   expect(() => parseAidlcState("??? not a state file\n## nope")).not.toThrow();

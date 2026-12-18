@@ -19,12 +19,24 @@ Claude Desktop の Code タブ、Claude Code on the web、CLI、および VS Cod
 
 ## インストール
 
+### ローカル(CLI / Desktop / VS Code)
+
 Claude Code で次を実行します。
 
 ```text
 /plugin marketplace add otomatty/andon-for-aidlc
 /plugin install aidlc-stage-pane@andon-for-aidlc
 ```
+
+### Claude Code on the web(クラウドセッション)
+
+クラウドセッションでは、claude.ai のアカウントにプラグインを追加します。[claude.ai/customize/plugins](https://claude.ai/customize/plugins) を開き、Add → Add marketplace で `otomatty/andon-for-aidlc` を追加し、`aidlc-stage-pane` をオンにしてから、新しいセッションを開始します。
+
+ローカルで `/plugin install` したプラグインは、そのマシンに留まり、クラウドセッションには引き継がれません。Team / Enterprise プランでは、Owner が追加できるプラグインを制限している場合があります。
+
+公式の手順は [Install and manage plugins](https://code.claude.com/docs/en/plugins/install)（Cloud session タブ）と [Plugins](https://claude.com/docs/plugins/overview) を参照してください。
+
+Claude Desktop と CLI は、アカウントのプラグインを次のセッション開始時に同期プラグインとして受け取ります。起動中のセッションでは `/reload-plugins` で読み込みます。
 
 ## 使い方
 

@@ -275,3 +275,84 @@ test("the pane draws the empty state when no record exists", async ($, on) => {
     await ui.unmount();
   }
 });
+
+test("a slower refresh does not overwrite a newer pinned intent", async ($, on) => {
+  const older = "alpha";
+  const pinned = "beta";
+  const olderPath = `aidlc/spaces/default/intents/${older}/aidlc-state.md`;
+  const pinnedPath = `aidlc/spaces/default/intents/${pinned}/aidlc-state.md`;
+  const files: Record<string, string> = {
+    "aidlc/active-space": "default\n",
+    "aidlc/spaces/default/intents/active-intent": `${older}\n`,
+    [olderPath]: FIXTURE,
+    [pinnedPath]: FIXTURE,
+  };
+  const dirs = {
+    "aidlc/spaces/default/intents": [dir(older), dir(pinned)],
+  };
+  const mtimes: Record<string, number> = {
+    [olderPath]: 1,
+    [pinnedPath]: 1,
+  };
+  let delayOlderRead = false;
+  const clock = mock.clock(on);
+
+  on("command.register", () => ({ value: { command: "aidlc-pane" } }));
+  on("ui.open", () => ({ value: { isPlaced: true } }));
+  on("session.start", (_, e) => ({ cwd: e.cwd }));
+  on("tool.call", () => ({ result: {} }));
+  on("fs.exists", (_, e) => ({
+    value: lookup(files, e.path) !== undefined || lookup(dirs, e.path) !== undefined,
+  }));
+  on("fs.read", async (_, e) => {
+    const text = lookup(files, e.path);
+    if (text === undefined) throw new Error(`fs.read failed: ENOENT ${e.path}`);
+    if (delayOlderRead && (e.path === olderPath || e.path.endsWith(`/${olderPath}`))) {
+      await clock.sleep(1000);
+    }
+    return { value: text };
+  });
+  on("fs.list", (_, e) => {
+    const entries = lookup(dirs, e.path);
+    if (!entries) throw new Error(`fs.list failed: ENOENT ${e.path}`);
+    return { value: entries };
+  });
+  on("fs.stat", (_, e) => {
+    const text = lookup(files, e.path);
+    if (text === undefined) throw new Error(`fs.stat failed: ENOENT ${e.path}`);
+    const path = e.path === olderPath || e.path.endsWith(`/${olderPath}`) ? olderPath : pinnedPath;
+    return {
+      value: {
+        kind: "file",
+        size: text.length,
+        mtimeMs: mtimes[path] ?? 1,
+        isLink: false,
+      },
+    };
+  });
+
+  await $.session.start({ cwd: "/", surface: "desktop", isInteractive: true });
+
+  delayOlderRead = true;
+  mtimes[olderPath] = 2;
+  await $.tool.call({ tool: "Bash", command: "ls" });
+  await clock.settle();
+
+  await $.command.run({
+    command: "aidlc-pane",
+    args: pinned,
+    origin: { kind: "composer" },
+    presentation: { isFullscreen: false, columns: 80 },
+  });
+
+  const pinnedUi = await $.ui.mount({ ...PANE, surface: "desktop" });
+  expect(await pinnedUi.find({ type: "Text", text: pinned })).toBeDefined();
+  await pinnedUi.unmount();
+
+  await clock.advance(1000);
+
+  const afterStale = await $.ui.mount({ ...PANE, surface: "desktop" });
+  expect(await afterStale.find({ type: "Text", text: pinned })).toBeDefined();
+  expect(await afterStale.find({ type: "Text", text: older })).toBeUndefined();
+  await afterStale.unmount();
+});
