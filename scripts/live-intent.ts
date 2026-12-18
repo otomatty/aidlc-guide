@@ -5,8 +5,7 @@ import path from "node:path";
  * Which intent record the **live-workspace tests** run against.
  *
  * Several suites read this repository's own AI-DLC record rather than a
- * fixture (reader-core's intent election, mcp-server's stdio smoke test,
- * api-core's timings). Election needs a cursor: with more than one record
+ * fixture (reader-core's intent election, api-core's timings). Election needs a cursor: with more than one record
  * present, `resolveIntents` cannot elect on its own and every one of those
  * suites degrades to `no-active-intent`.
  *

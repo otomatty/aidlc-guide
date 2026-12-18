@@ -47,9 +47,7 @@
     "workspaceContains:aidlc/",
     "workspaceContains:.aidlc-version",
     "workspaceContains:.claude/skills/aidlc",
-    "workspaceContains:.cursor/skills/aidlc",
-    "workspaceContains:.claude/skills/andon-docs",
-    "workspaceContains:.cursor/skills/andon-docs"
+    "workspaceContains:.cursor/skills/aidlc"
   ],
   "main": "./dist/extension.js",
   "contributes": {
@@ -72,11 +70,6 @@
       {
         "command": "andon.showWhatsNew",
         "title": "Show What's New",
-        "category": "AI-DLC Guide"
-      },
-      {
-        "command": "andon.registerMcp",
-        "title": "Register MCP",
         "category": "AI-DLC Guide"
       },
       {

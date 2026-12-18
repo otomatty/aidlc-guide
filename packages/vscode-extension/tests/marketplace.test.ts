@@ -26,7 +26,7 @@ describe("Marketplace listing", () => {
     const commands = manifest.contributes.commands as { command: string; category: string }[];
     expect(commands.map(({ command }) => command)).toEqual([
       "andon.open", "andon.setup", "andon.showWelcome", "andon.showWhatsNew",
-      "andon.registerMcp", "andon.updateWorkflows",
+      "andon.updateWorkflows",
     ]);
     for (const command of commands) expect(command.category).toBe(manifest.displayName);
   });
@@ -58,11 +58,11 @@ describe("Marketplace listing", () => {
     try {
       const required = [
         "package.json", manifest.icon, "README.md", "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES.md",
-        "dist/extension.js", "dist/aidlc-docs.mjs", "dist/aidlc-mcp.mjs", "dist/THIRD_PARTY_NOTICES.txt",
+        "dist/extension.js", "dist/aidlc-docs.mjs", "dist/THIRD_PARTY_NOTICES.txt",
         "dist/plugins/focus/claude/.claude-plugin/plugin.json",
         "media/dashboard/THIRD_PARTY_NOTICES.md", "media/dashboard/index.html",
         "media/dashboard/assets/index.js", "media/dashboard/assets/style.css", "media/dashboard/assets/stage.webp",
-        "media/andon-docs/SKILL.md", "media/official-docs/docs/guides/getting-started.md",
+        "media/official-docs/docs/guides/getting-started.md",
         "media/official-docs/docs/official-docs.index.json",
       ] as string[];
       const excluded = [

@@ -13,6 +13,12 @@ import type { WhatsNewEntry } from "./onboarding.ts";
  */
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: "retire-mcp-server",
+    date: "2026-12-18",
+    title: "MCP 連携を廃止しました",
+    body: "コマンド「AI-DLC Guide: Register MCP」と文書参照 Skill を廃止しました。信頼済みのフォルダーでは、条件に合う旧設定と Skill を起動時に自動で削除します。フォルダーの移動後や開発用の登録など、残った andon と andon-docs は内容を確認し、不要なものだけ削除してください。",
+  },
+  {
     id: "readable-link-labels",
     date: "2026-12-17",
     title: "工程のリンクを読みやすくしました",

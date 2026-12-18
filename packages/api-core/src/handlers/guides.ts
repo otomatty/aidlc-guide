@@ -12,7 +12,6 @@ const PREFERRED_ORDER = [
   "reading-workflow.md",
   "effectiveness.md",
   "configuring-docs.md",
-  "side-questions.md",
   "async-sharing.md",
 ] as const;
 

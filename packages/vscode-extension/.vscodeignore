@@ -5,12 +5,10 @@
 !LICENSE
 !THIRD_PARTY_NOTICES.md
 !dist/extension.js
-!dist/aidlc-mcp.mjs
 !dist/aidlc-docs.mjs
 !dist/THIRD_PARTY_NOTICES.txt
 !dist/plugins/**
 !media/icon.png
-!media/andon-docs/SKILL.md
 !media/dashboard/index.html
 !media/dashboard/assets/*.{js,css,webp,png,woff2,svg}
 !media/dashboard/THIRD_PARTY_NOTICES.md

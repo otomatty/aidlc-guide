@@ -10,7 +10,7 @@ AI-DLC の作業を再開するとき、まず **どこまで進んだか、何�
 
 **対応 aidlc-workflows バージョン: 2.12.0**（State Version **8** または **9** / **33** ステージ、`docs/official-docs.manifest.json` のピンと同期）。版の更新漏れは `bun run check` で検出します（[互換性チェック](docs/maintenance/release-and-sync.md#互換性チェックdocs-以外の追随)）。
 
-> **旧 Andon for AI-DLC をお使いの方へ**　表示名を「AI-DLC Guide」に戻しました。拡張 ID（`otomatty.andon-for-aidlc`）、`andon.config.json`、MCP サーバー名（`andon`）はそのままです。廃止した3つのコマンドにショートカットを割り当てている場合は、[移行先](#拡張コマンド)を確認してください。別 ID の旧 AIDLC Guide 0.40 系からは、現在の VSIX をインストールし、旧設定ファイルがある場合は `aidlc-guide.config.json` を `andon.config.json` に変更してください。
+> **旧 Andon for AI-DLC をお使いの方へ**　表示名を「AI-DLC Guide」に戻しました。拡張 ID（`otomatty.andon-for-aidlc`）と `andon.config.json` はそのままです。廃止した3つのコマンドにショートカットを割り当てている場合は、[移行先](#拡張コマンド)を確認してください。別 ID の旧 AIDLC Guide 0.40 系からは、現在の VSIX をインストールし、旧設定ファイルがある場合は `aidlc-guide.config.json` を `andon.config.json` に変更してください。
 
 ## 全体像
 
@@ -26,12 +26,12 @@ flowchart LR
   guide -- "現在地・成果物・次の承認" --> dev
 ```
 
-| 困りごと                         | AI-DLC Guide での確認先                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------ |
-| 今どのステージにいるか分からない | [ステージ一覧](#ステージ一覧)                                                        |
-| 成果物が多くて全体像が見えない   | 成果物マトリクスと[成果物ビューア](#成果物ビューア)                                  |
-| 工程の時間や手戻りを比べたい     | [効果測定](#効果測定)と[時間の算出方法](docs/guides/stage-timing.md)                 |
-| 開発中の会話を中断せずに調べたい | [ドキュメント](#ドキュメント)の質問欄と[MCP サーバー](docs/guides/side-questions.md) |
+| 困りごと                         | AI-DLC Guide での確認先                                              |
+| -------------------------------- | -------------------------------------------------------------------- |
+| 今どのステージにいるか分からない | [ステージ一覧](#ステージ一覧)                                        |
+| 成果物が多くて全体像が見えない   | 成果物マトリクスと[成果物ビューア](#成果物ビューア)                  |
+| 工程の時間や手戻りを比べたい     | [効果測定](#効果測定)と[時間の算出方法](docs/guides/stage-timing.md) |
+| 開発中の会話を中断せずに調べたい | [ドキュメント](#ドキュメント)の質問欄                                |
 
 ## 画面の構成
 
@@ -130,7 +130,6 @@ flowchart LR
 flowchart TB
   ext["VS Code / Cursor 拡張<br/>vscode-extension"]
   web["開発用サーバー<br/>dashboard-server<br/>Bun・127.0.0.1"]
-  mcp["チャット用 MCP<br/>mcp-server<br/>Bun・stdio"]
   ui["Dashboard UI<br/>dashboard"]
   api["api-core<br/>読取・カスタマイズ API"]
   core["読取の部品<br/>reader-core・docs-bridge<br/>official-docs"]
@@ -138,7 +137,6 @@ flowchart TB
   web -- "配信" --> ui
   ui -- "postMessage / HTTP" --> api
   api --> core
-  mcp --> core
 ```
 
 依存の向きと置き場の規約は[packages/README.md](packages/README.md)を参照してください。
@@ -154,7 +152,6 @@ flowchart TB
 | `AI-DLC Guide: Update Workflows` | このマシンの CLI とプロジェクトのエンジンの更新・修復 |
 | `AI-DLC Guide: Show Welcome`     | 「はじめに」                                          |
 | `AI-DLC Guide: Show What's New`  | 「更新情報」                                          |
-| `AI-DLC Guide: Register MCP`     | Claude Code / Cursor の MCP と文書参照 Skill を登録   |
 
 [操作の見直し](docs/reviews/marketplace-ux-review.md)で次の3コマンドを廃止しました。独自のキーボードショートカットを設定している場合は、割り当てを変更してください。
 
@@ -173,7 +170,6 @@ flowchart TB
 | `dashboard`               | React UI（拡張の Webview で表示）                                                                                   |
 | `api-core`                | 読取・カスタマイズ API（HTTP / postMessage 共通）                                                                   |
 | `dashboard-server`        | 開発用のローカルサーバー（Bun、`127.0.0.1`）。AI による画面確認とスクリーンショット撮影に使い、利用者には提供しない |
-| `mcp-server`              | Claude Code / Cursor 向けの読取専用 MCP                                                                             |
 | `reader-core`             | `aidlc-state.md`・成果物・監査の読取                                                                                |
 | `docs-bridge`             | ステージ slug・用語・エージェント → 公式 docs                                                                       |
 | `official-docs`           | 同梱した公式ドキュメントの読込・検索                                                                                |
@@ -193,12 +189,12 @@ flowchart TB
 
 ### 前提
 
-| 項目                  | 条件                                                                                              |
-| --------------------- | ------------------------------------------------------------------------------------------------- |
-| エディター            | VS Code 1.100 以上（拡張ホストの Node 20 が前提）。Cursor などのフォークも同じ下限                |
-| 対象ワークスペース    | [冒頭の対応版](#ai-dlc-guide)を参照。ほかの版は[更新を案内](#バージョンの確認と更新)              |
-| [Bun](https://bun.sh) | MCP やカスタマイズの保存などで使用                                                                |
-| AI ツール             | MCP は Claude Code か Cursor。ドキュメントへの質問は Claude Code / Cursor / GitHub Copilot の CLI |
+| 項目                  | 条件                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------ |
+| エディター            | VS Code 1.100 以上（拡張ホストの Node 20 が前提）。Cursor などのフォークも同じ下限   |
+| 対象ワークスペース    | [冒頭の対応版](#ai-dlc-guide)を参照。ほかの版は[更新を案内](#バージョンの確認と更新) |
+| [Bun](https://bun.sh) | カスタマイズの保存などで使用                                                         |
+| AI ツール             | ドキュメントへの質問は Claude Code / Cursor / GitHub Copilot の CLI                  |
 
 ## 開発
 
@@ -241,14 +237,14 @@ GitHub Releases と Marketplace への公開は別の操作です。[リリー�
 | aidlc-workflows 本体は触らない | 導入・更新・プラグインの反映は公式のインストーラーと CLI に任せる                                            |
 | 独自のクラウドを持たない       | 開発用サーバーも `127.0.0.1` だけで待ち受ける。外部への主な接続は GitHub Releases と、選んだ AI ツールの CLI |
 
-| 書き込む操作               | 書き込む先                                                     |
-| -------------------------- | -------------------------------------------------------------- |
-| `[Answer]:` への回答       | `*-questions.md`                                               |
-| セットアップ・更新         | 公式インストーラーと `aidlc config`（`.aidlc-version` を含む） |
-| カスタマイズの保存         | ルール・資料・プラグインの定義                                 |
-| プラグインの導入・無効化   | `aidlc` CLI 経由                                               |
-| Space の切り替え           | 作業中の Space の記録                                          |
-| MCP・文書参照 Skill の登録 | `.mcp.json` など。起動時には登録済みの管理対象も更新           |
+| 書き込む操作             | 書き込む先                                                     |
+| ------------------------ | -------------------------------------------------------------- |
+| `[Answer]:` への回答     | `*-questions.md`                                               |
+| セットアップ・更新       | 公式インストーラーと `aidlc config`（`.aidlc-version` を含む） |
+| カスタマイズの保存       | ルール・資料・プラグインの定義                                 |
+| プラグインの導入・無効化 | `aidlc` CLI 経由                                               |
+| Space の切り替え         | 作業中の Space の記録                                          |
+| 廃止した MCP 連携の削除  | 以前の拡張が書き込んだ `.mcp.json` などの管理対象              |
 
 ## ドキュメント
 

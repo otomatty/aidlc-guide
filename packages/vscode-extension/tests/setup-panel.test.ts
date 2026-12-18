@@ -7,8 +7,6 @@ import type { WorkflowsInstallOptions, WorkflowsInstallResult } from "../src/wor
 
 const mocks = vi.hoisted(() => ({
   inspect: vi.fn(),
-  refresh: vi.fn(),
-  register: vi.fn(),
   install: vi.fn<(options: WorkflowsInstallOptions) => Promise<WorkflowsInstallResult>>(),
   prepareCli: vi.fn(),
   updateCli: vi.fn(),
@@ -49,12 +47,6 @@ vi.mock("vscode", () => ({
 vi.mock("../src/setup-state.ts", async (original) => ({
   ...(await original<typeof import("../src/setup-state.ts")>()),
   inspectSetup: mocks.inspect,
-}));
-vi.mock("../src/mcp-register.ts", () => ({
-  refreshDocsRegistration: mocks.refresh,
-  registerMcp: mocks.register,
-  mcpScriptPath: () => "script",
-  docsSkillPath: () => "skill",
 }));
 vi.mock("../src/native-setup.ts", () => ({
   runNativeDoctor: mocks.nativeDoctor,
@@ -108,7 +100,6 @@ const empty: SetupSnapshot = {
   },
   version: null,
   harnesses: [],
-  docsReady: false,
   preference: undefined,
 };
 const healthyReport: NativeDoctorReport = {
@@ -200,7 +191,6 @@ beforeEach(() => {
   mocks.git.mockResolvedValue(true);
   mocks.workspace.workspaceFolders = [{ uri: { fsPath: "workspace" } }];
   mocks.inspect.mockResolvedValue({ ...empty });
-  mocks.refresh.mockResolvedValue({ complete: false, updated: false });
   mocks.install.mockReset().mockImplementation(async (options) => successfulInstall(options));
   mocks.prepareCli
     .mockReset()
@@ -210,7 +200,6 @@ beforeEach(() => {
     .mockResolvedValue({ ok: true, message: "CLI を更新しました。", details: "", nextAction: "" });
   mocks.nativeDoctor.mockResolvedValue(healthyReport);
   mocks.onPath.mockResolvedValue(true);
-  mocks.register.mockResolvedValue({ ok: true });
   panel = makePanel();
   mocks.create.mockReturnValue(panel);
 });
@@ -426,7 +415,6 @@ describe("setup startup and actions", () => {
     mocks.folders.mock.calls[0]?.[0]();
     for (const type of ["install", "register-mcp", "finish"]) await receive({ type });
     expect(mocks.install).not.toHaveBeenCalled();
-    expect(mocks.register).not.toHaveBeenCalled();
     expect(mocks.dashboard).not.toHaveBeenCalled();
     expect(mocks.update).not.toHaveBeenCalled();
     await openSetupPanel(context, "workspace");
@@ -579,25 +567,22 @@ describe("setup startup and actions", () => {
       expect(savedPreference).toMatchObject({ harness: expected, harnesses: expectedSelection });
     },
   );
-  it.each(["refresh", "inspect"] as const)(
-    "does not open stale setup after a delayed %s",
-    async (phase) => {
-      let current = true;
-      let finish: (value: unknown) => void = () => {};
-      mocks[phase].mockReturnValueOnce(
-        new Promise((resolve) => {
-          finish = resolve;
-        }),
-      );
-      const pending = maybePromptSetup(context, "workspace", () => current);
-      await vi.waitFor(() => expect(mocks[phase]).toHaveBeenCalled());
-      current = false;
-      finish(phase === "refresh" ? { updated: true } : empty);
-      expect(await pending).toBe(false);
-      expect(mocks.create).not.toHaveBeenCalled();
-      expect(mocks.show).not.toHaveBeenCalled();
-    },
-  );
+  it("does not open stale setup after a delayed inspect", async () => {
+    let current = true;
+    let finish: (value: unknown) => void = () => {};
+    mocks.inspect.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const pending = maybePromptSetup(context, "workspace", () => current);
+    await vi.waitFor(() => expect(mocks.inspect).toHaveBeenCalled());
+    current = false;
+    finish(empty);
+    expect(await pending).toBe(false);
+    expect(mocks.create).not.toHaveBeenCalled();
+    expect(mocks.show).not.toHaveBeenCalled();
+  });
   it("reports version remediation rather than success for an incompatible existing project", async () => {
     mocks.inspect.mockResolvedValue({
       ...empty,
@@ -730,7 +715,6 @@ describe("setup startup and actions", () => {
     await receive({ type: "register-mcp" });
     await receive({ type: "bun-docs" });
     await receive({ type: "check-update" });
-    expect(mocks.register).not.toHaveBeenCalled();
     expect(mocks.external).not.toHaveBeenCalled();
     expect(mocks.command).not.toHaveBeenCalled();
   });
@@ -756,7 +740,6 @@ describe("setup startup and actions", () => {
     await receive({ type: "unknown" });
     await receive({ type: "install", harnesses: ["cursor"] });
     expect(mocks.install).not.toHaveBeenCalled();
-    expect(mocks.refresh).not.toHaveBeenCalled();
     expect(panel.webview.postMessage).toHaveBeenCalledWith(
       expect.objectContaining({ type: "status", error: true }),
     );
@@ -811,12 +794,11 @@ describe("setup startup and actions", () => {
     await receive({ type: "install" });
     expect(mocks.install).toHaveBeenCalledTimes(2);
   });
-  it("requires actual project setup before completing or registering docs", async () => {
+  it("requires actual project setup before completing", async () => {
     await openSetupPanel(context, "workspace");
     await receive({ type: "finish" });
     await receive({ type: "register-mcp" });
     expect(mocks.update).not.toHaveBeenCalled();
-    expect(mocks.register).not.toHaveBeenCalled();
   });
   it("allows completion without an Intent or optional docs and remembers the choice", async () => {
     mocks.inspect.mockResolvedValue({ ...empty, configured: true, harnesses: ["cursor"] });
@@ -1015,7 +997,6 @@ describe("adding tools in setup", () => {
     expect(panel.webview.html).not.toContain('id="finish"');
     expect(panel.webview.html).not.toContain('id="register-mcp"');
     await receive({ type: "register-mcp" });
-    expect(mocks.register).not.toHaveBeenCalled();
     await receive({ type: "install", harnesses: ["claude", "cursor"] });
     expect(mocks.install).toHaveBeenCalledWith(
       expect.objectContaining({ selected: ["claude", "cursor"] }),

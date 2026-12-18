@@ -9,8 +9,7 @@ import { pinLiveIntent } from "./live-intent.ts";
  * why this belongs to the gate rather than to the CI workflow.
  *
  * It runs inside the worker, ahead of module evaluation, which is what the
- * two consumers need: `api-core/tests/timings.test.ts` reads the variable at
- * module scope, and `mcp-server/tests/server-smoke.test.ts` forwards
- * `process.env` to the Bun child it spawns.
+ * remaining consumer needs: `api-core/tests/timings.test.ts` reads the variable at
+ * module scope.
  */
 await pinLiveIntent(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."));

@@ -9,7 +9,6 @@ import {
 } from "./cli-management.ts";
 import { CODEX_GIT_REQUIRED, isGitRepository } from "./git-prerequisite.ts";
 import { detectHarnesses, type HarnessId } from "./harness-detect.ts";
-import { docsSkillPath, mcpScriptPath, refreshDocsRegistration } from "./mcp-register.ts";
 import { readNativeProjections } from "./native-projection.ts";
 import {
   type NativeInstall,
@@ -30,8 +29,6 @@ export type SetupSnapshot = {
   native: NativeInstall | null;
   version: string | null;
   harnesses: HarnessId[];
-  docsReady: boolean;
-  docsReason?: string;
   runtimeIssue?: string;
   runtimeIssueKind?: RuntimeIssueKind;
   preference: SetupPreference | undefined;
@@ -81,12 +78,6 @@ export async function inspectSetup(
         : runtimeIssueKind === "runtime-missing"
           ? `プロジェクトのバージョン ${projections[0]?.version} に対応する本体を利用できません。本体の導入後、プロジェクトのフォルダで aidlc use ${projections[0]?.version} を実行してください。.aidlc-version がある場合は、その内容がプロジェクトのバージョンと一致することを確認し、aidlc config --pin ${projections[0]?.version} で固定バージョンの登録を修復してください。`
           : undefined;
-  const docs = await refreshDocsRegistration(
-    root,
-    mcpScriptPath(context.extensionPath),
-    docsSkillPath(context.extensionPath),
-    false,
-  );
   return {
     root,
     cli,
@@ -101,15 +92,13 @@ export async function inspectSetup(
     configured: projectPresent && version !== null && runtimeIssue === undefined,
     runtimeIssue,
     ...(runtimeIssueKind ? { runtimeIssueKind } : {}),
-    docsReady: docs.complete,
-    docsReason: docs.reason,
     preference: context.workspaceState.get<SetupPreference>(setupStateKey(root)),
   };
 }
 
 export function needsSetup(snapshot: SetupSnapshot): boolean {
   // Completion belongs to this user/workspace. Later breakage is handled by Updates,
-  // not by reopening onboarding. Docs registration is not shown in setup, so it never opens it.
+  // not by reopening onboarding.
   if (snapshot.preference?.completed) return false;
   return !snapshot.configured;
 }

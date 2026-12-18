@@ -34,8 +34,7 @@
         "packages/core-utils/src/**",
         "packages/reader-core/src/**",
         "packages/shared-types/src/**",
-        "packages/docs-bridge/src/**",
-        "packages/mcp-server/src/**"
+        "packages/docs-bridge/src/**"
       ],
       "rules": {
         "no-restricted-imports": [
@@ -75,7 +74,7 @@
                   "utimesSync",
                   "createWriteStream"
                 ],
-                "message": "reader-core, docs-bridge and mcp-server are read-only (BR-RC-1 / BR-DB-5 / BR-MS-1 / S-RC-1 / S-DB-1 / S-MS-1 / NFR-1). Only readFile/readdir/stat/realpath/open('r') are allowed."
+                "message": "reader-core and docs-bridge are read-only (BR-RC-1 / BR-DB-5 / S-RC-1 / S-DB-1 / NFR-1). Only readFile/readdir/stat/realpath/open('r') are allowed."
               },
               {
                 "name": "node:fs/promises",
@@ -95,7 +94,7 @@
                   "chown",
                   "utimes"
                 ],
-                "message": "reader-core, docs-bridge and mcp-server are read-only (BR-RC-1 / BR-DB-5 / BR-MS-1 / S-RC-1 / S-DB-1 / S-MS-1 / NFR-1). Only readFile/readdir/stat/realpath/open('r') are allowed."
+                "message": "reader-core and docs-bridge are read-only (BR-RC-1 / BR-DB-5 / S-RC-1 / S-DB-1 / NFR-1). Only readFile/readdir/stat/realpath/open('r') are allowed."
               }
             ]
           }
@@ -256,12 +255,12 @@
               {
                 "name": "node:fs",
                 "importNames": ["writeFile", "writeFileSync", "appendFile", "appendFileSync"],
-                "message": "vscode-extension: .mcp.json merge only — route through mcp-register.ts"
+                "message": "vscode-extension: .mcp.json cleanup only — route through mcp-cleanup.ts"
               },
               {
                 "name": "node:fs/promises",
                 "importNames": ["writeFile", "appendFile"],
-                "message": "vscode-extension: .mcp.json merge only — route through mcp-register.ts"
+                "message": "vscode-extension: .mcp.json cleanup only — route through mcp-cleanup.ts"
               }
             ]
           }
@@ -270,7 +269,7 @@
     },
     {
       "files": [
-        "packages/vscode-extension/src/mcp-register.ts",
+        "packages/vscode-extension/src/mcp-cleanup.ts",
         "packages/vscode-extension/src/native-setup.ts",
         "packages/vscode-extension/src/cli-management.ts",
         "packages/vscode-extension/src/native-harness-install.ts",

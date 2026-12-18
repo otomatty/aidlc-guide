@@ -22,8 +22,8 @@ function contains(root: string, target: string): boolean {
 }
 
 /**
- * Primary enforcement of the read boundary (S-RC-2). Callers (mcp-server,
- * dashboard-server) re-check as defence in depth, but this is the one that counts.
+ * Primary enforcement of the read boundary (S-RC-2). Callers (dashboard-server)
+ * re-check as defence in depth, but this is the one that counts.
  *
  * Rejects three vectors, all as `"outside-record"`:
  *  1. `../` traversal,

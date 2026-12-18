@@ -9,7 +9,7 @@ lint は oxlint（`.oxlintrc.json`）、format は oxfmt（`.oxfmtrc.json`）、
 ## パッケージと依存方向
 
 ```text
-shared-types ← core-utils ← reader-core ← api-core ← dashboard-server / vscode-extension / mcp-server
+shared-types ← core-utils ← reader-core ← api-core ← dashboard-server / vscode-extension
                     ↑            ↑            ↑
                 docs-bridge ─────┘       dashboard (wire 越しにのみ接続; reader-core を import しない)
 ```
@@ -36,7 +36,7 @@ shared-types ← core-utils ← reader-core ← api-core ← dashboard-server / 
 - **core-utils** — 読み取り境界プリミティブ（`guardPath` / `withResult` /
   `readBounded`）。**パス封じ込めの実装は `guardPath` ただ1つ** — インラインの
   `path.relative` チェックを新設しない。
-- **reader-core** — 純データ層。React / MCP SDK / HTTP・WS を import しない
+- **reader-core** — 純データ層。React / HTTP・WS を import しない
   （構造テストで強制）。State Version 知識は `parse/` のみ。
 - **docs-bridge** — slug/用語/agent メタデータ → docs の単一オーナー
   （`bridge-map.json` / `agent-map.json` / `parsePersonaMarkdown`）。
@@ -70,7 +70,7 @@ shared-types ← core-utils ← reader-core ← api-core ← dashboard-server / 
   （実装への併置はしない）。`scripts/` だけは例外で `*.test.ts` を実装の隣に
   置く — 対象が1ファイル1目的のスクリプトで、`tests/` を作ると往復が増えるため。
 - **パッケージ README**: 単体で配布・起動されるパッケージ（
-  `mcp-server`、`website` など）だけが個別 README を持つ。それ以外の概観はこのファイルに集約し、
+  `website` など）だけが個別 README を持つ。それ以外の概観はこのファイルに集約し、
   同じ説明を各パッケージへ複製しない。
 - **ライブワークスペース依存のテスト**: このリポジトリ自身の `aidlc/` 記録を読む
   テストは `scripts/live-intent.ts` が選出する記録を使う。CI 側で

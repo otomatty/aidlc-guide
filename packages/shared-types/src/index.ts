@@ -1,6 +1,6 @@
 /**
- * Shared wire contract — reader-core produces these, all three surfaces
- * (mcp-server / dashboard-server / dashboard-ui) consume them.
+ * Shared wire contract — reader-core produces these, the remaining surfaces
+ * (dashboard-server / dashboard-ui) consume them.
  *
  * Source: construction/reader-core/functional-design/domain-entities.md.
  * This file carries the types **plus the dependency-free constants and pure
