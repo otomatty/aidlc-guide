@@ -402,6 +402,13 @@
       "rules": {
         "no-restricted-imports": "off"
       }
+    },
+    {
+      "files": ["claude-plugins/**"],
+      "rules": {
+        // Claude Code mods compile JSX with a global h and their elements take no key.
+        "react/jsx-key": "off"
+      }
     }
   ]
 }

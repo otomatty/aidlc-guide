@@ -1,0 +1,8 @@
+{
+  "name": "aidlc-stage-pane",
+  "version": "0.2.0",
+  "description": "AI-DLC のステージ進行状況をチャット横のパネルに表示する",
+  "types": "./types/index.d.ts",
+  "author": { "name": "otomatty" },
+  "repository": "https://github.com/otomatty/andon-for-aidlc"
+}
