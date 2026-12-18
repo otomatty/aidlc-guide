@@ -2,7 +2,7 @@
   "name": "andon-for-aidlc",
   "displayName": "AI-DLC Guide",
   "description": "aidlc-workflows の進捗と承認待ちをひと目で把握。工程ごとの成果物を開き、日本語のガイドで確認点を調べられます。",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "publisher": "otomatty",
   "license": "MIT",
   "repository": {
