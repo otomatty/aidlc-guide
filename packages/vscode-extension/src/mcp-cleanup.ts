@@ -68,9 +68,11 @@ function prepareRegistrationPath(root: string, target: string): void {
   }
 }
 
-/** True only for the bundle path this extension shipped; development paths are left for manual removal. */
+/** True only for the absolute bundle path this extension shipped; relative and development paths are kept. */
 function generatedScript(script: string): boolean {
-  return BUNDLE_PATH.test(script.replace(/\\/g, "/"));
+  const normalized = script.replace(/\\/g, "/");
+  const absolute = path.posix.isAbsolute(normalized) || path.win32.isAbsolute(normalized);
+  return absolute && BUNDLE_PATH.test(normalized);
 }
 
 /** Match only the generated entry, including cwd and absence of custom options. */

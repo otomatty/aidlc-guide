@@ -286,4 +286,38 @@ describe("retired MCP cleanup", () => {
     expect(await readFile(path.join(root, ".mcp.json"), "utf8")).toBe(beforeClaude);
     expect(await readFile(path.join(root, ".cursor/mcp.json"), "utf8")).toBe(beforeCursor);
   });
+  it("keeps entries with a relative bundle path and removes absolute ones", async () => {
+    const root = await workspace();
+    const cwd = root.replace(/\\/g, "/");
+    const rel = (script: string) => ({ command: "bun", args: ["run", script], cwd });
+    await writeJson(path.join(root, ".mcp.json"), {
+      mcpServers: {
+        andon: rel("./vendor/otomatty.andon-for-aidlc-1.0.1/dist/aidlc-mcp.mjs"),
+        other: { command: "other" },
+      },
+    });
+    await writeJson(path.join(root, ".cursor/mcp.json"), {
+      mcpServers: {
+        andon: rel("vendor/otomatty.andon-for-aidlc-1.0.1/dist/aidlc-mcp.mjs"),
+        keep: { command: "keep" },
+      },
+    });
+    const beforeClaude = await readFile(path.join(root, ".mcp.json"), "utf8");
+    const beforeCursor = await readFile(path.join(root, ".cursor/mcp.json"), "utf8");
+
+    expect(await cleanupRetiredMcp(root)).toEqual({ removed: false });
+    expect(await readFile(path.join(root, ".mcp.json"), "utf8")).toBe(beforeClaude);
+    expect(await readFile(path.join(root, ".cursor/mcp.json"), "utf8")).toBe(beforeCursor);
+
+    for (const script of [
+      "/home/u/.vscode/extensions/otomatty.andon-for-aidlc-1.0.1/dist/aidlc-mcp.mjs",
+      "C:/Users/u/.vscode/extensions/otomatty.andon-for-aidlc-1.0.1/dist/aidlc-mcp.mjs",
+      "C:\\Users\\u\\.vscode\\extensions\\otomatty.andon-for-aidlc-1.0.1\\dist\\aidlc-mcp.mjs",
+    ]) {
+      await writeJson(path.join(root, ".mcp.json"), { mcpServers: { andon: rel(script) } });
+      await writeJson(path.join(root, ".cursor/mcp.json"), { mcpServers: {} });
+      expect(await cleanupRetiredMcp(root), script).toEqual({ removed: true });
+      expect(JSON.parse(await readFile(path.join(root, ".mcp.json"), "utf8")).mcpServers).toEqual({});
+    }
+  });
 });

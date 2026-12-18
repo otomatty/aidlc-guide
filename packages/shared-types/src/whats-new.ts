@@ -16,7 +16,7 @@ export const WHATS_NEW: readonly WhatsNewEntry[] = [
     id: "retire-mcp-server",
     date: "2026-12-18",
     title: "MCP 連携を廃止しました",
-    body: "コマンド「AI-DLC Guide: Register MCP」と文書参照 Skill の登録を廃止しました。信頼済みのフォルダーでは、拡張が登録した未編集の設定と Skill を起動時に自動で削除します。手で書いた設定や編集した Skill は残るので、`.mcp.json` と `.cursor/mcp.json` の andon と andon-docs の Skill を手で削除できます。",
+    body: "コマンド「AI-DLC Guide: Register MCP」と文書参照 Skill を廃止しました。信頼済みのフォルダーでは、拡張が登録した未編集の設定と Skill を起動時に自動で削除します。残っていた andon と andon-docs は、内容を確認して不要なものだけ削除してください。",
   },
   {
     id: "readable-link-labels",
