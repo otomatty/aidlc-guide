@@ -6226,8 +6226,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "0a2237cdcfa0d16ef501d9acca9f0026309ef348bea7393a64e8d1e3609565cc"
+            "version": "1.4.5",
+            "sha256": "e2984124f1514e1e6bbda20adedbf07a02c443c6a5828853a15c7c7abf78e19f"
           },
           "code": 0,
           "stdout": {
@@ -6254,8 +6254,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "0a2237cdcfa0d16ef501d9acca9f0026309ef348bea7393a64e8d1e3609565cc"
+            "version": "1.4.5",
+            "sha256": "e2984124f1514e1e6bbda20adedbf07a02c443c6a5828853a15c7c7abf78e19f"
           },
           "code": 0,
           "stdout": {
@@ -6282,8 +6282,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "0a2237cdcfa0d16ef501d9acca9f0026309ef348bea7393a64e8d1e3609565cc"
+            "version": "1.4.5",
+            "sha256": "e2984124f1514e1e6bbda20adedbf07a02c443c6a5828853a15c7c7abf78e19f"
           },
           "code": 1,
           "stdout": {
@@ -6310,8 +6310,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "0a2237cdcfa0d16ef501d9acca9f0026309ef348bea7393a64e8d1e3609565cc"
+            "version": "1.4.5",
+            "sha256": "e2984124f1514e1e6bbda20adedbf07a02c443c6a5828853a15c7c7abf78e19f"
           },
           "code": 0,
           "stdout": {
@@ -6338,8 +6338,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "0a2237cdcfa0d16ef501d9acca9f0026309ef348bea7393a64e8d1e3609565cc"
+            "version": "1.4.5",
+            "sha256": "e2984124f1514e1e6bbda20adedbf07a02c443c6a5828853a15c7c7abf78e19f"
           },
           "code": 0,
           "stdout": {
@@ -6366,8 +6366,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".kiro/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "0a2237cdcfa0d16ef501d9acca9f0026309ef348bea7393a64e8d1e3609565cc"
+            "version": "1.4.5",
+            "sha256": "e2984124f1514e1e6bbda20adedbf07a02c443c6a5828853a15c7c7abf78e19f"
           },
           "code": 0,
           "stdout": {
@@ -6478,8 +6478,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "10702245766b225e70bbf6235fd6b47214fd94b4760d00ffaed8ab0df57ac235"
+            "version": "1.4.5",
+            "sha256": "f05d28a3862f4b84395c7fa32480b835dd47482e80b7e7a49a115227f0c06083"
           },
           "code": 0,
           "stdout": {
@@ -6506,8 +6506,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "10702245766b225e70bbf6235fd6b47214fd94b4760d00ffaed8ab0df57ac235"
+            "version": "1.4.5",
+            "sha256": "f05d28a3862f4b84395c7fa32480b835dd47482e80b7e7a49a115227f0c06083"
           },
           "code": 0,
           "stdout": {
@@ -6534,8 +6534,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "10702245766b225e70bbf6235fd6b47214fd94b4760d00ffaed8ab0df57ac235"
+            "version": "1.4.5",
+            "sha256": "f05d28a3862f4b84395c7fa32480b835dd47482e80b7e7a49a115227f0c06083"
           },
           "code": 1,
           "stdout": {
@@ -6562,8 +6562,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "10702245766b225e70bbf6235fd6b47214fd94b4760d00ffaed8ab0df57ac235"
+            "version": "1.4.5",
+            "sha256": "f05d28a3862f4b84395c7fa32480b835dd47482e80b7e7a49a115227f0c06083"
           },
           "code": 0,
           "stdout": {
@@ -6590,8 +6590,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "10702245766b225e70bbf6235fd6b47214fd94b4760d00ffaed8ab0df57ac235"
+            "version": "1.4.5",
+            "sha256": "f05d28a3862f4b84395c7fa32480b835dd47482e80b7e7a49a115227f0c06083"
           },
           "code": 0,
           "stdout": {
@@ -6618,8 +6618,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".kiro/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "10702245766b225e70bbf6235fd6b47214fd94b4760d00ffaed8ab0df57ac235"
+            "version": "1.4.5",
+            "sha256": "f05d28a3862f4b84395c7fa32480b835dd47482e80b7e7a49a115227f0c06083"
           },
           "code": 0,
           "stdout": {
@@ -6730,8 +6730,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "cb1d8e6564e655e49d30cead359750a1cbbd12f42651caa4b62244d7bd93c244"
+            "version": "1.4.5",
+            "sha256": "e06ad0864463c68892ae71a2a64af7eae1585cac5dd9b80bc042f45605587cb1"
           },
           "code": 0,
           "stdout": {
@@ -6758,8 +6758,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "cb1d8e6564e655e49d30cead359750a1cbbd12f42651caa4b62244d7bd93c244"
+            "version": "1.4.5",
+            "sha256": "e06ad0864463c68892ae71a2a64af7eae1585cac5dd9b80bc042f45605587cb1"
           },
           "code": 0,
           "stdout": {
@@ -6786,8 +6786,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "cb1d8e6564e655e49d30cead359750a1cbbd12f42651caa4b62244d7bd93c244"
+            "version": "1.4.5",
+            "sha256": "e06ad0864463c68892ae71a2a64af7eae1585cac5dd9b80bc042f45605587cb1"
           },
           "code": 1,
           "stdout": {
@@ -6814,8 +6814,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "cb1d8e6564e655e49d30cead359750a1cbbd12f42651caa4b62244d7bd93c244"
+            "version": "1.4.5",
+            "sha256": "e06ad0864463c68892ae71a2a64af7eae1585cac5dd9b80bc042f45605587cb1"
           },
           "code": 0,
           "stdout": {
@@ -6842,8 +6842,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".claude/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "cb1d8e6564e655e49d30cead359750a1cbbd12f42651caa4b62244d7bd93c244"
+            "version": "1.4.5",
+            "sha256": "e06ad0864463c68892ae71a2a64af7eae1585cac5dd9b80bc042f45605587cb1"
           },
           "code": 0,
           "stdout": {
@@ -6870,8 +6870,8 @@
           "generatorVersion": 1,
           "command": ["bun", ".kiro/tools/aidlc.ts", "doctor", "--verbose", "--no-color"],
           "runtime": {
-            "version": "1.4.4",
-            "sha256": "cb1d8e6564e655e49d30cead359750a1cbbd12f42651caa4b62244d7bd93c244"
+            "version": "1.4.5",
+            "sha256": "e06ad0864463c68892ae71a2a64af7eae1585cac5dd9b80bc042f45605587cb1"
           },
           "code": 0,
           "stdout": {

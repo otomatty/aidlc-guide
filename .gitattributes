@@ -14,6 +14,7 @@ aidlc/spaces/*/intents/** linguist-generated gitlab-generated
 *.jpeg binary
 *.gif binary
 *.webp binary
+*.avif binary
 *.ico binary
 *.woff binary
 *.woff2 binary

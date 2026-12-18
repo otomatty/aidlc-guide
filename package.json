@@ -2,7 +2,7 @@
   "name": "andon-for-aidlc",
   "private": true,
   "type": "module",
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.4.5",
   "workspaces": [
     "packages/*"
   ],
@@ -18,7 +18,7 @@
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p packages/dashboard && tsc --noEmit -p packages/vscode-extension",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p packages/dashboard && tsc --noEmit -p packages/vscode-extension && tsc --noEmit -p packages/website",
     "check:docs-index": "bun scripts/build-docs-index.ts --check",
     "build:plugins-catalog": "bun scripts/build-bundled-plugins.ts",
     "check:plugins-catalog": "bun scripts/build-bundled-plugins.ts --check",
@@ -33,7 +33,11 @@
     "stamp:workflows-pin": "bun scripts/stamp-workflows-pin.ts",
     "build:artifact-map": "bun scripts/build-artifact-map.ts",
     "build:extension": "bun run build:dashboard:webview && bun run build:official-docs-media && bun run --cwd packages/vscode-extension build && bun scripts/build-bundled-plugins.ts --check --out packages/vscode-extension/dist/plugins",
-    "package:extension": "bun run build:extension && bun run --cwd packages/vscode-extension package"
+    "package:extension": "bun run build:extension && bun run --cwd packages/vscode-extension package",
+    "dev:website": "bun run --cwd packages/website dev",
+    "build:website": "bun run --cwd packages/website build",
+    "start:website": "bun run --cwd packages/website start",
+    "standalone:website": "bun run --cwd packages/website standalone"
   },
   "devDependencies": {
     "@shadcn/lint": "^0.2.3",
