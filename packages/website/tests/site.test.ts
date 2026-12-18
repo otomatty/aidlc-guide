@@ -119,6 +119,20 @@ describe("Honoの静的配信", () => {
   afterAll(() => {
     server?.kill();
   });
+  it("Workers は dist のみを配信し、Hono と同じヘッダーをすべてのアセットに付ける", async () => {
+    const config = JSON.parse(read("wrangler.json"));
+    expect(config.assets.directory).toBe("./dist");
+    expect(config).not.toHaveProperty("main");
+    const [pattern, ...directives] = read("dist/_headers").trim().split("\n");
+    expect(pattern).toBe("/*");
+    const response = await request("/");
+    for (const key of ["Content-Security-Policy", "X-Content-Type-Options", "Referrer-Policy"]) {
+      const value = response.headers.get(key);
+      expect(value).toBeTruthy();
+      expect(directives).toContain(`  ${key}: ${value}`);
+    }
+  });
+
   it("トップと静的ページを同じ内容で返す", async () => {
     const res = await request("/");
     expect(res.status).toBe(200);
@@ -148,6 +162,8 @@ describe("Honoの静的配信", () => {
   it("配信範囲外のファイル・不明なURL・POSTを拒否する", async () => {
     for (const p of [
       "/package.json",
+      "/wrangler.json",
+      "/.dev.vars",
       "/src/server.ts",
       "/missing.html",
       "/.aidlc-version",

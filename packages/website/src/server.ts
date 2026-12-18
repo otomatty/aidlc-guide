@@ -1,16 +1,12 @@
 import { Hono } from "hono";
 import { serveStatic } from "@hono/bun";
 import { resolve } from "node:path";
+import { siteHeaders } from "./headers";
 
 const app = new Hono();
 app.use("*", async (c, next) => {
   await next();
-  c.header("X-Content-Type-Options", "nosniff");
-  c.header("Referrer-Policy", "no-referrer");
-  c.header(
-    "Content-Security-Policy",
-    "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
-  );
+  for (const [key, value] of Object.entries(siteHeaders)) c.header(key, value);
 });
 app.use("*", serveStatic({ root: resolve(import.meta.dir, "../dist") }));
 app.notFound((c) => c.text("ページが見つかりません。", 404));

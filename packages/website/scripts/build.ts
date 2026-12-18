@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { cp, rm, mkdir } from "node:fs/promises";
 import { documentHTML } from "../src/document";
+import { siteHeaders } from "../src/headers";
 
 const dir = new URL("../dist/", import.meta.url);
 const root = new URL("../", import.meta.url);
@@ -18,12 +19,17 @@ const [sprite, js, css] = await Promise.all([
   asset("src/style.css").text(),
 ]);
 const doc = documentHTML(sprite);
+const headers = [
+  "/*",
+  ...Object.entries(siteHeaders).map(([key, value]) => `  ${key}: ${value}`),
+  "",
+].join("\n");
 await rm(dir, { recursive: true, force: true });
 await mkdir(dir, { recursive: true });
 await cp(new URL("public/", root), dir, { recursive: true });
 await Promise.all(
-  Object.entries({ "index.html": doc, "guide.js": js, "style.css": css }).map(([k, v]) =>
-    Bun.write(new URL(k, dir), v),
+  Object.entries({ "index.html": doc, "guide.js": js, "style.css": css, _headers: headers }).map(
+    ([k, v]) => Bun.write(new URL(k, dir), v),
   ),
 );
 console.log(`Built ${doc.match(/data-id=/g)?.length} pages in dist/`);
