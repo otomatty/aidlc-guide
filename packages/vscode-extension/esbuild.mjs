@@ -6,10 +6,9 @@ import { extensionBuildOptions } from "./esbuild-options.mjs";
 const watch = process.argv.includes("--watch");
 
 // Installed VSIXs have no sibling workspace packages or node_modules.
-// Ship runnable MCP/CLI bundles beside extension.js.
+// Ship the runnable docs CLI bundle beside extension.js.
 const tools = await esbuild.build({
   entryPoints: {
-    "aidlc-mcp": "../mcp-server/src/index.ts",
     "aidlc-docs": "../official-docs/src/cli.ts",
   },
   bundle: true,

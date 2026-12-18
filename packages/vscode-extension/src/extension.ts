@@ -5,15 +5,9 @@ import { openDashboardPanel } from "./dashboard-panel.ts";
 import { setBundledPluginStore } from "./native-plugin-inputs.ts";
 import { setAdminInstallConfirm } from "./native-setup.ts";
 import { closeAllSessions, disposeAllSessions } from "./guide-session.ts";
-import {
-  docsSkillPath,
-  mcpScriptPath,
-  refreshDocsRegistration,
-  registerMcp,
-} from "./mcp-register.ts";
+import { cleanupRetiredMcp } from "./mcp-cleanup.ts";
 import { extensionVersion, startOnboarding, updateNotice, WHATS_NEW_ACTION } from "./onboarding.ts";
 import { maybePromptSetup, openSetupPanel } from "./setup-panel.ts";
-import { type SetupPreference, setupStateKey } from "./setup-preference.ts";
 import { inspectSetup, needsSetup } from "./setup-state.ts";
 import { createStatusBar, startStatusBarRefresh } from "./status-bar.ts";
 import {
@@ -104,33 +98,6 @@ export async function activate(context: ExtensionContext): Promise<void> {
       void openSetupPanel(context, ws);
     }),
 
-    commands.registerCommand("andon.registerMcp", async () => {
-      const ws = primaryRoot();
-      if (ws === undefined) return offerOpenFolder();
-      if (!workspace.isTrusted) {
-        void window.showErrorMessage("ワークスペースを信頼してから登録してください。");
-        return;
-      }
-      const result = await registerMcp(
-        ws,
-        mcpScriptPath(context.extensionPath),
-        docsSkillPath(context.extensionPath),
-      );
-      if (result.ok) {
-        const preference = context.workspaceState.get<SetupPreference>(setupStateKey(ws));
-        if (preference)
-          await context.workspaceState.update(setupStateKey(ws), {
-            ...preference,
-            docsSkipped: false,
-          });
-        void window.showInformationMessage(
-          "MCP と Claude Code / Cursor の文書参照 Skill を登録しました。AI セッションを再起動すると、AI-DLC の質問で文書を参照します。",
-        );
-      } else {
-        void window.showErrorMessage(`MCP 登録失敗: ${result.reason}`);
-      }
-    }),
-
     commands.registerCommand(UPDATE_WORKFLOWS_COMMAND, (requestedRoot?: unknown) => {
       const ws = requestedRoot === undefined ? primaryRoot() : requestedRoot;
       if (ws === undefined) return offerOpenFolder();
@@ -176,17 +143,18 @@ export async function activate(context: ExtensionContext): Promise<void> {
     }
     const isCurrent = () => currentGeneration === generation && root === primaryRoot();
     if (!workspace.isTrusted) return;
-    // Extension upgrades move the bundled MCP script; repair managed registrations
-    // independently of opening setup, including when setup is still incomplete.
-    const registration = await refreshDocsRegistration(
-      root,
-      mcpScriptPath(context.extensionPath),
-      docsSkillPath(context.extensionPath),
-    );
+    // Retired MCP registrations are removed once per trusted workspace activation.
+    // Cleanup failures must not stop the rest of startup.
+    let removed = false;
+    try {
+      removed = (await cleanupRetiredMcp(root)).removed;
+    } catch {
+      removed = false;
+    }
     if (!isCurrent() || !workspace.isTrusted) return;
-    if (registration.updated)
+    if (removed)
       void window.showInformationMessage(
-        "AI-DLC Guide: 登録済みの文書参照連携を更新しました。AI セッションを再起動してください。",
+        "AI-DLC Guide: 廃止した MCP 連携の設定を削除しました。AI セッションを再起動してください。",
       );
     const setup = await inspectSetup(context, root);
     if (isCurrent() && !needsSetup(setup) && workspace.isTrusted)

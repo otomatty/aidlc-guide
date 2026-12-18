@@ -48,7 +48,6 @@ const empty: SetupSnapshot = {
   native: null,
   version: null,
   harnesses: [],
-  docsReady: false,
   preference: undefined,
   cli: missingCli,
 };

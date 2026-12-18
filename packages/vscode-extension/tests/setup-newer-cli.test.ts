@@ -63,11 +63,6 @@ vi.mock("../src/native-harness-install.ts", async (original) => ({
   ...(await original<typeof import("../src/native-harness-install.ts")>()),
   configureNativeHarness: mocks.configure,
 }));
-vi.mock("../src/mcp-register.ts", () => ({
-  refreshDocsRegistration: async () => ({ complete: false, updated: false }),
-  docsSkillPath: () => "docs-skill",
-  mcpScriptPath: () => "mcp-script",
-}));
 vi.mock("../src/dashboard-panel.ts", () => ({ openDashboardPanel: mocks.dashboard }));
 
 import {

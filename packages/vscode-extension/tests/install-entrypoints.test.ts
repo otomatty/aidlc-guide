@@ -48,11 +48,8 @@ vi.mock("../src/guide-session.ts", () => ({
   disposeAllSessions: vi.fn(),
   closeAllSessions: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock("../src/mcp-register.ts", () => ({
-  docsSkillPath: vi.fn(),
-  mcpScriptPath: vi.fn(),
-  registerMcp: vi.fn(),
-  refreshDocsRegistration: vi.fn(),
+vi.mock("../src/mcp-cleanup.ts", () => ({
+  cleanupRetiredMcp: vi.fn(async () => ({ removed: false })),
 }));
 vi.mock("../src/native-setup.ts", async (original) => {
   const native = await original<typeof import("../src/native-setup.ts")>();
@@ -204,7 +201,6 @@ describe.each(["dashboard", "command palette"])(
           native: null,
           version: installed ? WORKFLOWS_TARGET_VERSION : null,
           harnesses: installed ? ["claude"] : [],
-          docsReady: false,
           preference: undefined,
           cli: {
             machineVersion: null,

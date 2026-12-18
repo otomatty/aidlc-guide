@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   register: vi.fn(),
   setup: vi.fn(),
   inspect: vi.fn(),
-  docsRefresh: vi.fn(),
+  cleanup: vi.fn(),
   updatePrompt: vi.fn(),
   refresh: vi.fn(),
   status: vi.fn(),
@@ -42,11 +42,8 @@ vi.mock("../src/guide-session.ts", () => ({
   disposeAllSessions: vi.fn(),
   closeAllSessions: mocks.closeSessions,
 }));
-vi.mock("../src/mcp-register.ts", () => ({
-  docsSkillPath: (root: string) => `${root}/docs-skill`,
-  mcpScriptPath: (root: string) => `${root}/dist/aidlc-mcp.mjs`,
-  refreshDocsRegistration: mocks.docsRefresh,
-  registerMcp: vi.fn(),
+vi.mock("../src/mcp-cleanup.ts", () => ({
+  cleanupRetiredMcp: mocks.cleanup,
 }));
 vi.mock("../src/setup-panel.ts", () => ({
   maybePromptSetup: mocks.setup,
@@ -75,7 +72,7 @@ beforeEach(() => {
   mocks.workspace.isTrusted = true;
   mocks.setup.mockResolvedValue(true);
   mocks.inspect.mockResolvedValue({ incomplete: true });
-  mocks.docsRefresh.mockResolvedValue({ complete: true, updated: false });
+  mocks.cleanup.mockResolvedValue({ removed: false });
   mocks.refresh.mockReturnValue({ dispose: vi.fn() });
   mocks.closeSessions.mockResolvedValue(undefined);
   mocks.startOnboarding.mockResolvedValue({
@@ -107,7 +104,7 @@ describe("deactivation", () => {
   );
 });
 describe("first-run activation", () => {
-  it.each(["andon.open", "andon.setup", "andon.registerMcp", "andon.updateWorkflows"])(
+  it.each(["andon.open", "andon.setup", "andon.updateWorkflows"])(
     "offers to open a folder for %s in an empty window",
     async (command) => {
       mocks.info.mockResolvedValueOnce("フォルダーを開く");
@@ -155,7 +152,7 @@ describe("first-run activation", () => {
     mocks.workspace.workspaceFolders = [{ uri: { fsPath: "new-project" } }];
     mocks.workspace.isTrusted = false;
     await activate({ subscriptions: [] } as unknown as ExtensionContext);
-    expect(mocks.docsRefresh).not.toHaveBeenCalled();
+    expect(mocks.cleanup).not.toHaveBeenCalled();
     expect(mocks.info).not.toHaveBeenCalled();
     mocks.workspace.isTrusted = true;
     mocks.trust.mock.calls[0]?.[0]();
@@ -164,44 +161,40 @@ describe("first-run activation", () => {
     expect(openSetupPanel).not.toHaveBeenCalled();
     expect(openDashboardPanel).not.toHaveBeenCalled();
     expect(mocks.refresh).toHaveBeenCalled();
-    expect(mocks.docsRefresh).toHaveBeenCalledTimes(1);
+    expect(mocks.cleanup).toHaveBeenCalledTimes(1);
     expect(mocks.updatePrompt).not.toHaveBeenCalled();
     expect(mocks.info).not.toHaveBeenCalled();
   });
   it.each([true, false])(
-    "refreshes managed docs before inspecting setup without opening a panel: incomplete=%s",
+    "cleans retired MCP registrations before inspecting setup without opening a panel: incomplete=%s",
     async (incomplete) => {
       const { openSetupPanel } = await import("../src/setup-panel.ts");
       const { openDashboardPanel } = await import("../src/dashboard-panel.ts");
       mocks.workspace.workspaceFolders = [{ uri: { fsPath: "project" } }];
-      mocks.docsRefresh.mockResolvedValue({ complete: true, updated: true });
+      mocks.cleanup.mockResolvedValue({ removed: true });
       mocks.inspect.mockResolvedValue({ incomplete });
       await activate({
         subscriptions: [],
         extensionPath: "extension-v2",
       } as unknown as ExtensionContext);
       await vi.waitFor(() => expect(mocks.inspect).toHaveBeenCalled());
-      expect(mocks.docsRefresh).toHaveBeenCalledWith(
-        "project",
-        "extension-v2/dist/aidlc-mcp.mjs",
-        "extension-v2/docs-skill",
-      );
-      expect(mocks.docsRefresh.mock.invocationCallOrder[0]).toBeLessThan(
+      expect(mocks.cleanup).toHaveBeenCalledWith("project");
+      expect(mocks.cleanup.mock.invocationCallOrder[0]).toBeLessThan(
         Number(mocks.inspect.mock.invocationCallOrder[0]),
       );
       expect(mocks.setup).not.toHaveBeenCalled();
       expect(openSetupPanel).not.toHaveBeenCalled();
       expect(openDashboardPanel).not.toHaveBeenCalled();
       expect(mocks.info).toHaveBeenCalledExactlyOnceWith(
-        "AI-DLC Guide: 登録済みの文書参照連携を更新しました。AI セッションを再起動してください。",
+        "AI-DLC Guide: 廃止した MCP 連携の設定を削除しました。AI セッションを再起動してください。",
       );
     },
   );
-  it("stops startup after a pending docs refresh when the folder is removed", async () => {
+  it("stops startup after a pending MCP cleanup when the folder is removed", async () => {
     let finish = () => {};
-    mocks.docsRefresh.mockReturnValueOnce(
-      new Promise<{ complete: boolean; updated: boolean }>((resolve) => {
-        finish = () => resolve({ complete: true, updated: true });
+    mocks.cleanup.mockReturnValueOnce(
+      new Promise<{ removed: boolean }>((resolve) => {
+        finish = () => resolve({ removed: true });
       }),
     );
     mocks.workspace.workspaceFolders = [{ uri: { fsPath: "project" } }];
@@ -215,16 +208,21 @@ describe("first-run activation", () => {
     expect(mocks.setup).not.toHaveBeenCalled();
     expect(mocks.info).not.toHaveBeenCalled();
   });
-  it.each([true, false])(
-    "does not notify when docs were not changed: complete=%s",
-    async (complete) => {
-      mocks.workspace.workspaceFolders = [{ uri: { fsPath: "project" } }];
-      mocks.docsRefresh.mockResolvedValue({ complete, updated: false });
-      await activate({ subscriptions: [] } as unknown as ExtensionContext);
-      await vi.waitFor(() => expect(mocks.inspect).toHaveBeenCalled());
-      expect(mocks.info).not.toHaveBeenCalled();
-    },
-  );
+  it("does not notify when retired MCP registrations were not removed", async () => {
+    mocks.workspace.workspaceFolders = [{ uri: { fsPath: "project" } }];
+    mocks.cleanup.mockResolvedValue({ removed: false });
+    await activate({ subscriptions: [] } as unknown as ExtensionContext);
+    await vi.waitFor(() => expect(mocks.inspect).toHaveBeenCalled());
+    expect(mocks.info).not.toHaveBeenCalled();
+  });
+  it("keeps activating when retired MCP cleanup fails", async () => {
+    mocks.workspace.workspaceFolders = [{ uri: { fsPath: "project" } }];
+    mocks.cleanup.mockRejectedValue(new Error("cleanup failed"));
+    await activate({ subscriptions: [] } as unknown as ExtensionContext);
+    await vi.waitFor(() => expect(mocks.inspect).toHaveBeenCalled());
+    expect(mocks.error).not.toHaveBeenCalled();
+    expect(mocks.info).not.toHaveBeenCalled();
+  });
   it.each([true, false])(
     "opens setup or dashboard only on the Open command: incomplete=%s",
     async (incomplete) => {

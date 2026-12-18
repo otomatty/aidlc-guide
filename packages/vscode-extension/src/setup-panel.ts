@@ -20,7 +20,6 @@ import {
 import type { NativeDoctorReport } from "./doctor-output.ts";
 import { CODEX_GIT_REQUIRED, isGitRepository } from "./git-prerequisite.ts";
 import { HARNESS_LABELS, type HarnessId } from "./harness-detect.ts";
-import { docsSkillPath, mcpScriptPath, refreshDocsRegistration } from "./mcp-register.ts";
 import {
   INSTALL_GUIDE_URL,
   runNativeDoctor,
@@ -410,7 +409,7 @@ export async function openSetupPanel(context: ExtensionContext, root: string): P
         if (
           !(await savePreference({
             completed: true,
-            docsSkipped: !state.docsReady,
+            docsSkipped: true,
             harness: selected[0] ?? state.harnesses[0] ?? "claude",
             harnesses: selected,
           }))
@@ -474,18 +473,6 @@ export async function maybePromptSetup(
   try {
     if (!isCurrent()) return false;
     if (context.workspaceState.get<SetupPreference>(setupStateKey(root))?.completed) return false;
-    if (workspace.isTrusted) {
-      const registration = await refreshDocsRegistration(
-        root,
-        mcpScriptPath(context.extensionPath),
-        docsSkillPath(context.extensionPath),
-      );
-      if (!isCurrent()) return false;
-      if (registration.updated)
-        void window.showInformationMessage(
-          "AI-DLC Guide: 登録済みの文書参照連携を更新しました。AI セッションを再起動してください。",
-        );
-    }
     const state = await inspectSetup(context, root);
     if (!isCurrent() || !needsSetup(state)) return false;
     await openSetupPanel(context, root);

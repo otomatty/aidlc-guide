@@ -113,10 +113,6 @@ export default defineConfig({
         "packages/dashboard-server/src/server.ts",
         "packages/dashboard-server/src/cli.ts",
         "packages/dashboard-server/src/index.ts",
-        //  - mcp-server index: a bin whose module body connects the stdio
-        //    transport, so it cannot be imported here either. Covered by
-        //    server-smoke.test.ts driving a spawned Bun child over real stdio.
-        "packages/mcp-server/src/index.ts",
         //  - dashboard main.tsx: the browser entry point. It calls createRoot
         //    against a real document at module load, so importing it here would
         //    mount the app rather than test it; the bootstrap ordering it exists

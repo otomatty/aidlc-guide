@@ -52,11 +52,6 @@ export async function copyOfficialDocsMedia(root: string): Promise<string> {
     join(bundle, GUIDE_VERSION_REL),
     `${JSON.stringify({ version: metadata.version })}\n`,
   );
-  cpSync(
-    join(root, "packages/mcp-server/skills/andon-docs"),
-    join(root, "packages/vscode-extension/media/andon-docs"),
-    { recursive: true },
-  );
 
   if (missing.length > 0) {
     // Fail the build rather than ship a VSIX whose nav is silently short a book.

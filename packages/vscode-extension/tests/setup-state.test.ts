@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionContext } from "vscode";
 
 const mocks = vi.hoisted(() => ({
-  docs: vi.fn(),
   native: vi.fn(),
   versioned: vi.fn(),
   git: vi.fn(),
@@ -15,11 +14,6 @@ vi.mock("vscode", () => ({ workspace: mocks.workspace }));
 vi.mock("../src/git-prerequisite.ts", async (original) => ({
   ...(await original<typeof import("../src/git-prerequisite.ts")>()),
   isGitRepository: mocks.git,
-}));
-vi.mock("../src/mcp-register.ts", () => ({
-  refreshDocsRegistration: mocks.docs,
-  mcpScriptPath: () => "script",
-  docsSkillPath: () => "skill",
 }));
 vi.mock("../src/native-setup.ts", async (original) => ({
   ...(await original<typeof import("../src/native-setup.ts")>()),
@@ -46,7 +40,6 @@ beforeEach(() => {
   mocks.workspace.isTrusted = true;
   mocks.git.mockClear();
   mocks.git.mockResolvedValue(true);
-  mocks.docs.mockResolvedValue({ complete: false });
   mocks.native.mockReturnValue(null);
   mocks.versioned.mockReturnValue(null);
 });
@@ -130,7 +123,7 @@ describe("first-run setup state", () => {
       expect(readWorkspaceAidlcVersion(root).version).toBe("2.8.0");
     },
   );
-  it("keeps setup complete when previously enabled docs are removed", async () => {
+  it("keeps setup complete when a previous preference recorded skipped docs", async () => {
     get.mockReturnValue({ completed: true, docsSkipped: false, harness: "codex" });
     expect(needsSetup(await inspectSetup(context, await fixture(false)))).toBe(false);
   });
@@ -178,11 +171,7 @@ describe("first-run setup state", () => {
     expect(needsSetup(state)).toBe(false);
     expect(get).toHaveBeenCalledWith(setupStateKey(root));
   });
-  it("recognizes a previous complete registration without forcing another first run", async () => {
-    mocks.docs.mockResolvedValue({ complete: true });
-    expect(needsSetup(await inspectSetup(context, await fixture(false)))).toBe(false);
-  });
-  it("opens a configured folder without docs registration and reads native metadata only", async () => {
+  it("opens a configured folder and reads native metadata only", async () => {
     const root = await fixture(true);
     mocks.native.mockReturnValue({
       executable: "/user/aidlc",
@@ -191,7 +180,6 @@ describe("first-run setup state", () => {
     });
     const state = await inspectSetup(context, root);
     expect(state.configured).toBe(true);
-    expect(state.docsReady).toBe(false);
     expect(needsSetup(state)).toBe(false);
     expect(detectHarnesses(root).harnesses.map((h) => h.id)).toContain("codex");
     expect(readWorkspaceAidlcVersion(root).version).toBe("2.8.1");
@@ -277,7 +265,6 @@ describe("setup phase", () => {
     native: null,
     version: null,
     harnesses: [],
-    docsReady: false,
     preference: undefined,
     cli,
   };
