@@ -167,4 +167,125 @@ describe("retired MCP cleanup", () => {
     await expect(cleanupRetiredMcp(root)).resolves.toEqual({ removed: false });
     expect(await readFile(path.join(root, ".mcp.json"), "utf8")).toBe("{broken");
   });
+
+  it("removes a generated entry when the following comma starts the next line", async () => {
+    const root = await workspace();
+    const generated = generatedAndon(root);
+    const raw = `{
+  "mcpServers": {
+    "andon": ${JSON.stringify(generated)}
+    , "other": { "command": "other" }
+  }
+}
+`;
+    await writeFile(path.join(root, ".mcp.json"), raw);
+
+    expect(await cleanupRetiredMcp(root)).toEqual({ removed: true });
+
+    const next = await readFile(path.join(root, ".mcp.json"), "utf8");
+    expect(JSON.parse(next)).toEqual({
+      mcpServers: { other: { command: "other" } },
+    });
+    expect(next).toContain('"other": { "command": "other" }');
+    expect(next).not.toContain('"andon"');
+  });
+
+  it("leaves the file unchanged when andon or mcpServers is duplicated", async () => {
+    const root = await workspace();
+    const generated = generatedAndon(root);
+    const handwritten = {
+      command: "bun",
+      args: ["run", "packages/custom/server.ts"],
+      cwd: root.replace(/\\/g, "/"),
+    };
+    const duplicateAndon = `{
+  "mcpServers": {
+    "andon": ${JSON.stringify(handwritten)},
+    "andon": ${JSON.stringify(generated)},
+    "other": { "command": "other" }
+  }
+}
+`;
+    const duplicateServers = `{
+  "mcpServers": { "andon": ${JSON.stringify(generated)} },
+  "mcpServers": { "keep": { "command": "keep" } }
+}
+`;
+    await writeFile(path.join(root, ".mcp.json"), duplicateAndon);
+    await mkdir(path.join(root, ".cursor"), { recursive: true });
+    await writeFile(path.join(root, ".cursor/mcp.json"), duplicateServers);
+
+    expect(await cleanupRetiredMcp(root)).toEqual({ removed: false });
+    expect(await readFile(path.join(root, ".mcp.json"), "utf8")).toBe(duplicateAndon);
+    expect(await readFile(path.join(root, ".cursor/mcp.json"), "utf8")).toBe(duplicateServers);
+  });
+
+  it("still removes a unique generated andon entry", async () => {
+    const root = await workspace();
+    await writeJson(path.join(root, ".mcp.json"), {
+      mcpServers: { andon: generatedAndon(root), other: { command: "other" } },
+    });
+
+    expect(await cleanupRetiredMcp(root)).toEqual({ removed: true });
+    expect(JSON.parse(await readFile(path.join(root, ".mcp.json"), "utf8"))).toEqual({
+      mcpServers: { other: { command: "other" } },
+    });
+  });
+
+  it("removes generated entries that point at the development MCP source", async () => {
+    const root = await workspace();
+    const cwd = root.replace(/\\/g, "/");
+    const cursorDev = {
+      command: "bun",
+      args: ["run", "c:/Users/x/.cursor/extensions/mcp-server/src/index.ts"],
+      cwd,
+    };
+    const repoDev = {
+      command: "bun",
+      args: ["run", "/repo/packages/mcp-server/src/index.ts"],
+      cwd,
+    };
+    await writeJson(path.join(root, ".mcp.json"), {
+      mcpServers: { andon: cursorDev, other: { command: "other" } },
+    });
+    await writeJson(path.join(root, ".cursor/mcp.json"), {
+      mcpServers: { andon: repoDev, keep: { command: "keep" } },
+    });
+
+    expect(await cleanupRetiredMcp(root)).toEqual({ removed: true });
+    expect(JSON.parse(await readFile(path.join(root, ".mcp.json"), "utf8"))).toEqual({
+      mcpServers: { other: { command: "other" } },
+    });
+    expect(JSON.parse(await readFile(path.join(root, ".cursor/mcp.json"), "utf8"))).toEqual({
+      mcpServers: { keep: { command: "keep" } },
+    });
+  });
+
+  it("keeps andon entries whose script path or keys are not the generated shape", async () => {
+    const root = await workspace();
+    const cwd = root.replace(/\\/g, "/");
+    const otherPath = {
+      command: "bun",
+      args: ["run", "/repo/other/src/index.ts"],
+      cwd,
+    };
+    const extraKeys = {
+      command: "bun",
+      args: ["run", "/repo/packages/mcp-server/src/index.ts"],
+      cwd,
+      env: { CUSTOM: "yes" },
+    };
+    await writeJson(path.join(root, ".mcp.json"), {
+      mcpServers: { andon: otherPath, other: { command: "other" } },
+    });
+    await writeJson(path.join(root, ".cursor/mcp.json"), {
+      mcpServers: { andon: extraKeys, keep: { command: "keep" } },
+    });
+    const beforeClaude = await readFile(path.join(root, ".mcp.json"), "utf8");
+    const beforeCursor = await readFile(path.join(root, ".cursor/mcp.json"), "utf8");
+
+    expect(await cleanupRetiredMcp(root)).toEqual({ removed: false });
+    expect(await readFile(path.join(root, ".mcp.json"), "utf8")).toBe(beforeClaude);
+    expect(await readFile(path.join(root, ".cursor/mcp.json"), "utf8")).toBe(beforeCursor);
+  });
 });

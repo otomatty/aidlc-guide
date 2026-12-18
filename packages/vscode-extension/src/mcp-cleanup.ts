@@ -68,6 +68,12 @@ function prepareRegistrationPath(root: string, target: string): void {
   }
 }
 
+/** True when args[1] is the shipped bundle or the older development source path. */
+function generatedScript(script: string): boolean {
+  const normalized = script.replace(/\\/g, "/");
+  return BUNDLE_PATH.test(normalized) || normalized.endsWith("/mcp-server/src/index.ts");
+}
+
 /** Match only the generated entry, including cwd and absence of custom options. */
 function generatedEntry(
   entry: unknown,
@@ -83,8 +89,17 @@ function generatedEntry(
     value.args.length === 2 &&
     value.args[0] === "run" &&
     typeof value.args[1] === "string" &&
-    BUNDLE_PATH.test(value.args[1].replace(/\\/g, "/"))
+    generatedScript(value.args[1])
   );
+}
+
+/** Count same-named properties so duplicate keys cannot split ownership from deletion. */
+function propertyCount(text: string, objectPath: string[], key: string): number {
+  const tree = parseTree(text);
+  if (!tree) return 0;
+  const object = objectPath.length === 0 ? tree : findNodeAtLocation(tree, objectPath);
+  if (!object || object.type !== "object") return 0;
+  return (object.children ?? []).filter((property) => property.children?.[0]?.value === key).length;
 }
 
 /** Drop one object member without rewriting neighbouring keys or spacing. */
@@ -103,7 +118,7 @@ function removeJsonMember(text: string, objectPath: string[], key: string): stri
   const next = properties[at + 1];
   const previous = properties[at - 1];
   if (next) {
-    while (end < next.offset && (text[end] === " " || text[end] === "\t")) end++;
+    while (end < next.offset && /\s/.test(text[end] ?? "")) end++;
     if (text[end] === ",") end++;
   } else if (previous) {
     let cursor = previous.offset + previous.length;
@@ -147,8 +162,26 @@ async function removeGeneratedServer(root: string, rel: string): Promise<boolean
     !generatedEntry(parsed.mcpServers[SERVER_KEY], root)
   )
     return false;
+  if (propertyCount(existing, [], "mcpServers") !== 1) return false;
+  if (propertyCount(existing, ["mcpServers"], SERVER_KEY) !== 1) return false;
   const next = removeJsonMember(existing, ["mcpServers"], SERVER_KEY);
   if (next === null) return false;
+  try {
+    const rewritten = JSON.parse(next) as McpJson;
+    if (
+      rewritten !== null &&
+      typeof rewritten === "object" &&
+      !Array.isArray(rewritten) &&
+      rewritten.mcpServers !== undefined &&
+      rewritten.mcpServers !== null &&
+      typeof rewritten.mcpServers === "object" &&
+      !Array.isArray(rewritten.mcpServers) &&
+      SERVER_KEY in rewritten.mcpServers
+    )
+      return false;
+  } catch {
+    return false;
+  }
   prepareRegistrationPath(root, guarded.value);
   if (readOptional(guarded.value) !== existing) return false;
   writeFileSync(guarded.value, next, "utf8");

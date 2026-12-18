@@ -206,7 +206,27 @@ describe("first-run activation", () => {
     expect(mocks.inspect).not.toHaveBeenCalled();
     expect(mocks.updatePrompt).not.toHaveBeenCalled();
     expect(mocks.setup).not.toHaveBeenCalled();
-    expect(mocks.info).not.toHaveBeenCalled();
+    expect(mocks.info).toHaveBeenCalledExactlyOnceWith(
+      "AI-DLC Guide: 廃止した MCP 連携の設定を削除しました。AI セッションを再起動してください。",
+    );
+  });
+  it("still asks to restart AI sessions when cleanup removes registrations after the generation changes", async () => {
+    let finish = () => {};
+    mocks.cleanup.mockReturnValueOnce(
+      new Promise<{ removed: boolean }>((resolve) => {
+        finish = () => resolve({ removed: true });
+      }),
+    );
+    mocks.workspace.workspaceFolders = [{ uri: { fsPath: "project" } }];
+    await activate({ subscriptions: [] } as unknown as ExtensionContext);
+    mocks.workspace.workspaceFolders = [{ uri: { fsPath: "other-project" } }];
+    mocks.folders.mock.calls[0]?.[0]();
+    finish();
+    await vi.waitFor(() =>
+      expect(mocks.info).toHaveBeenCalledWith(
+        "AI-DLC Guide: 廃止した MCP 連携の設定を削除しました。AI セッションを再起動してください。",
+      ),
+    );
   });
   it("does not notify when retired MCP registrations were not removed", async () => {
     mocks.workspace.workspaceFolders = [{ uri: { fsPath: "project" } }];

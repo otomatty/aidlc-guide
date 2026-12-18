@@ -151,11 +151,11 @@ export async function activate(context: ExtensionContext): Promise<void> {
     } catch {
       removed = false;
     }
-    if (!isCurrent() || !workspace.isTrusted) return;
     if (removed)
       void window.showInformationMessage(
         "AI-DLC Guide: 廃止した MCP 連携の設定を削除しました。AI セッションを再起動してください。",
       );
+    if (!isCurrent() || !workspace.isTrusted) return;
     const setup = await inspectSetup(context, root);
     if (isCurrent() && !needsSetup(setup) && workspace.isTrusted)
       await maybePromptWorkflowsUpdate(context, root, isCurrent);

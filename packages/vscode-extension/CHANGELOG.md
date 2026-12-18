@@ -2,7 +2,7 @@
 
 ## 2026-12-18
 
-- MCP サーバーとコマンド `AI-DLC Guide: Register MCP`（`andon.registerMcp`）、文書参照 Skill の登録を廃止しました。登録済みの設定は拡張の起動時に自動で削除します。
+- MCP サーバーとコマンド `AI-DLC Guide: Register MCP`（`andon.registerMcp`）、文書参照 Skill の登録を廃止しました。信頼済みのフォルダーで、拡張が登録したまま編集されていない設定と Skill だけを起動時に自動で削除します。手で書いた設定・編集した Skill・未信頼のフォルダーでは残るので、`.mcp.json` / `.cursor/mcp.json` の `andon` と `.claude/skills/andon-docs` / `.cursor/skills/andon-docs` を確認して手で削除してください。
 
 ## 2026-12-17
 
