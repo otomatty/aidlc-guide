@@ -25,6 +25,30 @@ bun run dev:website
 
 静的ホストを使う場合は `dist/` の中身だけを配置します。ページ移動は URL のハッシュを使います。ブラウザでは JavaScript を有効にしてください。端末には最後に開いた本文ステップの ID だけを保存します。検索語やチェック項目は外部に送信しません。
 
+## Cloudflare Workers での公開
+
+[自動デプロイ](../../.github/workflows/deploy-website.yml)は、`main` への push に `packages/website/**` の変更が含まれると実行されます。PR をマージしたときも同じです。拡張だけの変更や PR の作成では公開されません。ステージ定義などサイト外の変更だけを反映する場合は、GitHub の Actions で **Deploy website to Cloudflare Workers** を選び、**Run workflow** から `main` を指定します。
+
+[Wrangler の設定](wrangler.json)で指定した Worker 名は `ai-dlc-guide` です。公開するのは `dist/` の静的ファイルだけです。ローカルの Hono と同じレスポンスヘッダーをビルド時に `dist/_headers` に書き出します。
+
+### 初回設定
+
+1. Cloudflare で公開先アカウントの `workers.dev` サブドメインを確認します。同じ名前の Worker がある場合は、このサイトの更新先であることを確認してください。
+2. GitHub リポジトリの **Settings → Secrets and variables → Actions** に、次の値を登録します。
+
+| キー                    | 種別                   | 値                                                                    |
+| ----------------------- | ---------------------- | --------------------------------------------------------------------- |
+| `CLOUDFLARE_ACCOUNT_ID` | Secret または Variable | 公開先の Cloudflare アカウント ID                                     |
+| `CLOUDFLARE_API_TOKEN`  | Secret                 | 対象アカウントに限定し、Workers Scripts の編集を許可した API トークン |
+
+トークンは公開ステップだけに渡します。ソースやログに記録しないでください。設定方法は [Cloudflare の GitHub Actions ガイド](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/)を参照してください。
+
+### 確認と再実行
+
+- 手元ではルートで `bun run build:website` を実行し、`packages/website/` に移動して `bun x --no-install wrangler deploy --dry-run` で構成を確認します。`bun x --no-install wrangler dev --local` で配信を試せます。
+- 公開後は `workers.dev` のトップページと生成した HTML が一致することを確認し、Actions の実行概要に URL を表示します。
+- 認証情報の不足で失敗した場合は、登録後に `main` から手動実行できます。不具合のある変更は該当の PR を revert し、その差分を `main` にマージすると再公開されます。
+
 ## 教材とコードの置き場
 
 | 変更したいもの                                   | ファイル                                                                                                        |
