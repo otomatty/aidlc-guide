@@ -11,7 +11,7 @@
   "dependencies": {
     "@andon/shared-types": "workspace:*",
     "@mantine/core": "^9.7.3",
-    "@mantine/hooks": "^9.7.2",
+    "@mantine/hooks": "^9.9.1",
     "@tailwindcss/vite": "^4.3.5",
     "@tiptap/extension-list": "^3.35.2",
     "@tiptap/extension-paragraph": "^3.35.2",
